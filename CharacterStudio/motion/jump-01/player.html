@@ -1,0 +1,113 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>卫衣男生 · 跳跃试片</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#dce7ed);font:14px var(--font-sans,system-ui,sans-serif);color-scheme:light dark}
+:root{--line:var(--border,#74899660);--fg:var(--foreground,light-dark(#243644,#dfebf4));--low:var(--muted-foreground,light-dark(#536670,#adbdc5));--pop:var(--accent,light-dark(#256859,#9debd2))}
+main{max-width:940px;margin:auto;color:var(--fg)}button,select{font:inherit;font-size:13px;color:var(--fg);border:1px solid var(--line);border-radius:8px;background:transparent;padding:6px 10px;cursor:pointer;min-height:34px}option{background:var(--background,Canvas);color:var(--fg)}button:hover,select:hover{border-color:var(--pop)}button[aria-pressed=true],#play{background:var(--fg);color:var(--background,Canvas)}
+.bar,.group,figcaption,.labels{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.bar,figcaption,.labels{justify-content:space-between}.bar{margin:0 0 10px;row-gap:9px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}figure{margin:0;min-width:0}canvas{display:block;width:100%;image-rendering:pixelated;border-radius:var(--radius,12px)}.grid canvas{background:#172a37;aspect-ratio:280/256}
+figcaption{margin:7px 0;font-size:13px}strong{font-size:14px}small,.labels,details,p{color:var(--low);font-size:12px;line-height:1.65}#meter{font:12px var(--font-mono,monospace);color:var(--low)}input{margin:5px 0;width:100%;accent-color:var(--pop);cursor:ew-resize}
+#story{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:9px}#story button{font-size:12px;min-width:0;overflow:hidden;padding:0 0 4px;color:var(--fg);border-radius:7px}#story canvas{border-radius:6px 6px 0 0;margin-bottom:3px;background:#aabec7}#story .hit{border-color:var(--pop);box-shadow:0 0 0 1px var(--pop)}
+#note{margin:9px 0 0;font-size:13px}summary{cursor:pointer;margin:6px 0}#library{margin:6px 0 10px}#library[hidden]{display:none}#library select{max-width:100%}
+@media(max-width:540px){.bar{gap:7px}button,select{padding:5px 8px;font-size:12px}.grid{gap:5px}figcaption{font-size:12px;display:block}figcaption small{display:block}strong{font-size:13px}#story button{font-size:11px}#note{font-size:12px}.labels{font-size:11px}}
+</style></head>
+<body><main>
+<div class="bar"><select id="mode" aria-label="试片版本"><option value="edit">跳跃 · 调整前后</option><option value="bridge">补帧 · Banana 与 RIFE</option><option value="ref">动作库 · 姿势投影</option></select>
+<div class="group"><button id="start" title="回到起点">重播</button><button id="play">暂停</button><button id="prev" aria-label="上一格">‹</button><button id="next" aria-label="下一格">›</button></div>
+<div class="group" id="speed"><button data-rate="0.2">0.2×</button><button data-rate="0.5">0.5×</button><button data-rate="1" aria-pressed="true">原速</button></div></div>
+<div class="bar" id="library" hidden><select id="motion" aria-label="KayKit 片段"></select><small>关节投影仅供画姿势，服装和轮廓单独设计</small></div>
+<div class="grid">
+<figure><canvas id="a" width="280" height="256"></canvas><figcaption><strong id="namea"></strong><small id="stampa"></small></figcaption></figure>
+<figure><canvas id="b" width="280" height="256"></canvas><figcaption><strong id="nameb"></strong><small id="stampb"></small></figcaption></figure>
+</div>
+<input aria-label="整段时间" id="seek" type="range" min="0" max="130" value="0">
+<div class="labels"><span id="desc">点击下方姿势逐格看</span><span id="meter"></span></div>
+<div id="story"></div>
+<p id="note"></p>
+<details><summary>素材与时间轴</summary><p>调整版将 JefeGom 平地跳的脚底轨迹与 Opus 的动作合成，参考 KayKit 脚尖触地后上身继续下沉的时差。36 格分别播放 1.00 秒和 1.09 秒。时间轴按真实经过时间对齐，短片播完停在守势，每轮额外留出观察时间。</p><p>补帧试验共用同一套关键画、位移与时间。动作库左侧为 KayKit 原片段的斜侧面骨架，保留原始节奏，右侧仍是调整后的跳跃。可切换跑步、行走等参考，未对它们做角色成片。街道使用离线快照。</p></details>
+</main>
+<script>
+/*STREET*/
+const $=id=>document.getElementById(id), clips=/*CLIPS*/{}, rig=/*RIG*/{};
+const labels={mix:'动作库调整版',opus:'Opus 初剪',banana:'Banana 补画',rife:'RIFE 自动补帧',rig:'KayKit 投影'};
+const motions={Jump_Full_Short:'完整短跳',Jump_Full_Long:'完整长跳',Jump_Start:'起跳',Jump_Idle:'空中待机',Jump_Land:'落地',Running_A:'跑步 A',Running_B:'跑步 B',Walking_A:'行走 A',Walking_B:'行走 B',Walking_C:'行走 C'};
+for(const [k,v] of Object.entries(motions))$('motion').append(new Option(v,k));
+const scene=document.createElement('canvas');scene.width=800;scene.height=450;
+const bg=scene.getContext('2d');Stage.paint(bg);for(const p of Stage.layout())Stage.shadow(bg,p);for(const p of Stage.layout())Stage.drawProp(bg,p);
+let pair=['mix','opus'],time=0,speed=1,playing=true,last=0,ready=false,duration=131;
+function framesFor(k){return k==='rig'?rig[$('motion').value]:clips[k].ticks}
+function starts(k){let t=0;return framesFor(k).map(v=>{let r=t;t+=k==='rig'?4:v;return r})}
+function lengthOf(k){return k==='rig'?framesFor(k).length*4:clips[k].ticks.reduce((a,b)=>a+b)}
+function at(k){return Math.max(0,starts(k).findLastIndex(n=>n<=time))}
+function showArt(c,k,i,x,y){
+ const f=clips[k]; c.drawImage(f.img,(i%f.columns)*192,Math.floor(i/f.columns)*256,192,256,x-96,y-231,192,256)
+}
+function rigAt(c,i,x=140,y=231,s=104){
+ const p=framesFor('rig')[i],point=k=>[x+p[k][0]*s,y+p[k][1]*s];
+ const chain=(a,color,w)=>{c.strokeStyle=color;c.lineWidth=w;c.lineCap='round';c.lineJoin='round';c.beginPath();
+ for(const k of a)c.lineTo(...point(k));c.stroke();
+ for(const k of a){c.fillStyle='#102432';c.beginPath();c.arc(...point(k),w*.23,0,Math.PI*2);c.fill()}};
+ for(const [side,color] of [['.l','#699fd0'],['.r','#ffd28e']]){
+  chain(['hips','upperleg'+side,'lowerleg'+side,'foot'+side,'toes'+side],color,7);
+  chain(['chest','upperarm'+side,'lowerarm'+side,'hand'+side],color,6)
+ }
+ chain(['hips','spine','chest','head'],'#b9eee2',8);
+ const h=point('head');c.beginPath();c.arc(h[0],h[1]-10,12,0,Math.PI*2);c.fillStyle='#e9fff9';c.fill()
+}
+function paint(id,k){
+ const c=$(id).getContext('2d'),i=at(k);c.imageSmoothingEnabled=false;
+ if(k==='rig'){
+  c.fillStyle='#182d3d';c.fillRect(0,0,280,256);c.fillStyle='#304854';
+  for(let z=11;z<280;z+=20){c.fillRect(z+9,0,1,256);c.fillRect(0,z,280,1)}
+  c.fillStyle='#7799ab';c.fillRect(0,231,280,1);rigAt(c,i)
+ }else{
+  c.drawImage(scene,344,145,105,96,0,0,280,256);
+  const lift=clips[k].lift[i];
+  c.fillStyle='rgba(8,20,34,'+(.64-lift*.0037)+')';c.beginPath();c.ellipse(140,232,40-lift*.155,7-lift*.026,0,0,Math.PI*2);c.fill();
+  showArt(c,k,i,140,231)
+ }
+ $('name'+id).textContent=labels[k];$('stamp'+id).textContent=(i+1)+' / '+framesFor(k).length+' 格　'+(lengthOf(k)/120).toFixed(2)+' 秒'
+}
+function refresh(){
+ if(!ready)return;
+ paint('a',pair[0]);paint('b',pair[1]);
+ const n=Math.min(duration-1,Math.max(0,Math.floor(time)));
+ $('seek').value=n;$('meter').textContent=Math.round(n/120*1000)+' ms';
+ let b=[...$('story').children].filter(x=>+x.dataset.tick<=n).at(-1);
+ for(const item of $('story').children)item.classList.toggle('hit',item===b)
+}
+function play(v){playing=v;last=performance.now();$('play').textContent=v?'暂停':'播放'}
+function go(v){play(false);time=Math.max(0,Math.min(v,duration-1));refresh()}
+function loadMode(){
+ const m=$('mode').value;pair=m==='bridge'?['banana','rife']:m==='ref'?['rig','mix']:['mix','opus'];
+ $('library').hidden=m!=='ref';
+ duration=Math.max(...pair.map(lengthOf));$('seek').max=duration-1;
+ $('note').textContent={edit:'左边让收膝多停一会儿，落地后更快回到守势。两版脚底最高都离地 87 像素。',bridge:'看从下蹲到举手的过渡。自动补帧容易把前后两个位置的手都留下，补画则可能改变挥臂方向。',ref:'投影保留动作库的比例与时长。观察脚掌先接地，胸口和手臂随后下沉。'}[m];
+ const k=pair[0],steps=starts(k),n=steps.length;
+ const story=k==='rig'?Array.from({length:7},(_,i)=>[Math.round((n-1)*i/6),'格 '+(1+Math.round((n-1)*i/6))]):
+ k==='banana'?[[0,'守势'],[1,'下蹲'],[2,'蹬地'],[9,'抬膝'],[17,'腾空'],[28,'下落'],[31,'着地']]:
+ [[0,'守势'],[5,'蓄力'],[8,'蹬地'],[16,'收膝'],[22,'伸腿'],[26,'缓冲'],[32,'回正']];
+ $('story').replaceChildren();
+ $('desc').textContent=labels[k]+' · 点选姿势暂停';
+ for(const [i,txt] of story){
+  const b=document.createElement('button'),cv=document.createElement('canvas');cv.width=156;cv.height=158;
+  const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+  if(k==='rig'){c.fillStyle='#182d3d';c.fillRect(0,0,156,158);rigAt(c,i,78,141,78)}
+  else{const f=clips[k];showArt(c,k,i,78,148+f.lift[i])}
+  b.append(cv,document.createTextNode(txt));b.dataset.tick=steps[i];b.onclick=()=>go(steps[i]);$('story').append(b)
+ }
+ time=0;play(true);refresh()
+}
+function step(dir){
+ const s=starts(pair[0]),i=at(pair[0]);go(s[(i+dir+s.length)%s.length])
+}
+$('start').onclick=()=>{time=0;play(true);refresh()};$('play').onclick=()=>play(!playing);
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('seek').oninput=e=>go(+e.target.value);
+$('motion').onchange=$('mode').onchange=loadMode;
+for(const b of $('speed').children)b.onclick=()=>{speed=+b.dataset.rate;for(const a of $('speed').children)a.setAttribute('aria-pressed',a===b?'true':'false');play(true)};
+function run(now){
+ if(playing){time+=Math.max(0,Math.min(80,now-last))*.12*speed;if(time>=duration+33*speed)time=0;refresh()}
+ last=now;requestAnimationFrame(run)
+}
+Promise.all(Object.values(clips).map(f=>new Promise((ok,fail)=>{const im=f.img=new Image();im.onload=ok;im.onerror=fail;im.src='data:image/png;base64,'+f.png}))).then(()=>{ready=true;loadMode();requestAnimationFrame(run)});
+</script></body></html>

@@ -1,0 +1,30 @@
+# City 07 · Live combat handoff · 2026-12-23
+
+**Ownership** — The creator wants one implementation agent on ordinary High, with the parent coordinating, routing new input and retaining progress. Implement the keyboard experiment in the existing local browser workbench. No engine migration or story edits. Focus first on reliable action transitions, observable state and timing. The creator explicitly deprioritizes mannequin animation quality.
+
+## Creator decisions for this trial
+
+**Current pass from build `69928ea5dd66`** — 123 retains its outward rotating wall. The new 213 finisher travels forward as an arrowhead of fire with two widening, swept-back wings. Targets struck by the point or either wing move along the same forward vector. Give each sequence its own independent three-second cooldown. A cooling sequence still produces its normal individual actions.
+
+Only 213 extends dash travel. Measure from the original dash start, so an unobstructed finish lands at twice normal stride (95 → 190 logical pixels by default). Account for prior travel, adjust the speed curve and preserve collision with walls. Ordinary dash and the 123 route stay unchanged.
+
+When cinematic focus is enabled, both paths should reach the same peak zoom and pressure on fast and deliberate input. Latch the third press immediately. Adapt remaining compression to current depth and release with a pronounced, damped expansion on the finisher. Keep the one-second gameplay window independent of visual pacing.
+
+* WASD moves. Three interchangeable slots initially map Left / Down / Right to 1 dash, 2 physical sweep, 3 directional flame spray. Preserve arrow controls. Numeric 1, 2 and 3 as aliases make testing easier. Each press is a useful action. The design pairs physical actions with attachable elemental effects, initially fire. Keep water and the full skill editor for later.
+* The ordered three actions should trigger a big extra sweep on 3 with no fourth input. Emit a visible directional flame first, then turn the character and project the jet through one full circle. Let already emitted flames linger in world space, spread and dissipate. The turning wave should push nearby mannequins outward as it reaches them in sequence. Use collision, respect solid cover and avoid a simultaneous radial pulse. Give the user multiple test targets. Preserve the original configurable target/home and offer reset for repeatability. Props are static collision fixtures.
+* After 1→2, use a rapid eased drop to near-stillness. The creator suggested 0.1× to 0.2×. Start with 0.15×, a vignette, a subtle camera push and a heartbeat respecting the audio toggle. Allow one real second for the third key. Recover smoothly on commit, expiration or cancellation. Keep the separate visible slow-motion toggle enabled by default.
+* The creator traced an apparent directional interruption to cooldown. Keep movement independent of the sequence. Include one check with changes of direction in the normal pass and adjust input logic only for an observed fault. Make readiness, the third-key window and cooldown visually distinct.
+* The enhanced fire effect should read as an expanding curved outer wall, curling up like a partial vortex, peeling off and dispersing. Keep a hollow center and stagger contact with the outward-moving wave.
+* During the enhanced spin, scale player movement smoothly with exertion. Ease into braking as the jet gains force, reach minimum speed near peak output, then ease back to normal as the character recovers. Maintain steering and stop on released input. Keep this independent of world slow motion, the rotation rate and ordinary spray. The exact curve is experimental.
+* A **separate visible toggle for a 3.0-second internal cooldown**, initially on. Only a successful finisher spends this. Inputs inside cooldown remain independent normal abilities including ordinary directional spray. No slow motion, stored prefix, deferred burst or later accidental trigger for those inputs. A miss does not consume the cooldown. Display remaining seconds. Real-time clocks for chain window and cooldown (excluding explicit pause) are the parent recommendation. Distinguish early queued input from roll-over across the cooldown boundary. Preserve rapid 123, one press at a time, and control queue buffering. Document the thresholds used.
+* Keep user-facing UI in Chinese. English project-facing notes. Keep the scene/time/controller reusable. No system, provider, proxy, network, repository or installed dependency changes.
+
+## Integration facts and current progress
+
+The active root is the repository root. The local Node workbench is available after startup at http://127.0.0.1:47631/ and observes seven fixed Lab files plus checks. It computes a content fingerprint, verifies original files and historical replay, and offers the new build by a release banner. The shared user tab must remain available. Do not restart this service, press keys in a live user's session or replace the pinned portable file. Do not weaken any baseline. The deployed workbench has two existing archived runs and its original fixture is `C07-baef94ee87ef-baseline`. See [lab contract](../Lab/README.md), [server](../Workbench/engine.cjs), [test policy](../TestRecords/README.md).
+
+The [first fire fixture](../TestRecords/C07-f9bcca5e5d5e-fire.json) and [focus fixture](../TestRecords/C07-69928ea5dd66-focus.json) remain available. Preserve older maps and historical playback. New records capture settings and target state for deterministic comparison.
+
+## Handoff proof
+
+Report the passing build ID and material limits in English. Consolidate the automatic gate and available test results into one practical acceptance pass. Reuse existing evidence and keep compact metadata. Retest only affected behavior after a specific failure. Preserve the original Play/ and TestRecords/ artifacts. The parent loads the finished build into the existing shared browser once, preserving active recordings. Fold creator updates into this same trial.

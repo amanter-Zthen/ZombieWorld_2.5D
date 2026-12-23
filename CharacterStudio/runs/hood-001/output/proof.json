@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "run": "hood-001",
+  "lock": "r1",
+  "env": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "Pillow": "13.0.0"
+  },
+  "stage": "static-review",
+  "approval": "pending",
+  "profile": "hood-v1",
+  "pivot": [
+    64,
+    123
+  ],
+  "inputs": {
+    "runs/hood-001/source/flow.jpeg": "86f56636ef222d9ae93da617d3cf29bf47ce7e02208d5ec2a742a4a592f37930",
+    "runs/hood-001/input/57ff2a799585fb63b380df0d7eeb1ff2.jpg": "66d171fd086cbbfddad3aa0e1182f51ec4e7f213372f9ba2b2c4212bac02b737",
+    "runs/hood-001/receipt.json": "b4d6f71568b861f81ff019ac52d351d8341a120f7eef995e86ef3601ab528c61",
+    "runs/hood-001/input/prompt.txt": "f83375b02a5c53bf27534c9c7204d0a67bde6c7e158db9e0d6034abe9ec35642",
+    "profiles/hood-v1.json": "35ef733bb8d7de9df4daaac725bd7cda5565f965decefc68bab25888b3e36412",
+    "sources.lock.json": "69a1dd41d9694788706d9a82eae0158e65d7ab7aadbbe61f9ae869df976b6879",
+    "requirements.lock.txt": "9f13cc56ce0431d1c2db3e9c491e0dd5d004fd34af7d2205da76e8db01bfc8df",
+    "studio.py": "03407a3e58130f96535e96ef34f75179c0e208390f332882c5dedb6337f33b9a",
+    "process_pixels.py": "9236d333c9169af1b34737d17ded91c58ac96add846a69db922bbea7e6e231aa"
+  },
+  "extraction": {
+    "removed": 0,
+    "darkened": 3,
+    "dust": 0,
+    "neutralized": 76,
+    "bounds_xywh": [
+      18,
+      4,
+      83,
+      120
+    ],
+    "background": [
+      253,
+      2,
+      253
+    ],
+    "source_px": [
+      1024,
+      1024
+    ],
+    "pitch": 8.0,
+    "mixed_cell_percent": 5.5235,
+    "phase_score": 7.6879,
+    "palette_count": 40
+  },
+  "changed_pixels": 0,
+  "results": {
+    "base": {
+      "rgba_sha256": "523b7df73477c09a2d2dbc408e570f6f00c887484e58cccaa637dc7d3031640d",
+      "opaque": 4307,
+      "colors": 40,
+      "bounds_inclusive": [
+        18,
+        4,
+        100,
+        123
+      ],
+      "feet_rows": [
+        123,
+        117
+      ],
+      "support": {
+        "contacts": [
+          {
+            "row": 123,
+            "spans": [
+              [
+                34,
+                41
+              ]
+            ],
+            "width": 8
+          },
+          {
+            "row": 117,
+            "spans": [
+              [
+                92,
+                98
+              ]
+            ],
+            "width": 7
+          }
+        ],
+        "delta": 6,
+        "both_planted": false
+      },
+      "passed": {
+        "no_semi_transparent": "0 semi-transparent pixels",
+        "palette_cap": "40 colors (cap 40)",
+        "transparent_background": "ok",
+        "equal_cell_size": "frame sizes [(128, 128)], expected (128, 128)",
+        "height": "guard height 120, reference 120 (static profile) +-1",
+        "feet_on_baseline": "ok",
+        "second_boot_region": "117",
+        "single_silhouette": "1 connected components",
+        "chroma_spill": "0 suspect pixels",
+        "bottom_row": "123"
+      }
+    }
+  },
+  "files": {
+    "base.png": "9267e34aa7e979d8ed1ee1e7248ea1e50bdaab59a73c65b4ceb4f3ac25699210",
+    "base@6x.png": "3e06d1df303b4dc65d1ffdcc14dc5c10551d4ac0a22aadfe43947f98976c0953"
+  }
+}

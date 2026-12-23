@@ -1,0 +1,236 @@
+{
+  "schema": "motion-study/1",
+  "id": "dash-01",
+  "subject": "hood-002/refined",
+  "reference": "runs/hood-002/output/refined@6x.png",
+  "source": "city-traces.json",
+  "source_hz": 120,
+  "cell": 128,
+  "pitch": 4,
+  "baseline": 123,
+  "scale": 0.375,
+  "provider": {
+    "via": "Google Flow",
+    "model": "Nano Banana 3",
+    "thinking": "high",
+    "format": "Image | 1K | square | x1",
+    "displayed_credits_each": 0
+  },
+  "drawings": [
+    {
+      "name": "keys",
+      "inputs": [
+        "reference"
+      ],
+      "link": "https://flow.google.com/"
+    },
+    {
+      "name": "breaks",
+      "inputs": [
+        "keys"
+      ],
+      "link": "https://flow.google.com/"
+    },
+    {
+      "name": "directed",
+      "inputs": [
+        "keys",
+        "reference"
+      ],
+      "link": "https://flow.google.com/"
+    }
+  ],
+  "fields": [
+    "name",
+    "sheet",
+    "index",
+    "axis_in_cropped_sprite",
+    "lift_pixels"
+  ],
+  "poses": [
+    [
+      "guard",
+      "reference",
+      0,
+      46,
+      0
+    ],
+    [
+      "load",
+      "keys",
+      0,
+      44,
+      0
+    ],
+    [
+      "drive",
+      "keys",
+      1,
+      52,
+      2
+    ],
+    [
+      "flight",
+      "keys",
+      2,
+      59,
+      14
+    ],
+    [
+      "catch",
+      "keys",
+      3,
+      47,
+      0
+    ],
+    [
+      "push",
+      "breaks",
+      0,
+      46,
+      0
+    ],
+    [
+      "stretch",
+      "breaks",
+      1,
+      56,
+      10
+    ],
+    [
+      "brace",
+      "breaks",
+      2,
+      52,
+      0
+    ],
+    [
+      "recover",
+      "breaks",
+      3,
+      42,
+      0
+    ],
+    [
+      "coil",
+      "directed",
+      0,
+      44,
+      0
+    ],
+    [
+      "reach_alt",
+      "directed",
+      1,
+      55,
+      6
+    ],
+    [
+      "brake_alt",
+      "directed",
+      2,
+      50,
+      0
+    ],
+    [
+      "carry",
+      "directed",
+      3,
+      48,
+      0
+    ]
+  ],
+  "variants": {
+    "A": [
+      [
+        0,
+        "load"
+      ],
+      [
+        3,
+        "drive"
+      ],
+      [
+        7,
+        "flight"
+      ],
+      [
+        13,
+        "catch"
+      ]
+    ],
+    "B": [
+      [
+        0,
+        "load"
+      ],
+      [
+        1,
+        "push"
+      ],
+      [
+        3,
+        "drive"
+      ],
+      [
+        5,
+        "stretch"
+      ],
+      [
+        7,
+        "flight"
+      ],
+      [
+        10,
+        "brace"
+      ],
+      [
+        13,
+        "catch"
+      ],
+      [
+        22,
+        "recover"
+      ]
+    ],
+    "C": [
+      [
+        0,
+        "load"
+      ],
+      [
+        1,
+        "coil"
+      ],
+      [
+        3,
+        "drive"
+      ],
+      [
+        5,
+        "stretch"
+      ],
+      [
+        7,
+        "flight"
+      ],
+      [
+        10,
+        "brace"
+      ],
+      [
+        13,
+        "catch"
+      ],
+      [
+        17,
+        "carry"
+      ],
+      [
+        22,
+        "recover"
+      ]
+    ]
+  },
+  "notes": "Timings are in CitySim action age, zero-based. 'guard' is displayed outside the dash. C uses shared combat keys, no fixed loop or blanket floor alignment. C skips directed q1 (near arm switches) and q2 (both fists behind). A/B/C share actual ground motion and action exit."
+}

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临江街区 · 动作测试场</title>
+<style>
+:root{color-scheme:dark;--panel:#151f2a;--dim:#9aaebe;--l:#334252;--text:#eaf0ee;--key:#82f2cc;--orange:#f6ad6a;--font:var(--font-sans,"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif);--mono:var(--font-mono,Consolas,monospace)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,var(--text));font:14px var(--font)}
+main{width:100%;max-width:1200px;margin:auto}
+.console{background:#111923;color:var(--text);font:14px var(--font);border-radius:var(--radius,12px);overflow:hidden;padding:16px;box-shadow:0 3px 12px #06101920}
+header,footer,.row,.group,.tools,.hotkey,.switches,.pages,.trace,#channels{display:flex;align-items:center;gap:8px}
+header{margin-bottom:12px;gap:11px}
+.logo{width:33px;height:33px;flex-shrink:0;color:var(--key)}
+h1{font-size:17px;font-weight:700;letter-spacing:.02em;line-height:1.2;margin:0}
+.subtitle{font:10px var(--mono);color:var(--dim);letter-spacing:.16em;margin-top:4px}
+.push{flex:1}
+.live{font:12px var(--mono);color:var(--key);display:flex;align-items:center;gap:7px}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.frozen .live{color:var(--orange)}
+button,select{cursor:pointer;touch-action:manipulation;font:inherit;color:inherit;border:1px solid var(--l);background:var(--panel);border-radius:6px;padding:7px 11px;white-space:nowrap}
+button{transition:background .1s,color .1s}
+button:hover,button:focus-visible{background:#2f4152}
+button:disabled{opacity:.4;cursor:default}
+button.on,button[aria-pressed=true]{border-color:#6adfb990;background:#20433f;color:var(--key)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--key);outline-offset:2px}
+.icon{width:33px;height:33px;display:grid;place-items:center;padding:0}
+svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#field{position:relative;line-height:0}
+canvas{display:block;width:100%;height:auto;outline:none;touch-action:none;background:#233440;image-rendering:pixelated;border-radius:5px}
+#field.edit canvas{cursor:grab}
+#field.edit canvas:active{cursor:grabbing}
+#mode{display:none;position:absolute;inset:12px auto auto 12px;line-height:1.4;border-radius:4px;background:#121d28ec;color:var(--orange);padding:6px 10px;font-size:12px;pointer-events:none}
+.frozen #mode{display:block}
+#bar{display:flex;align-items:center;gap:10px;min-height:37px;flex-wrap:wrap;font-size:12px;border-bottom:1px solid #2d3946;padding:6px 0 7px}
+#readout{color:var(--key);min-width:74px}
+#trail{display:flex;gap:4px;align-items:center;min-height:20px;min-width:75px}
+#trail span{background:#263747;padding:2px 4px;border-radius:3px;color:var(--key);font:bold 14px var(--mono)}
+#trail span:last-child{color:#13221f;background:var(--key)}
+#speed,#hits,#fps,#coords{white-space:nowrap;font:12px var(--mono);color:var(--dim)}
+#hits{color:var(--orange)}
+.tools{justify-content:space-between;padding-top:12px;gap:8px;flex-wrap:wrap}
+.group{gap:6px}
+.hotkey{padding:0;border:none;background:transparent;gap:5px;color:#d9e6e9;font-size:13px}
+.hotkey:hover{background:transparent;color:white}
+kbd{display:inline-grid;place-items:center;background:linear-gradient(#2b3a4b,#202e3b);border:1px solid #46596d;border-bottom-width:3px;border-radius:5px;font:bold 14px var(--mono);width:30px;height:30px;color:#edf6f8;pointer-events:none}
+.held kbd,.pressed kbd{color:#132624;background:var(--key);border-color:#66bca2;transform:translateY(1px)}
+#attacks{gap:15px}#attacks kbd{font:600 18px var(--font)}
+#movement{gap:3px}#movement span{margin-left:4px;color:var(--dim);font-size:13px}
+.pages{gap:5px;margin-left:auto}
+.pages button{font-size:12px;padding:7px 10px}
+.pane{border-top:1px solid var(--l);margin-top:13px;padding:12px 0 0}
+[hidden]{display:none!important}
+.sliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;margin:6px 0 16px}
+.sliders label{font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+.sliders b{font:12px var(--mono);color:white}
+input{accent-color:var(--key)}
+input[type=range]{width:100%;display:block;margin:6px 0 0;cursor:ew-resize}
+.switches,.row{flex-wrap:wrap;font-size:12px}
+.switches{gap:8px 16px}
+.switches label{display:flex;align-items:center;gap:4px;cursor:pointer}
+#channels{gap:6px;flex-wrap:wrap;margin-top:10px;color:var(--dim);font-size:12px}
+#channels select{padding:4px}
+#trial{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:12px;padding:8px 0;border-bottom:1px solid #2d3946}
+#trial label{cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#trial input{margin:0;width:14px;height:14px}
+#trial strong{font-weight:600;color:#ffbe81}
+#clock{font:12px var(--mono);color:var(--key)}
+#combo{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:8px;line-height:1.4;color:var(--key);padding:6px 10px 8px;border-radius:5px;overflow:hidden;background:#0a1522ec;pointer-events:none;font-size:12px}
+#combo[data-state="primed"]{color:#a3edff;background:#072635ec;box-shadow:0 0 0 1px #6de8ff70}
+#combo[data-state="primed"] #state{font-weight:700}
+#combo[data-state="wait"] #route{opacity:.65}
+#lock{position:absolute;right:10px;top:10px;display:flex;gap:4px;pointer-events:none;font:600 12px/1.35 var(--font);font-variant-numeric:tabular-nums}
+#lock span{color:#96f8d8;padding:6px 9px;background:#092421f2;border:1px solid #5dffcb69;border-radius:5px}
+#lock .cooling{background:#321e15f5;color:#ffd8a3;border-color:#ffad5f91}
+#lock .armed{color:#d5f6ff;background:#173d50;border-color:#81e3ff}
+@media(max-width:820px){#lock{top:auto;bottom:6px;right:6px}#lock span{font-size:11px;padding:4px 6px}}
+#clock[data-cooling="yes"]{color:#ffbb77}
+.frozen #lock{display:none}
+@media(max-width:600px){#lock{top:auto;bottom:6px;right:6px;font-size:11px}#pending{display:none}}
+#combo[data-state="fire"]{color:#ffc47f}
+#combo[data-state="miss"]{color:#ffac96}
+#combo[data-state="wait"]{color:#ffc587;background:#342316ed}
+#combo b{font:bold 13px var(--mono);letter-spacing:1px}
+#meter{position:absolute;left:0;bottom:0;width:100%;height:2px;background:currentColor;transform-origin:left}
+#pending{color:#e6f0ef}
+.frozen #combo{display:none}
+#attacks small{font:12px var(--mono);color:var(--dim)}
+@media(max-width:640px){#trial{gap:7px 10px}#trial strong{display:none}#attacks small{display:none}#combo{left:5px;top:5px;font-size:11px}#clock{margin-left:auto}}
+.note{color:var(--dim);font-size:12px;line-height:1.65;margin:10px 0 0}
+#msg{color:var(--orange)}
+#stageinfo{margin-top:10px;color:var(--dim);font-size:12px}
+#area .row{gap:6px}
+#area button{font-size:12px}
+#area .danger{color:#ffb189}
+#rec{font-size:11px;color:var(--dim)}
+#rec.warn{color:var(--orange)}
+#logBtn.recording{color:#ffbd90;border-color:#e88746;background:#442e25}
+#records .row{margin:7px 0}
+#records select,#records input{min-width:0;max-width:100%;flex:1 1 160px;color:var(--text);background:#1c2a38;border:1px solid #425267;font:12px var(--font);padding:8px;border-radius:5px}
+#quota,#meta{font:12px/1.7 var(--mono);color:var(--dim);overflow-wrap:anywhere}
+#result{color:var(--key);font-size:12px}
+#deleteRecord{color:#ffc39e}#saveRecord{color:var(--key)}
+body.standalone{background:#0a1018}
+.standalone main{max-width:min(1320px,calc((100svh - 193px) * 1.77778 + 32px));min-width:min(720px,100%);margin:8px auto}
+.standalone.expanded main{max-width:min(1250px,calc((100svh - 430px) * 1.77778 + 32px))}
+@media(max-width:760px){#coords{display:none}.hotkey{font-size:12px}#attacks{gap:10px}kbd{width:26px;height:27px}.pages button{padding:6px 8px}.sliders{grid-template-columns:repeat(2,minmax(0,1fr))}#movement span{display:none}}
+@media(max-width:565px){.pages{margin:5px 0 0;width:100%}.pages button{flex:1}.group{gap:4px}h1{font-size:15px}.subtitle{font-size:9px}.live{display:none}#fps{display:none}#speed{font-size:11px}.console{font-size:12px}#attacks{gap:6px}#attacks kbd{width:23px}.hotkey{gap:3px}header{gap:6px}#movement kbd{width:21px}#bar{gap:5px}.icon{width:28px;height:29px}.logo{width:26px}#rec{display:none}}
+</style></head>
+<body><main>
+<div class="console" id="lab">
+<header>
+<svg class="logo" viewBox="0 0 32 32"><path d="M3 12V3h9M20 3h9v9M3 20v9h9M20 29h9v-9"/><path stroke-width="3" d="M9 22V12l7-5 7 5v10M15 22V12m4 10v-7"/></svg>
+<div><h1>临江街区</h1><div class="subtitle">CITY LAB&nbsp; / &nbsp;07</div></div>
+<div class="push"></div><span class="live" id="live">运行中</span><span id="fps"></span>
+<button class="icon" title="音效" id="audio" aria-label="音效" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zM16 9q3 3 0 6M19 5q6 7 0 14"/></svg></button>
+<button class="icon" title="暂停或继续（空格）" id="pause" aria-label="暂停或继续"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+<button class="icon" title="复位素体（R）" id="restart" aria-label="复位素体"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+</header>
+<div id="field"><canvas tabindex="0" aria-label="城市动作测试场，WASD 移动，左下右方向键或数字 1、2、3 出招" id="board" width="800" height="450"></canvas><div id="mode"></div><div id="lock" hidden><span id="route123"></span><span id="route213"></span></div><div id="combo"><b id="route"></b><span id="state"></span><span id="pending"></span><i id="meter"></i></div></div>
+<div id="bar"><span id="readout"></span><span id="trail"></span><div class="push"></div><span id="coords"></span><span id="speed"></span><span id="hits"></span></div>
+<div id="trial"><strong>火系连招</strong><label title="完成前两招后凝时，1 秒内按喷火。速度可在调手感中设置"><input type="checkbox" id="slow" checked>凝时衔接</label><label title="两式分别冷却，未冷却的连招仍可使用"><input type="checkbox" id="cooldown" checked>连招冷却 3 秒</label><span id="clock"></span><div class="push"></div><span>空格 暂停 · R 复位</span></div>
+<div class="tools">
+<div class="group" id="movement"><button class="hotkey" data-key="KeyW"><kbd>W</kbd></button><button class="hotkey" data-key="KeyA"><kbd>A</kbd></button><button class="hotkey" data-key="KeyS"><kbd>S</kbd></button><button class="hotkey" data-key="KeyD"><kbd>D</kbd></button><span>移动</span></div>
+<div class="group" id="attacks"><button class="hotkey" data-key="ArrowLeft"><kbd>←</kbd><small>1</small><span>冲刺</span></button><button class="hotkey" data-key="ArrowDown"><kbd>↓</kbd><small>2</small><span>横扫</span></button><button class="hotkey" data-key="ArrowRight"><kbd>→</kbd><small>3</small><span>喷火</span></button></div>
+<nav class="pages"><button id="tuneBtn" aria-expanded="false">调手感</button><button id="editBtn" aria-expanded="false">编辑街区</button><button id="logBtn" aria-expanded="false">测试记录</button></nav>
+</div>
+<section id="feel" class="pane" hidden>
+<div class="sliders" id="sliders"></div>
+<div class="switches"><label><input type="checkbox" id="boxes">碰撞范围</label><label><input id="tracks" type="checkbox">移动轨迹</label><label><input id="demo" type="checkbox" checked>试验连招</label><label><input id="formation" type="checkbox" checked>多靶练习</label><button id="resetTune">恢复手感</button><span id="rec"></span></div>
+<div id="channels">交换招式槽 <label>← 1 <select id="slot1"></select></label><label>↓ 2 <select id="slot2"></select></label><label>→ 3 <select id="slot3"></select></label></div>
+<p class="note">冲刺 → 横扫 → 喷火，转身扫出火墙。横扫 → 冲刺 → 喷火，冲至双倍距离，燕翼火浪沿出招方向推靶。两式独立冷却，前两招接上后有 1 秒按喷火。开启音效可听心跳。</p>
+</section>
+<section id="area" class="pane" hidden>
+<div class="row"><button data-tool="move">拖动</button><button data-tool="crate">＋ 货箱</button><button data-tool="barrier">＋ 路障</button><button data-tool="post">＋ 路桩</button><button data-tool="target">移靶</button><button data-tool="spawn">出生点</button><button id="remove" class="danger">删除</button></div>
+<div class="row" style="margin-top:9px"><button id="undo">撤销</button><button id="empty">清空障碍</button><button id="factory">原始街区</button><div class="push"></div><button id="load">导入</button><button id="save">导出配置</button><input type="file" id="file" accept=".json,application/json" hidden><button id="run" class="on">开始试跑</button></div>
+<div id="stageinfo">拖动摆放，或选一类物件后点地面添加。选中物件按 Delete 删除。</div>
+</section>
+<section id="records" class="pane" hidden>
+<div class="row"><button class="on" id="capture">开始记录 · F8</button><span id="quota"></span><div class="push"></div><button id="readRun">复核文件</button><input type="file" id="runFile" accept=".json,application/json" hidden></div>
+<div class="note">从出生点开始。F8 结束，只保存输入变化、场地参数与结果。每条最长 10 分钟，满额停录，保留项受删除保护。</div>
+<div id="entries" hidden>
+<div class="row"><select id="chooser" aria-label="已保存的测试"></select><button id="pin">标记保留</button><button id="saveRecord">导出记录</button></div>
+<div class="row"><input id="label" maxlength="56" aria-label="测试用途或保留理由" placeholder="测试目的或保留理由，例如贴墙转向更跟手"><button id="annotate">保存备注</button></div>
+<div id="meta"></div>
+<div class="row"><button id="verify">复算结果</button><button id="reuseRun">套用场地和参数</button><span id="result"></span><div class="push"></div><button id="deleteRecord">删除此条</button></div>
+</div>
+</section>
+<div class="note" id="msg" role="status" hidden></div>
+</div>
+</main>
+<script src="stage.js"></script>
+<script src="core.js"></script>
+<script src="layout.js"></script>
+<script src="figure.js"></script>
+<script src="records.js"></script>
+<script src="lab.js"></script>
+</body></html>

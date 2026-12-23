@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "scope": "Trial aliases only. Preserve legal exits across different performances.",
+  "actions": {
+    "A": {"id": "forward-jump", "entry": "load", "state": "loaded", "support": "rear", "facing": "right"},
+    "B": {"id": "forward-burst", "exit": "brake", "state": "loaded", "support": "rear", "facing": "right"}
+  },
+  "edges": [
+    {"from": "B", "to": "A", "at": "brake", "enter": "load", "maxGapPx": 1, "maxShiftPerTickPx": 1}
+  ],
+  "performances": {
+    "reference": {"B": "Running_B", "A": "Jump_Full_Short", "support": "toes.r", "outFrame": 17,
+      "map": [[0,0],[14,6],[22,8],[56,14],[90,21],[96,22],[128,31],[131,35]], "scale": 85},
+    "hood-002": {"B": "dash-01", "exitAge": 17, "pose": "carry", "support": 0, "A": "forward-jump", "variant": "C"}
+  },
+  "preview": {"ticksPerBurstSample": 2, "windup": 6, "rest": 24, "travelScale": 2.6666666666666665}
+}

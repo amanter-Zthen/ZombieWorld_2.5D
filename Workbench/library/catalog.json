@@ -1,0 +1,200 @@
+{
+  "schema": "city-library/1",
+  "modules": [
+    [
+      "index.html",
+      "操作台界面",
+      "ui",
+      []
+    ],
+    [
+      "stage.js",
+      "临江街区 · 07",
+      "stage",
+      []
+    ],
+    [
+      "core.js",
+      "移动与动作模拟",
+      "motion",
+      []
+    ],
+    [
+      "layout.js",
+      "场地与碰撞编辑",
+      "stage",
+      [
+        "stage.js",
+        "core.js"
+      ]
+    ],
+    [
+      "figure.js",
+      "素体与打击反馈",
+      "feedback",
+      []
+    ],
+    [
+      "records.js",
+      "输入记录与复算",
+      "replay",
+      [
+        "core.js",
+        "layout.js"
+      ]
+    ],
+    [
+      "lab.js",
+      "键位与场景调度",
+      "host",
+      [
+        "stage.js",
+        "core.js",
+        "layout.js",
+        "figure.js",
+        "records.js"
+      ]
+    ]
+  ],
+  "references": [
+    [
+      "hypersomnia",
+      "Hypersomnia",
+      "TeamHypersomnia",
+      "Tech/StageResearch.md",
+      "TeamHypersomnia/Hypersomnia",
+      "fd812be1053eaead68a06f30fd3717cfaa9a6caf",
+      "AGPL-3.0",
+      "core.js,stage.js",
+      "分轴制动、独立测试场地",
+      "https://store.steampowered.com/app/2660970/Hypersomnia/"
+    ],
+    [
+      "suroi",
+      "Suroi",
+      "HasangerGames",
+      "Tech/StageResearch.md",
+      "HasangerGames/suroi",
+      "7395a6aeed01c587d99daaee1c28b66eda7a387a",
+      "GPL-3.0",
+      "core.js,stage.js",
+      "斜向等速、接触修正与障碍测试",
+      "https://suroi.io/"
+    ],
+    [
+      "stes",
+      "2D Top-Down Template",
+      "Stefano Mercadante",
+      "Tech/StageResearch.md",
+      "stesproject/godot-2d-topdown-template",
+      "ea95789514fe28532d4ed444bdd06a9d4cddad31",
+      "MIT",
+      "stage.js,core.js",
+      "按脚底深度排序、目标速度渐变",
+      "https://stesproject.itch.io/godot-2d-topdown-template-demo"
+    ],
+    [
+      "godot",
+      "Godot 2D demos",
+      "Godot Engine",
+      "Lab/README.md",
+      "godotengine/godot-demo-projects",
+      "blob e2d3e87bc7595342408a086ea0f1af8589322454 / 90afcc92f4a65bcb7be2b40d0e0678f3ae3817b3",
+      "MIT",
+      "core.js",
+      "移动向量归一化、独立制动",
+      "https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html"
+    ],
+    [
+      "controller",
+      "Top-Down Controller",
+      "CodingQuests",
+      "Lab/README.md",
+      "CodingQuests/godot-top-down-controller",
+      "blob de288226e7e8f677c63e14833f20d8eb722bdfd8",
+      "MIT",
+      "core.js",
+      "突进方向与移动解耦",
+      "https://github.com/CodingQuests/godot-top-down-controller"
+    ],
+    [
+      "feel",
+      "Game Feel Lab",
+      "CodingQuests",
+      "Lab/README.md",
+      "CodingQuests/godot-game-feel-lab",
+      "blob 0b0f20c8de4e21879277d576d4cb342c44c25855",
+      "MIT",
+      "core.js,figure.js",
+      "接触判定与视听反馈解耦",
+      "https://github.com/CodingQuests/godot-game-feel-lab"
+    ],
+    [
+      "clock",
+      "Fix Your Timestep!",
+      "Glenn Fiedler",
+      "Lab/README.md",
+      "gafferongames.com",
+      "article",
+      "reference",
+      "lab.js,core.js",
+      "固定步长与积累时间上限",
+      "https://gafferongames.com/post/fix_your_timestep/"
+    ],
+    [
+      "stance",
+      "Absolver · Combat Deck",
+      "Pierre Tarno",
+      "Lab/README.md",
+      "blog.playstation.com",
+      "interview",
+      "reference",
+      "core.js",
+      "动作姿态、共享起手与不同收招",
+      "https://blog.playstation.com/?p=191009"
+    ],
+    [
+      "author",
+      "Remember Me · Combo Lab",
+      "Jean-Maxime Moris",
+      "Lab/README.md",
+      "mollielpatterson.com",
+      "interview",
+      "reference",
+      "core.js",
+      "玩家自编动作与可读性",
+      "https://mollielpatterson.com/jean-maxime-moris-remember-me/"
+    ],
+    [
+      "canvas",
+      "Canvas 2D",
+      "MDN",
+      "Tech/StageResearch.md",
+      "developer.mozilla.org",
+      "documentation",
+      "reference",
+      "stage.js,figure.js",
+      "画布光晕与绘制 API",
+      "https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/createRadialGradient"
+    ],
+    [
+      "storage",
+      "Node.js SQLite",
+      "Node.js",
+      "Workbench/README.md",
+      "nodejs.org",
+      "24.x",
+      "reference",
+      "engine.cjs",
+      "本地数据库，随 Node 提供",
+      "https://nodejs.org/docs/latest-v24.x/api/sqlite.html"
+    ]
+  ],
+  "catalogs": [
+    "Lab/README.md",
+    "Tech/StageResearch.md",
+    "Tech/PortableCore-01.md",
+    "Sources/WeChat_MiniGame_Research_Directions.md",
+    "Workbench/README.md"
+  ]
+}

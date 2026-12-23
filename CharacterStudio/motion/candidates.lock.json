@@ -1,0 +1,101 @@
+{
+  "status": "research-only",
+  "source_review_date": "2026-12-23",
+  "runtime_changes": [],
+  "repositories": {
+    "2dimg2motion": {
+      "url": "https://github.com/WU-HAOTIAN34/2dimg2motion",
+      "commit": "d4d73e243b6ff64b7cbb3879e45e951f972a7e62",
+      "commit_date": "2026-07-02T07:01:39Z",
+      "detected_license": "MIT",
+      "examined": {
+        "LICENSE": "f2d9bc9e321103369541140b2391f48fe5be6136ca650c3b8b353f78751ec935",
+        "README.md": "2de7dfa13ca6681764284fab8a4ce392d4482cfeda344582df11548cd2efb11e",
+        "references/keypose-redraw.md": "db786b8b6431af5a08128584b9e17a4ab12eae439322d433d1728b7295875693",
+        "references/motion-prompt-patterns.md": "1955f736331de26b54b287492929f07a425accc8f7748de2cf80657ada5f5d82",
+        "scripts/fullframes_to_gif.py": "2a2726212228477a82ab71f86e879bc338de8b664a9c55b779328eb0b06edc75",
+        "scripts/standardize_baseline.py": "10442eaff134d14abfd68b18c5b7ef78b3fe1219c19b0873fce4e45c1bb0ee22",
+        "scripts/validate_14frame_pattern.py": "6d234917d46a80234b69e6ffc190a51e690792896bfd37cceecaa4e272d31fa6",
+        "SKILL.md": "25a130dfc3225d7e4c7eb5951803411bce039441948abf5df3918ae2bfb4f0dc"
+      }
+    },
+    "frite": {
+      "url": "https://github.com/MoStyle/frite",
+      "commit": "4e12a5e496ccf2fa23a18cea972237c313e3974b",
+      "commit_date": "2025-09-30T14:03:32Z",
+      "detected_license": null,
+      "examined": {
+        "CMakeLists.txt": "4f2eb11cc76a7bcb64180a2d4b7a4491d9cfe53301bf529bbf5349a43ee03831",
+        "README.md": "98840e1a22c5eb5a1d042e94da85eddd1f3daf9dc59019bd0ad8be61ee76678e",
+        "src/core/inbetweens.cpp": "135f6c2efcc224b4afbe764d94f3f2ae5faf76d722472d78325d7295423ef39d",
+        "src/core/mask.cpp": "43b52ce79c59cb124113368b5a4ceaf7ece41414399ac7535dec5680cb914f4b",
+        "src/core/tools/drawtrajectorytool.cpp": "8ddfa50d7f71b88b969913db94c0c36f0d0eaf472cd8ab039c6b696db49c16a3",
+        "src/core/tools/halvestool.cpp": "3d5f27e4c314ccc9a3637033e5cb98801cc23cf1b7d374f30766db905af74def"
+      }
+    },
+    "LayerInbetween": {
+      "url": "https://github.com/MarkMoHR/LayerInbetween",
+      "commit": "cf96f0816c8c11904767f1e551ef378ad8c41e95",
+      "commit_date": "2026-07-22T09:45:55Z",
+      "detected_license": "GPL-3.0",
+      "examined": {
+        "inbetweening_utils/occlusion_resolve.py": "d47f76e02f5e1a8f4c56e7f7191ca084b4203a31f8a44ec4a1258174ba13507c",
+        "inbetweening_utils/stroke_interpolation.py": "abc34740bba4676271e20101e7597fb09d11427af9c56bb4aaba799224ff9c45",
+        "LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "README.md": "6f897a7f5a4693e36a5bd2ce2ab5b9a0d8b7fa9b54c411c7fb498c852697d1f8",
+        "requirements.txt": "f8534921dab088bd54be03aa4872efcfb9665b8d4159fcc3bdc1edbfb40d62e7"
+      }
+    },
+    "rife-ncnn-vulkan": {
+      "url": "https://github.com/nihui/rife-ncnn-vulkan",
+      "commit": "a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7",
+      "commit_date": "2022-10-23T09:06:10Z",
+      "detected_license": "MIT",
+      "examined": {
+        "LICENSE": "a73beab18143600af0b10c6050a953ec233775ce31c2bf3373a794db535329fd",
+        "README.md": "41c0b4aca03751978d7bdd04b8a274e73e772b60e71519d685be9242c6fa934a",
+        "src/main.cpp": "c2563f7f78145020763a230fbc9e7d90670eb7d15fc06e0a6ee3317093aec7b1",
+        "src/rife.cpp": "375beadc59ca08a4f925baa16378f46cfffdf34e752a5392732d1f9d9c78c339"
+      }
+    },
+    "SMEAR": {
+      "url": "https://github.com/MoStyle/SMEAR",
+      "commit": "0dba837441c8a3e716c4062a29a8b7cc15ba6e88",
+      "commit_date": "2026-12-14T15:48:56Z",
+      "detected_license": "NOASSERTION",
+      "examined": {
+        "blender_manifest.toml": "f67ce397a03f0333ab1b88160c8fc3c48d6bc3e6404f9051cce826cc3c23402e",
+        "deltas_generation_functions.py": "1c2812957c5264eecb632cded2aed2e86a88579c83d49dd4ba53aaaab9224d38",
+        "LICENSE.md": "ad626866ddef69c87c64d74babe11ee5d8f308c1672758087c1789539448a29e",
+        "README.md": "7342571e1fb2fb76c6c526c42038b998cbf635927e4bf6766f54c4e1f004b264",
+        "smear_control_panel.py": "5ab6f13b37f4d89bdd579ce9677b148d7f1fb548533e0b44c6785a2ab3bb3210"
+      }
+    },
+    "ToonComposer": {
+      "url": "https://github.com/TencentARC/ToonComposer",
+      "commit": "53dc3df95eca4f6a2e3e4c9dea0160a339b12f1c",
+      "commit_date": "2025-08-20T06:21:47Z",
+      "detected_license": "NOASSERTION",
+      "examined": {
+        "app.py": "a7b4c9384211beb9bc48ea750cc4d6b6eb696cd0e1d169ec6fd4388f763a140a",
+        "LICENSE": "90788f62bc7f42c3816e6b8258bb7fdb1c63a2e7e0222e9c621c57b96188e6c4",
+        "pipeline/i2v_pipeline.py": "8f6609f1f932aca5d9bb6e01a3edfa9ead5d4b159e865506638d8ae8edd521d2",
+        "README.md": "b41ff9d3fa1c577bb82b8b65e18c82ec544fa7e136fe5fe606445b9e13f8a852",
+        "requirements.txt": "2a50511bc4d18e1527dbc6417c732ed3b135b8e077086b694e966c5d307e343a",
+        "tooncomposer.py": "a5f4c6c645a04f8391f974807b9aa8fcc0f1865ff5dc47d600a0c4c4129cf6cb"
+      }
+    },
+    "ToonCrafter": {
+      "url": "https://github.com/Doubiiu/ToonCrafter",
+      "commit": "b0c47ff339c5e5ec45b84d0c6587850f242d41ef",
+      "commit_date": "2025-03-19T06:43:54Z",
+      "detected_license": "Apache-2.0",
+      "examined": {
+        "gradio_app.py": "21f8e6c6fb65ff51ba4d8763103d3fcc8e375ad86027180223c6ac32f8aaba70",
+        "LICENSE": "9849d33ce88d14d755c8d71d7c8e6deecf7e9ff8d91a6ca0ee5cd9058120b830",
+        "README.md": "2d7a95a3beb6f8399aa4a48b8962f478db7cbf4e46dcdf9ecdf0aec33ad0163c",
+        "scripts/evaluation/inference.py": "a7ff9aef817204263724941483014e0a1e21412de5c4c1b039dca5e05732d27c"
+      }
+    }
+  }
+}

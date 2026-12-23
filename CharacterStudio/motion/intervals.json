@@ -1,0 +1,76 @@
+{
+  "schema": "pose-planning/1",
+  "scope": "planning only",
+  "status": "awaiting character approval",
+  "example": "dash into rising attack",
+  "subject": "hood-002/output/refined.png",
+  "default_evaluation": "normal-speed playback at gameplay size with VFX disabled, then input and contact timing",
+  "anchors": [
+    {
+      "id": "guard",
+      "intent": "Both feet support the same lane",
+      "contact": "both",
+      "permit": "quiet weight shift"
+    },
+    {
+      "id": "load",
+      "intent": "Move weight over driving leg",
+      "contact": "drive foot",
+      "permit": "compression, lead heel light"
+    },
+    {
+      "id": "release",
+      "intent": "Lead with pelvis, then chest and hand",
+      "contact": "toe leaves ground",
+      "permit": "off-balance lean, delayed hem"
+    },
+    {
+      "id": "sweep",
+      "intent": "Show the rising arc between push-off and impact",
+      "contact": "air",
+      "permit": "manually designed elongated shape or multiple drawing",
+      "protect": "keep this intentional drawing through cleanup"
+    },
+    {
+      "id": "impact",
+      "intent": "Show the launch point clearly",
+      "contact": "air or trailing toe according to gameplay",
+      "permit": "strong line of action and brief hold"
+    },
+    {
+      "id": "recover",
+      "intent": "Carry through, then let the next input interrupt",
+      "contact": "first landing boot",
+      "permit": "overshoot and jacket follow-through"
+    }
+  ],
+  "timing": "Author holds and spacing after the game design specifies when control returns. No fixed duration, automatic loop or mandatory frame count.",
+  "candidates": [
+    {
+      "name": "2dimg2motion",
+      "role": "identity and whole-figure pose planning",
+      "mode": "method only"
+    },
+    {
+      "name": "SMEAR",
+      "role": "expressive breakdown reference",
+      "mode": "reference only"
+    },
+    {
+      "name": "ToonComposer",
+      "role": "sparse guide drawing research",
+      "mode": "offline evaluation deferred"
+    },
+    {
+      "name": "RIFE",
+      "role": "optional transitions after the key poses are locked",
+      "mode": "test only in small pose changes, no auto interpolation across impact or smear"
+    }
+  ],
+  "keep_separate": [
+    "hit and input event timing",
+    "visual deformation",
+    "motion-specific ground contact",
+    "static guard QA"
+  ]
+}

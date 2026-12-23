@@ -1,0 +1,18 @@
+name: 建议或问题反馈
+description: 记录体验、提交想法或报告故障。
+title: "[反馈] "
+assignees:
+  - amanter-Zthen
+body:
+  - type: textarea
+    id: message
+    attributes:
+      label: 你看到了什么，希望怎样改
+      placeholder: 例如，第二招后看不清还能接哪一招，希望高亮下一格。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 怎么复现（选填）
+      description: 写下试玩版本、按键顺序、方向或浏览器，也可以附图或回放。

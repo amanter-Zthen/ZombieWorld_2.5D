@@ -1,0 +1,9 @@
+# Working on ZombieWorld_2.5D
+
+This is the repository entry for coding assistants. Read the [contribution guide](CONTRIBUTING.md) for commands, dependencies, skill boundaries and submission. Use the creator's brief for the task and keep changes confined to the requested area.
+
+1. Start with [current priorities](Coordination/Brief.md) and the [combat contract](Coordination/Combat.md). The top of [Dispatch](Coordination/Dispatch.md) records the latest direction. Older assignments and local machine receipts are historical context. Use your own authorized tools and account.
+2. Read the [world index](Story/00_目录与交付索引.md) and relevant [rules](Story/03_核心中轴设定.md). RULE entries govern the fiction. OPEN entries are proposals. Flag conflicts for the creator in the issue or PR. Keep story ownership and original inputs intact.
+3. Use the mannequin in `Lab/` for gameplay. Preserve the browser-independent simulation, fixed tick, physical action IDs, independent finishers, editable loadout, collisions and replay compatibility. Character production is paused. The hoodie remains a visual reference. Use English for working guidance and Chinese for player-facing text. Keep original filenames and source assets exact.
+4. Work on one topic branch. Add a reproducible test for a skill change. Run `node --no-warnings tools/check.cjs` from the root with Node 24. Describe the live controls, evidence, limitations and new dependencies. Keep saved releases, historic fixtures and their hashes intact. Local sessions, credentials, database files and caches stay local.
+5. Submit proposals through the repository forms. When publication is authorized, push the topic branch and open a PR targeting `main`. Link any related issue and leave merge and canon decisions to the creator. With read-only access, return a patch and reproduction steps. State what was actually submitted and verified.

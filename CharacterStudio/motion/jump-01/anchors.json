@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "notes": "Coordinates are the belt anchors in tightly cropped drawings, in integer pixels. Align there for interpolation. Add body travel separately.",
+  "links": {
+    "keys": "https://flow.google.com/",
+    "breakdowns": "https://flow.google.com/"
+  },
+  "flow": {
+    "model": "Nano Banana 3",
+    "thinking": "high",
+    "count_per_sheet": 1,
+    "size": "1K square",
+    "displayed_credits_per_run": 0
+  },
+  "guard": [
+    45,
+    60
+  ],
+  "key0": [
+    38,
+    45
+  ],
+  "key1": [
+    37,
+    61
+  ],
+  "key2": [
+    40,
+    49
+  ],
+  "key3": [
+    48,
+    47
+  ],
+  "mid0": [
+    37,
+    53
+  ],
+  "mid1": [
+    39,
+    51
+  ],
+  "mid2": [
+    40,
+    55
+  ],
+  "mid3": [
+    37,
+    52
+  ],
+  "pairs": [
+    [
+      "guard",
+      "key0"
+    ],
+    [
+      "key0",
+      "key1"
+    ],
+    [
+      "key1",
+      "key2"
+    ],
+    [
+      "key2",
+      "key3"
+    ],
+    [
+      "key3",
+      "guard"
+    ]
+  ]
+}

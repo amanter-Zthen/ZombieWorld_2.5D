@@ -1,0 +1,28 @@
+{
+  "hz": 120,
+  "total_ticks": 120,
+  "shared_drawings": [
+    "guard",
+    "key0",
+    "key1",
+    "key2",
+    "key3"
+  ],
+  "identical_key_exposures": 17,
+  "interpolated_intervals": 4,
+  "gate": "review_only",
+  "focus": "Normal speed first. Check placement, not pixel-perfect intermediate anatomy.",
+  "files": {
+    "raw/jump.jpeg": "590530a26af8657bf9c0ecac398840dc18b679dab6429d0574cef1c68f3453f7",
+    "raw/jumpbridge.jpeg": "ed5601858409d5dbdfccf3e66e14d4e9dfc1737620e61b29f279591d07a75529",
+    "anchors.json": "34c02d5aed59c9bff86c02f2965dc4af066f64088f47a2a83cc3cf4cb7d4dd96",
+    "input/keys.txt": "976d29c3f40e56eb968c1dab39e07fe879dce5239c8283796c9b0552a22fe194",
+    "input/breakdowns.txt": "fe0fdb55ff51789bafaf3b1d41a791dd1d93fdae6862d39eae2c8d4d637e7919",
+    "raw/rife/receipt.json": "546a9d932ccdb1ae5d67b6f8eb3904300ab204fd8d8feaac1bf7de197eb9d0fd",
+    "prepare.py": "fcd8d75cf6a12683e178bdc770f468afb8112a99b412e2765c912918b56b29b8",
+    "rife_test.py": "c55cc8144c5d113229828cc60597bf8087720681fa5ad5736cdca2e5f7e788e1",
+    "experiment.py": "8d7885edc43011a410db4b34f06e63b2476a9275b9c03fbf5315e2c0293f0d05",
+    "output/rife.png": "88e601f59e9a32fa658b11d0dde257407c4959e28edea77f77da832719cbe4e2",
+    "output/banana.png": "153c726c7639f29644c8380d704b056c55312fb4371622969877bebe34c60cab"
+  }
+}

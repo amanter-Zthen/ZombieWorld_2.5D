@@ -1,0 +1,34 @@
+name: 新技能、动作槽或连招
+description: 一个想法就可以提交，已有原型也可以贴进来。
+title: "[技能] "
+assignees:
+  - amanter-Zthen
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 想改什么
+      options:
+        - 新增可装备的素体动作
+        - 增加同时可用的动作槽
+        - 新连招或衔接方式
+        - 调整现有技能、手感或数值
+        - 还没确定
+      default: 0
+  - type: textarea
+    id: goal
+    attributes:
+      label: 玩家按什么，应该发生什么
+      placeholder: 例如，给现有动作槽装一个侧闪，向左移动时按它会横移一段，停下来能接横扫。
+    validations:
+      required: true
+  - type: textarea
+    id: interaction
+    attributes:
+      label: 衔接与限制（选填）
+      description: 起手和后续能接什么？遇墙、打空、命中、冷却、换槽时怎么办？涉及哪条世界观规则？
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 原型或参考（选填）
+      description: 可以附分支、PR、截图、回放文件或操作步骤。

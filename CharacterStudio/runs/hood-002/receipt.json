@@ -1,0 +1,22 @@
+{
+  "revision": "hood-002",
+  "profile": "hood-v1",
+  "source": "flow.jpeg",
+  "reference": "hood-001-master.jpeg",
+  "reference_sha256": "86f56636ef222d9ae93da617d3cf29bf47ce7e02208d5ec2a742a4a592f37930",
+  "source_sha256": "bcc9efe2bd86128ca2e83efc246916a49aec463a0ad9d383a0781a8bee57b7f9",
+  "generation": {
+    "date": "2026-12-23",
+    "route": "Google Flow in T3 browser",
+    "model": "Nano Banana 3",
+    "mode": "image",
+    "ratio": "1:1",
+    "resolution": "1K",
+    "count": 1,
+    "thinking": "high",
+    "displayed_credits": 0,
+    "job": "https://flow.google.com/"
+  },
+  "notes": "Color and value-group restyle of master 001 for a small street scene. No private stage image uploaded. No motion.",
+  "parent": "hood-001"
+}

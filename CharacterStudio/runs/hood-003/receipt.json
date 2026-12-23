@@ -1,0 +1,22 @@
+{
+  "revision": "hood-003",
+  "profile": "hood-v1",
+  "source": "flow.jpeg",
+  "reference": "hood-002-master.jpeg",
+  "reference_sha256": "bcc9efe2bd86128ca2e83efc246916a49aec463a0ad9d383a0781a8bee57b7f9",
+  "source_sha256": "d12cf8ceab7ac98bc38a6f47e750edbe31ef440b483a1434a979c0e58b003dcf",
+  "generation": {
+    "date": "2026-12-23",
+    "route": "Google Flow in T3 browser",
+    "model": "Nano Banana 3",
+    "mode": "image",
+    "ratio": "1:1",
+    "resolution": "1K",
+    "count": 1,
+    "thinking": "high",
+    "displayed_credits": 0,
+    "job": "https://flow.google.com/"
+  },
+  "notes": "Pose correction explicitly describing why the right boot floats and how to ground the pelvis, knees and ankles. Model-only comparison branch.",
+  "parent": "hood-002"
+}

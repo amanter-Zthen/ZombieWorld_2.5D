@@ -1,0 +1,18 @@
+# Workbench state is local to each checkout.
+/WorkspaceData/*
+!/WorkspaceData/.gitignore
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.sqlite
+*.sqlite-*
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.cache/
+.DS_Store
+Thumbs.db

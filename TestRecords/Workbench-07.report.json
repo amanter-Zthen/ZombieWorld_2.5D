@@ -1,0 +1,72 @@
+{
+  "schema": "workbench-check/1",
+  "observedAt": "2026-12-22 20:34:18 UTC",
+  "retention": "keep",
+  "reason": "First accepted local development host. Retain the fingerprinted manifest and the baseline. The integration input may be retired after review.",
+  "inputs": {
+    "game": "baef94ee87ef92ed4640ea47b033881226b21b3422ffa8d0b1bf94805fece1b1",
+    "audit": "1766e50d8bfc7d3a1e552fea9356d948b067e8363862832b46738c7cd8cc5f2d",
+    "initialRecord": "C07-baef94ee87ef-baseline",
+    "runtime": "Node 24.22.1 / SQLite 3.53.4"
+  },
+  "results": {
+    "controls": 32,
+    "baselineSteps": 660,
+    "initialReplay": true,
+    "isolatedChecks": "passed",
+    "simulatedBrowserRecord": "C07-20261222203318626-bf1v",
+    "hits": 4,
+    "recomputed": true,
+    "references": 11,
+    "candidateLinks": 122,
+    "databaseBytesAtReview": 94208
+  },
+  "scope": "The live recording used generated input on the workbench. Its archive note identifies this smoke test. Test database reopen and rollback used a temporary database. No native engine, physical input or Steam measurements.",
+  "files": [
+    {
+      "path": "Workbench/bridge.js",
+      "size": 2195,
+      "sha256": "534174cce9d4e15151e3d4c9e560764a490dd24ee16847d940e3c20fe9047b10"
+    },
+    {
+      "path": "Workbench/library/catalog.json",
+      "size": 4632,
+      "sha256": "f2479f3da890ef20a17d3f3bd3095861abd0b798b1722956681c785b8c1e9e54"
+    },
+    {
+      "path": "Workbench/check.cjs",
+      "size": 2564,
+      "sha256": "4ff956a2ac9f5fcfefb0b8940191cc0cca27d5925257d66d5fda91826deb3988"
+    },
+    {
+      "path": "Workbench/engine.cjs",
+      "size": 11774,
+      "sha256": "c0791355368963b1dd1fb0f516ea16fa277d35442f07fc61619e80df888f9529"
+    },
+    {
+      "path": "Workbench/home.html",
+      "size": 19449,
+      "sha256": "bb885fb19dc0b9a1ec0d770826a07eafadd542d84b848e060b2b0c69c47bc763"
+    },
+    {
+      "path": "Workbench/README.md",
+      "size": 3705,
+      "sha256": "378f0fbd6233174cc7ef95efd96f7a373773aee2f989c0f9c351e2acd09b5ed9"
+    },
+    {
+      "path": "Workbench/server.cjs",
+      "size": 5332,
+      "sha256": "f717971c2f64daee17c0e4694b25919f6f586b778598820fae12d86f87853c53"
+    },
+    {
+      "path": "Workbench/Start.cmd",
+      "size": 910,
+      "sha256": "aa125a7412d6739c988e778d215dff0e8b61d6dec1c29f797ded4495c4293759"
+    },
+    {
+      "path": "Workbench/Stop.cmd",
+      "size": 310,
+      "sha256": "e2d9fa83edf88029d39c057d1395d2e32f7a80bb793b99049ba21b389d371289"
+    }
+  ]
+}

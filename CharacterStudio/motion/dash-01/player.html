@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冲刺 · 关键姿势与中间画</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 var(--font-sans,system-ui,"Microsoft YaHei",sans-serif);color:var(--foreground,#102535)}
+main{max-width:920px;margin:auto}button,select{font:inherit;font-weight:550;border-radius:7px;border:1px solid var(--border,#c9d4da);background:var(--background,white);color:inherit;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true],#toggle{background:#135847;color:#fff;border-color:#135847}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #21a184;outline-offset:2px}
+.row,.bar,.scenario{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.bar{justify-content:space-between;margin:6px 0 10px}
+figure{background:#324454;margin:0 0 6px;position:relative;border-radius:var(--radius,12px);overflow:hidden}canvas{display:block;width:100%;image-rendering:pixelated}
+figcaption{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:5px;color:#fff;background:#10202ee6;padding:4px 9px;border-radius:6px;font:600 12px var(--font-sans,system-ui)}
+figcaption b{color:#a6c7d6}#tag2 b{color:#71f5c5}.phase{position:absolute;bottom:7px;right:9px;color:#edfcfc;background:#172630b8;border-radius:5px;font-size:12px;padding:2px 7px}
+input{accent-color:#15836b;cursor:pointer;width:100%;margin:4px 0 0}#strip{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:8px 0 6px}
+#strip button{background:#d9e1e5;color:#324853;overflow:hidden;border:2px solid transparent;border-radius:7px;padding:3px 0;font-size:12px;text-align:center}
+#strip button.active{background:#d5f2e6;border-color:#149570;color:#074c3a}#strip button canvas{display:block;width:100%}
+#read{font-family:var(--font-mono,monospace);font-size:12px;font-variant-numeric:tabular-nums}
+.legend{font-size:12px;color:var(--muted-foreground,#526775)}.legend b{font-weight:650}details{border-top:1px solid var(--border,#ccd8dd);margin-top:12px;padding:8px 0}summary{cursor:pointer;font-weight:600}
+@media(max-width:540px){button,select{font-size:12px;padding:6px 8px}.row{gap:4px}#strip{gap:2px}#strip button{font-size:10px;padding:2px 0;border-width:1px}figcaption{font-size:10px;left:5px;top:4px;padding:2px 4px}.phase{font-size:10px;bottom:4px;right:4px}.bar{gap:6px}#read{font-size:11px}}
+</style>
+<main>
+<div class="bar"><div class="row"><button id="toggle">暂停</button><button id="restart">重播</button><button id="previous" aria-label="上一个逻辑步">−1</button><button id="next" aria-label="下一个逻辑步">+1</button></div><div class="row" id="rates"><button data-rate=".15">0.15×</button><button data-rate=".5">0.5×</button><button data-rate="1" aria-pressed="true">原速</button></div></div>
+<figure><canvas id="toplane" width="560" height="158" aria-label="对照动作"></canvas><figcaption id="tag1"><b>A</b> 关键姿势</figcaption><span class="phase" id="p1"></span></figure>
+<figure><canvas id="botlane" width="560" height="158" aria-label="综合动作"></canvas><figcaption id="tag2"><b>C</b> 综合选帧</figcaption><span class="phase" id="p2"></span></figure>
+<input type="range" aria-label="审阅时间轴" min="0" max="29" value="5" id="seek">
+<div class="bar"><div class="row"><select id="pair" aria-label="对照组"><option value="A">A · 仅关键姿势</option><option value="B">B · 常规补画</option></select><select id="mode" aria-label="动作情境"><option value="free">空地冲刺</option><option value="target">命中停顿</option><option value="wall">遇墙停止</option><option value="chain">转接横扫</option></select></div><span id="read"></span></div>
+<div id="strip" aria-label="综合选帧"></div>
+<div class="legend">点选姿势暂停审阅。两路共用同一条游戏位移记录，空地动作约 242 毫秒。每轮首尾留出观察时间。</div>
+<details><summary>查看组合方式与限制</summary><p>上方可在四张关键姿势与常规补画之间切换。下方固定使用四张关键姿势，另选出蹬地、拖影、触地、回摆和回收五张过渡画。角色姿势均为整人重绘。</p><p>街景取自原场地快照。命中和遇墙选项复现角色轨迹与时间，不显示敌人或碰撞体。转接横扫时停在交接点，横扫画面尚未制作。实际操作与战斗规则保持原样。</p></details>
+</main>
+<script>
+/*STREET*/
+const frames=/*FRAMES*/[], traces=/*TRACE*/{}, variants=/*TRACKS*/{};
+const $=id=>document.getElementById(id), art=new Image();
+const words={guard:'守势',load:'蓄力',push:'发力',coil:'蹬地',drive:'前倾',stretch:'拖影',flight:'腾空',brace:'触地',catch:'制动',carry:'回摆',recover:'回收'};
+const index=Object.fromEntries(frames.map(f=>[f.name,f]));
+const scene=document.createElement('canvas');scene.width=800;scene.height=450;
+const bg=scene.getContext('2d');Stage.paint(bg);for(const p of Stage.layout())Stage.shadow(bg,p);for(const p of Stage.layout())Stage.drawProp(bg,p);
+let rate=1,t=-22,play=true,prev=0,ready=false,frame=0;
+const phase=(v,age)=>age<0||age>=29?'guard':variants[v].filter(row=>row[0]<=age).at(-1)[1];
+const samples=()=>traces[$('mode').value];
+const end=()=>samples().findIndex(s=>s.kind!=='dash');
+function draw(id,name,dx){
+ const c=$(id).getContext('2d');c.imageSmoothingEnabled=false;
+ c.drawImage(scene,302,182,210,59.25,0,0,560,158);
+ const f=index[name],x=Math.round((58+dx)*8/3),y=133;
+ c.fillStyle='#081a27a0';c.beginPath();c.ellipse(x+1,y,37-f.lift*.55,7-f.lift*.13,0,0,Math.PI*2);c.fill();
+ c.drawImage(art,f.index*128,0,128,128,x-f.pivot[0],y-f.pivot[1],128,128);
+}
+function sceneAt(){
+ if(!ready)return;
+ const stop=end(), k=Math.floor(t), i=Math.min(Math.max(k,0),stop), s=samples()[i],waiting=k<0, handoff=s.kind==='sweep';
+ const age=waiting?-1:handoff?15:s.age??29, dx=waiting?0:handoff?samples()[stop-1].dx:s.dx;
+ const one=phase($('pair').value,age),two=phase('C',age);
+ draw('toplane',one,dx);draw('botlane',two,dx);
+ $('seek').max=stop;$('seek').value=i;
+ const notice=handoff?'接横扫':s.hold&&!waiting?'命中停顿':'';
+ $('p1').textContent=notice||words[one];$('p2').textContent=notice||words[two];
+ $('read').textContent=(waiting?'准备':handoff?'交接':age===29?'结束':'步 '+String(age).padStart(2,'0'))+'　'+dx.toFixed(1)+' px';
+ for(const b of $('strip').children)b.classList.toggle('active',b.dataset.name===two);
+}
+function playing(v){play=v;$('toggle').textContent=v?'暂停':'播放';prev=performance.now()}
+function go(k){playing(false);t=Math.max(0,Math.min(end(),k));sceneAt()}
+function loop(now){
+ if(play&&ready){const delta=Math.max(0,Math.min(75,now-prev));t+=delta*traces.hz*rate/1000;
+ if(t>end()+Math.max(13,36*rate))t=-Math.max(8,24*rate);
+ sceneAt()}prev=now;requestAnimationFrame(loop)
+}
+$('toggle').onclick=()=>playing(!play);
+$('restart').onclick=()=>{t=-4;playing(true);sceneAt()};
+$('previous').onclick=()=>go(Math.min(end(),Math.floor(t))-1);
+$('next').onclick=()=>go(Math.max(-1,Math.floor(t))+1);
+$('seek').oninput=e=>go(+e.target.value);
+$('mode').onchange=()=>{t=-5;playing(true);sceneAt()};
+$('pair').onchange=()=>{$('tag1').innerHTML=$('pair').value==='A'?'<b>A</b> 关键姿势':'<b>B</b> 常规补画';sceneAt()};
+for(const button of $('rates').children)button.onclick=()=>{rate=+button.dataset.rate;for(const b of $('rates').children)b.setAttribute('aria-pressed',String(button===b));if(!play)playing(true)};
+art.onload=()=>{
+ for(const [age,name] of variants.C){
+  const b=document.createElement('button'),cv=document.createElement('canvas');
+  cv.width=cv.height=128;cv.getContext('2d').drawImage(art,index[name].index*128,0,128,128,0,0,128,128);
+  b.dataset.name=name;b.append(cv,document.createTextNode(words[name]));b.title=words[name]+' · 第 '+age+' 步';
+  b.onclick=()=>{if($('mode').value==='chain'&&age>=16)$('mode').value='free';go(samples().findIndex(s=>s.kind==='dash'&&s.age===age))};$('strip').append(b)
+ }
+ ready=true;prev=performance.now();sceneAt();requestAnimationFrame(loop)
+};
+art.src='data:image/png;base64,ATLAS_DATA';
+</script></html>

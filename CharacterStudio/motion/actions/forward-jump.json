@@ -1,0 +1,22 @@
+{
+  "format": "character-studio/ballistic-step/1",
+  "id": "forward-jump",
+  "hz": 120,
+  "duration": 132,
+  "units": "standing body height",
+  "distance": 2.4,
+  "peakAboveChord": 0.60,
+  "events": {"takeoff": 22, "apex": 56, "contact": 90, "compress": 96, "stable": 128},
+  "keys": [
+    [0, "guard"], [6, "gather"], [14, "load"], [20, "push"],
+    [26, "rise"], [36, "drive"], [48, "float"], [74, "reach"],
+    [90, "contact"], [96, "absorb"], [108, "recover"], [118, "settle"], [128, "guard"]
+  ],
+  "notes": [
+    "Positive X faces forward. A single constant-speed airborne span joins two planted states.",
+    "Track the hips. Add 4*h*u*(1-u) above the launch-to-touchdown chord, not above each drawing's toes.",
+    "The opening and closing guard can be replaced by an adjoining movement. Preview holds are not part of this action.",
+    "The timing study draws on the earlier flat-ground pilot. The 720 ms reference flight is shortened to 68 ticks for this stylized move.",
+    "The crest silhouette reads across the apex. On landing the body keeps moving after the leading boot plants."
+  ]
+}

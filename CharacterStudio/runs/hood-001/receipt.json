@@ -1,0 +1,21 @@
+{
+  "revision": "hood-001",
+  "profile": "hood-v1",
+  "source": "flow.jpeg",
+  "reference": "57ff2a799585fb63b380df0d7eeb1ff2.jpg",
+  "reference_sha256": "66d171fd086cbbfddad3aa0e1182f51ec4e7f213372f9ba2b2c4212bac02b737",
+  "source_sha256": "86f56636ef222d9ae93da617d3cf29bf47ce7e02208d5ec2a742a4a592f37930",
+  "generation": {
+    "date": "2026-12-23",
+    "route": "Google Flow in T3 browser",
+    "model": "Nano Banana 3",
+    "mode": "image",
+    "ratio": "1:1",
+    "resolution": "1K",
+    "count": 1,
+    "thinking": "high",
+    "displayed_credits": 0,
+    "job": "https://flow.google.com/"
+  },
+  "notes": "Single static pose for visual review. Preserve the original JPEG. No game integration or animation."
+}

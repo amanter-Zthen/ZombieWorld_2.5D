@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>向前跳跃 · 动作试片</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color-scheme:light dark}
+main{margin:auto;max-width:980px;font:14px/1.5 var(--font-sans,system-ui,sans-serif);color:var(--foreground,CanvasText);--fg:var(--foreground,CanvasText);--soft:var(--muted-foreground,light-dark(#506474,#b1bfc9));--rule:var(--border,#86929e62);--glow:light-dark(#0f7263,#70dbc1)}
+.row,.group,.readout,.labels{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.row,.readout,.labels{justify-content:space-between}.row{row-gap:8px}
+button,select{font:inherit;font-size:13px;border:1px solid var(--rule);min-height:34px;border-radius:8px;background:transparent;color:inherit;cursor:pointer;padding:6px 11px}option{background:Canvas;color:CanvasText}button:hover,select:hover{border-color:var(--glow)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+button[aria-pressed="true"],#toggle{background:var(--fg);color:var(--background,Canvas)}.bar{margin-bottom:10px}
+figure{margin:0;position:relative}canvas{display:block;width:100%;image-rendering:pixelated}
+#view{background:#263740;border-radius:var(--radius,12px)}
+#badge,#timer{position:absolute;display:flex;align-items:center;background:#112534df;color:#f3fbfa;letter-spacing:.02em;font-size:12px;border-radius:6px;padding:4px 9px}
+#badge{top:10px;left:10px;gap:7px}#badge i{width:6px;height:6px;background:#8ce3c8;border-radius:20px}#timer{right:10px;bottom:9px;font:12px/1.3 var(--font-mono,monospace)}
+input{cursor:pointer;accent-color:var(--glow);margin:0;max-width:100%}
+#seek{display:block;width:100%;margin:11px 0 6px}
+#sheet{height:7px;display:flex;gap:2px;margin-bottom:6px}
+#sheet button{min-width:0;padding:0;border:0;min-height:7px;height:7px;border-radius:2px;background:var(--rule)}
+#sheet button.auto{background:light-dark(#abcfca,#355b59)}
+#sheet button.active{background:var(--glow)}
+.labels,.readout,details,p{font-size:12px;color:var(--soft)}.readout{margin-top:6px}.labels span:first-child{font-weight:600;color:var(--fg)}#strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+#strip button{padding:0 0 4px;overflow:hidden;min-width:0;font-size:12px;white-space:nowrap}#strip canvas{background:#b2c2c9;margin-bottom:4px}
+#strip .selected{border-color:var(--glow);box-shadow:0 0 0 1px var(--glow)}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--fg)}details{margin-top:11px}
+.edit{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin:10px 0}
+.edit label{display:grid;grid-template-columns:42px 1fr 58px;gap:8px;align-items:center}
+.edit output{font-family:var(--font-mono,monospace);text-align:right}.edit input{width:100%}
+#reset{font-size:12px;min-height:27px;padding:3px 10px}
+p{margin:7px 0;line-height:1.6}
+@media(max-width:520px){
+ button,select{font-size:12px;padding:5px 7px;min-height:31px}.row,.group{gap:5px}
+ #strip{gap:4px}#strip button{font-size:11px}#badge,#timer{font-size:10px;top:auto;bottom:6px;padding:2px 6px}#badge{left:6px}#timer{right:6px}
+ .edit{grid-template-columns:1fr}.labels{font-size:11px;gap:4px}
+}
+</style></head><body>
+<main>
+<div class="row bar"><div class="group"><button id="toggle">暂停</button><button id="again">重播</button><button id="prev" aria-label="上个画格">‹</button><button id="next" aria-label="下个画格">›</button></div>
+<select id="mode" aria-label="查看图层"><option value="full">完整动画</option><option value="sparse">只看关键画</option><option value="route">只看动作轨迹</option></select>
+<div id="speed" class="group"><button data-v=".2">0.2×</button><button data-v=".5">0.5×</button><button data-v="1" aria-pressed="true">原速</button></div></div>
+<figure><canvas id="view" width="576" height="272" aria-label="卫衣男生从街道左侧起跳，向前越过一段距离，前脚落地、屈膝吸收冲击，重新站稳"></canvas>
+<div id="badge"><i></i><span id="beat"></span></div><span id="timer"></span></figure>
+<input type="range" min="0" max="131" id="seek" value="0" aria-label="动作时间轴">
+<div id="sheet" aria-label="各姿势曝光时长"></div>
+<div class="labels"><span id="current"></span><span id="summary"></span></div>
+<div id="strip"></div>
+<details id="controls"><summary>调整跳距、腾空时间与拖影</summary>
+<div class="edit">
+<label>跳距<input id="span" type="range" step="4" min="192" max="344"><output id="range"></output></label>
+<label>腾空<input id="air" type="range" step="2" min="48" max="96"><output id="duration"></output></label>
+<label>弧高<input id="peak" type="range" step="1" min="46" max="86"><output id="height"></output></label>
+<label>拖影<input id="ink" type="range" step="1" min="0" max="100" value="68"><output id="alpha"></output></label>
+</div>
+<div class="row"><label><input type="checkbox" id="ghost"> 显示髋部轨迹与落点</label><button id="reset">还原试片</button></div>
+<p>可在同一时刻切换关键画与完整动画。弧高是髋部相对起落连线的最大抬升量。调节只影响当前预览，原始动作和画稿保持不变。</p>
+</details>
+</main>
+<script>
+const pack=/*DATA*/{}, A=pack.data, $=id=>document.getElementById(id);
+const e=A.events, count=A.track.length, air0=e.contact-e.takeoff;
+const ctx=$('view').getContext('2d'),pics={};ctx.imageSmoothingEnabled=false;
+const names={guard:'守势',gather:'下沉',load:'蓄力',push:'蹬地',rise:'腾起',drive:'提膝',float:'越过顶点',reach:'向前伸腿',contact:'前脚触地',absorb:'屈膝缓冲',recover:'回起',settle:'站稳'};
+let t=-32,rate=1,running=true,last=0,ready=false,stops=[];
+const ticks=()=>count+(+$('air').value-air0);
+function real(k){
+ if(k<=e.takeoff)return k;
+ if(k>=e.contact)return k+(+$('air').value-air0);
+ return e.takeoff+(k-e.takeoff)*+$('air').value/air0
+}
+function key(pos){
+ if(pos<=e.takeoff)return pos;
+ if(pos>=e.takeoff+(+$('air').value))return pos-(+$('air').value-air0);
+ return e.takeoff+(pos-e.takeoff)*air0/(+$('air').value)
+}
+function point(track,k){
+ k=Math.min(count-1,Math.max(0,k));
+ const i=Math.floor(k),n=track[i],b=track[Math.min(i+1,count-1)];
+ const mix=k-i, u=Math.min(1,Math.max(0,(k-e.takeoff)/air0));
+ const dx=(u-.5)*(+$('span').value-A.distance),dy=-4*u*(1-u)*(+$('peak').value-A.peak);
+ const x=Math.round(144+dx+n[3]+(b[3]-n[3])*mix);
+ const y=Math.round(244+dy+n[4]+(b[4]-n[4])*mix);
+ const extra=n[0]===b[0]?mix:0;
+ const l=Math.round(144+dx+n[1]+(b[1]-n[1])*extra);
+ const top=Math.min(244-A.cels[n[0]].bbox[3],Math.round(244+dy+n[2]+(b[2]-n[2])*extra));
+ return {i:n[0],l,top,x,y,gap:244-top-A.cels[n[0]].bbox[3],role:n[6]}
+}
+function cel(c,im,i,x,y){
+ let [w,h]=A.cell;
+ c.drawImage(im,i%A.columns*w,Math.floor(i/A.columns)*h,w,h,x,y,w,h)
+}
+function trace(k){
+ ctx.save();ctx.strokeStyle='#8dc2c580';ctx.setLineDash([3,4]);ctx.beginPath();
+ for(let j=e.takeoff;j<=e.contact;j++){const p=point(A.track,j);ctx.lineTo(p.x,p.y)}ctx.stroke();
+ ctx.setLineDash([]);
+ const now=point(A.track,k);
+ for(const j of [e.takeoff,e.apex,e.contact]){
+  const p=point(A.track,j);ctx.fillStyle='#bcfff0';ctx.beginPath();ctx.arc(p.x,p.y,2.4,0,7);ctx.fill()
+ }
+ for(const q of [point(A.track,0),point(A.track,count-1)]){
+  const px=q.l+A.cell[0]/2;ctx.fillStyle='#b5eee7';ctx.fillRect(px-12,244,24,1);ctx.fillRect(px,240,1,9)
+ }
+ ctx.fillStyle='#ffd38b';ctx.beginPath();ctx.arc(now.x,now.y,4,0,7);ctx.fill();
+ ctx.restore()
+}
+function render(){
+ if(!ready)return;
+ const mode=$('mode').value,k=Math.max(0,Math.min(count-1,key(t))), q=point(mode==='sparse'?A.sparse:A.track,k);
+ ctx.drawImage(pics.scene,0,0);
+ ctx.fillStyle='rgba(6,17,29,'+((132-Math.min(q.gap,100)*.89)/255)+')';
+ ctx.beginPath();ctx.ellipse(q.x,245,38-Math.min(105,q.gap)*.136,7-Math.min(105,q.gap)*.029,0,0,Math.PI*2);ctx.fill();
+ if(mode!=='route'){
+  if(mode==='full'&&+$('ink').value){ctx.globalAlpha=+$('ink').value/100;cel(ctx,pics.fx,q.i,q.l,q.top);ctx.globalAlpha=1}
+  cel(ctx,pics.art,q.i,q.l,q.top)
+ }
+ if($('ghost').checked||mode==='route')trace(k);
+ const tick=Math.floor(k),tm=Math.max(0,Math.min(t,ticks()));
+ $('seek').value=Math.round(tm);
+ $('timer').textContent=(tm/A.hz).toFixed(2)+' / '+(ticks()/A.hz).toFixed(2)+' s';
+ $('beat').textContent=names[q.role]||q.role;
+ $('current').textContent=mode==='route'?'髋部轨迹':q.i<A.keys?'关键画 '+String(q.i+1).padStart(2,'0'):'中间画 · '+(A.cels[q.i].pair[0]+1)+' → '+(A.cels[q.i].pair[1]+1);
+ $('summary').textContent=$('span').value+' px　腾空 '+Math.round(+$('air').value/A.hz*1000)+' ms';
+ const selected=[...$('strip').children].filter(b=>+b.dataset.tick<=tick).at(-1);
+ for(const b of $('strip').children)b.classList.toggle('selected',b===selected);
+ const ix=stops.findLastIndex(s=>s[0]<=tick);for(const [j,b] of Array.from($('sheet').children).entries())b.classList.toggle('active',ix===j)
+}
+function setPlay(v){running=v;last=performance.now();$('toggle').textContent=v?'暂停':'播放'}
+function go(pos){setPlay(false);t=pos;render()}
+function update(){
+ $('seek').max=ticks()-1;
+ for(const [name,v] of Object.entries({range:$('span').value+' px',height:$('peak').value+' px',duration:Math.round(+$('air').value/A.hz*1000)+' ms',alpha:$('ink').value+'%'}))$(name).textContent=v;
+ stops=A.exposures.filter(s=>$('mode').value!=='sparse'||s[2]<A.keys);
+ $('sheet').replaceChildren();
+ stops.forEach(([start,role,i],j)=>{
+  const b=document.createElement('button');b.className=i>=A.keys?'auto':'';
+  b.style.flex=real(stops[j+1]?.[0]??count)-real(start);
+  b.title=names[role]+' · '+Math.round(real(start)/A.hz*1000)+' 毫秒';b.setAttribute('aria-label',b.title);
+  b.onclick=()=>go(real(start));$('sheet').append(b)
+ });
+ render()
+}
+function defaults(){
+ $('span').value=A.distance;$('air').value=air0;$('peak').value=A.peak;$('ink').value=68;$('ghost').checked=false;$('mode').value='full';update()
+}
+function step(dir){
+ const k=Math.max(0,Math.min(count-1,key(t))),i=stops.findLastIndex(s=>s[0]<=k+.000001);
+ go(real(stops[(i+dir+stops.length)%stops.length][0]))
+}
+function replay(){t=-15;setPlay(true);render()}
+$('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
+$('seek').oninput=()=>go(+$('seek').value);$('again').onclick=replay;$('toggle').onclick=()=>setPlay(!running);
+for(const id of ['mode','span','air','peak','ink','ghost'])$(id).oninput=update;
+$('reset').onclick=()=>{defaults();replay()};
+for(const b of $('speed').children)b.onclick=()=>{rate=+b.dataset.v;for(const x of $('speed').children)x.setAttribute('aria-pressed',String(b===x));setPlay(true)};
+function play(now){
+ if(running){t+=Math.max(0,Math.min(85,now-last))*A.hz*rate/1000;
+ if(t>=ticks()+48*rate)t=-32*rate;render()}
+ last=now;requestAnimationFrame(play)
+}
+Promise.all(['art','fx','scene'].map(k=>new Promise((ok,fail)=>{const i=pics[k]=new Image();i.onload=ok;i.onerror=fail;i.src='data:image/png;base64,'+pack[k]}))).then(()=>{
+ for(const [role,label] of [['guard','守势'],['load','蓄力'],['push','蹬地'],['float','腾空'],['reach','伸腿'],['absorb','缓冲'],['settle','站稳']]){
+  const [when,_,i]=A.exposures.find(x=>x[1]===role&&x[2]<A.keys);
+  const b=document.createElement('button'),c=document.createElement('canvas');
+  c.width=184;c.height=162;cel(c.getContext('2d'),pics.art,i,-4,-10);
+  b.dataset.tick=when;b.append(c,document.createTextNode(label));b.onclick=()=>go(real(when));$('strip').append(b)
+ }
+ ready=true;defaults();setPlay(true);requestAnimationFrame(play)
+});
+</script></body></html>

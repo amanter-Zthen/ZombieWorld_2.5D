@@ -1,0 +1,658 @@
+{
+  "cell": [
+    192,
+    256
+  ],
+  "columns": 8,
+  "floor": 231,
+  "hz": 120,
+  "frames": [
+    {
+      "name": "guard",
+      "artist_cell": 0,
+      "ticks": 8,
+      "shift_y": 0,
+      "bounds": [
+        50,
+        112,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "2eb5ff4fd8e912f1f3c24388f8eaebf149bf0012235c23a11d32628e5c8ce17b"
+    },
+    {
+      "name": "sink",
+      "artist_cell": 1,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        46,
+        122,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "65b4c91b0236bda96e45e0dbc7cfd5d734a4e0e6a56f990e275e8132a2b4fdd1"
+    },
+    {
+      "name": "drop",
+      "artist_cell": 2,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        47,
+        135,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "307250b10c17257960467c77f14248e383df3824d14ee05c3935303f75197c57"
+    },
+    {
+      "name": "crouch",
+      "artist_cell": 3,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        46,
+        142,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "c2f07b36cf180e1c7333acc8316da6b653b06232e2aceb8fde00dc19ce468779"
+    },
+    {
+      "name": "coil",
+      "artist_cell": 4,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        50,
+        149,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "3c8623c2f41bfc480b1a29cbd48907dc1936040a40dc0a1cd60d4f9d3e7a651b"
+    },
+    {
+      "name": "loaded",
+      "artist_cell": 5,
+      "ticks": 4,
+      "shift_y": 0,
+      "bounds": [
+        51,
+        151,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "f3bee6001b490111d90c1beb166aa63417e9fc245208111b9922000e8cabe5ab"
+    },
+    {
+      "name": "fire",
+      "artist_cell": 6,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        30,
+        119,
+        146,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 2,
+      "sha256": "4c597ed682cfdadcd430f1ed98ace5e1fd9440dd97b02ebe4477df0a09bd809a"
+    },
+    {
+      "name": "push",
+      "artist_cell": 7,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        28,
+        82,
+        146,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "310363159e0bcd5af96acd5055bb809aade586d43de14b30aca77e6fe08cfe46"
+    },
+    {
+      "name": "launch",
+      "artist_cell": 8,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        68,
+        54,
+        119,
+        227
+      ],
+      "bottom": 227,
+      "clusters": 1,
+      "sha256": "67a1c59fae2ffb490e888f6f575943beb7628b8c0256aa132ed78e617ecb9db2"
+    },
+    {
+      "name": "rise a",
+      "artist_cell": 9,
+      "ticks": 2,
+      "shift_y": 2,
+      "bounds": [
+        66,
+        54,
+        119,
+        216
+      ],
+      "bottom": 216,
+      "clusters": 1,
+      "sha256": "be9cf9a498ad4e6388f9ac19774f72242fd4c16db0a7c054131b6a4d0e3fa4b7"
+    },
+    {
+      "name": "rise b",
+      "artist_cell": 10,
+      "ticks": 3,
+      "shift_y": 5,
+      "bounds": [
+        62,
+        55,
+        121,
+        204
+      ],
+      "bottom": 204,
+      "clusters": 1,
+      "sha256": "0b546e341bd4bb78ab23917e2e6cca9cf7a89b6dba05b41932acfead25b81709"
+    },
+    {
+      "name": "rise c",
+      "artist_cell": 11,
+      "ticks": 3,
+      "shift_y": 6,
+      "bounds": [
+        58,
+        51,
+        125,
+        191
+      ],
+      "bottom": 191,
+      "clusters": 1,
+      "sha256": "6d9a91d2d4935b25f617f09cf7666a780e7d7607ba16f12614dbd7bf68e148f2"
+    },
+    {
+      "name": "ease",
+      "artist_cell": 12,
+      "ticks": 3,
+      "shift_y": 6,
+      "bounds": [
+        53,
+        55,
+        137,
+        177
+      ],
+      "bottom": 177,
+      "clusters": 1,
+      "sha256": "c1a984a365bef3f8647e15c1a720f67defc1154999e32267d216ac37d0847d46"
+    },
+    {
+      "name": "open",
+      "artist_cell": 13,
+      "ticks": 3,
+      "shift_y": 7,
+      "bounds": [
+        44,
+        53,
+        145,
+        165
+      ],
+      "bottom": 165,
+      "clusters": 1,
+      "sha256": "42a2965abe557886a1ccc3fa6cc7b7c6545fa7f0bace53386a803dfb76ccca96"
+    },
+    {
+      "name": "tuck",
+      "artist_cell": 14,
+      "ticks": 4,
+      "shift_y": 8,
+      "bounds": [
+        47,
+        50,
+        145,
+        157
+      ],
+      "bottom": 157,
+      "clusters": 1,
+      "sha256": "762049101d6e327110aa40858eff6aece1b7941a97af810d992b1fa0ccc22d81"
+    },
+    {
+      "name": "float a",
+      "artist_cell": 15,
+      "ticks": 5,
+      "shift_y": 3,
+      "bounds": [
+        49,
+        42,
+        141,
+        148
+      ],
+      "bottom": 148,
+      "clusters": 1,
+      "sha256": "c7bcdd3b8de5900980676184a0ea52b9c38ebf32250fd96651ea105aad1b61a5"
+    },
+    {
+      "name": "float b",
+      "artist_cell": 16,
+      "ticks": 6,
+      "shift_y": 0,
+      "bounds": [
+        45,
+        38,
+        145,
+        144
+      ],
+      "bottom": 144,
+      "clusters": 1,
+      "sha256": "de221e0a4b5da19323aa930f662e1e6f4f00e70b4cb653f045a0126dc78b9c83"
+    },
+    {
+      "name": "float c",
+      "artist_cell": 17,
+      "ticks": 5,
+      "shift_y": 2,
+      "bounds": [
+        42,
+        41,
+        148,
+        147
+      ],
+      "bottom": 147,
+      "clusters": 1,
+      "sha256": "68a2dc3a482b8ba61891c660429a581cf3096646ef3af4e4baee471437b34b0e"
+    },
+    {
+      "name": "tip",
+      "artist_cell": 18,
+      "ticks": 4,
+      "shift_y": 6,
+      "bounds": [
+        40,
+        49,
+        150,
+        156
+      ],
+      "bottom": 156,
+      "clusters": 1,
+      "sha256": "2cb88f6a742eae7945204eff7f4c8e875ae9e976743c47d116c8ccdc5e0ff0e0"
+    },
+    {
+      "name": "fall a",
+      "artist_cell": 19,
+      "ticks": 4,
+      "shift_y": 9,
+      "bounds": [
+        42,
+        59,
+        151,
+        168
+      ],
+      "bottom": 168,
+      "clusters": 1,
+      "sha256": "1de417773a8e3354fbb51d4e65e39d1022b76b0886c7227c3de628b8e957a618"
+    },
+    {
+      "name": "fall b",
+      "artist_cell": 20,
+      "ticks": 3,
+      "shift_y": 9,
+      "bounds": [
+        45,
+        65,
+        149,
+        182
+      ],
+      "bottom": 182,
+      "clusters": 1,
+      "sha256": "9a2fd9a40b4af0c08e949815bf40b147324c8ffd399b1feff477121e8a1d8f82"
+    },
+    {
+      "name": "fall c",
+      "artist_cell": 21,
+      "ticks": 3,
+      "shift_y": 6,
+      "bounds": [
+        48,
+        69,
+        147,
+        196
+      ],
+      "bottom": 196,
+      "clusters": 1,
+      "sha256": "e07bb135a4692322f81b7ca1d06343b424ac5299e78ad25bf51a4f3c743ee360"
+    },
+    {
+      "name": "reach",
+      "artist_cell": 22,
+      "ticks": 3,
+      "shift_y": 4,
+      "bounds": [
+        52,
+        75,
+        145,
+        210
+      ],
+      "bottom": 210,
+      "clusters": 1,
+      "sha256": "65f3b2ef47c32dbef94874abc6e1706469c912766056000c346a343f2946465a"
+    },
+    {
+      "name": "reach low",
+      "artist_cell": 23,
+      "ticks": 3,
+      "shift_y": 2,
+      "bounds": [
+        54,
+        87,
+        144,
+        223
+      ],
+      "bottom": 223,
+      "clusters": 1,
+      "sha256": "1fcac36f51c3a6042a17b2ee2a639b49bf2b0477910c7f50966e7a216e111f80"
+    },
+    {
+      "name": "contact",
+      "artist_cell": 24,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        47,
+        112,
+        151,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "dd18d4b79fb8931f468a306a868066551d646632666a338302d6344b31312537"
+    },
+    {
+      "name": "crash",
+      "artist_cell": 25,
+      "ticks": 2,
+      "shift_y": 0,
+      "bounds": [
+        48,
+        136,
+        148,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "ff26d0e2a0c3a65ba63ae9386f0f12f01b05fc11828f74a3d9c5c24bb3291cb8"
+    },
+    {
+      "name": "impact",
+      "artist_cell": 26,
+      "ticks": 4,
+      "shift_y": 0,
+      "bounds": [
+        44,
+        158,
+        151,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "224495f319258e981128dd574bf9c2b83ad8b0e5ff0a56e42068088db362c6a4"
+    },
+    {
+      "name": "absorb",
+      "artist_cell": 27,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        45,
+        160,
+        148,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "2a52ec5a3eba17489d0a4c892f4aa61f2decdade4442fb9cb0400d328f8ba243"
+    },
+    {
+      "name": "coat slam",
+      "artist_cell": 28,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        52,
+        155,
+        149,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "cec419f87af2599e3c85778cabaefd864490734737371261601a2a5491788ba9"
+    },
+    {
+      "name": "gather up",
+      "artist_cell": 29,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        52,
+        143,
+        150,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "662d9f8d55b0a86898c56dcc82ba5cf6be06c7bb8f084532f402570e2fc7f3af"
+    },
+    {
+      "name": "press up",
+      "artist_cell": 30,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        50,
+        131,
+        146,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "ad420e630f390bf08f448eff256461d79aea4b69bdcb791805e67de8d971fb57"
+    },
+    {
+      "name": "return",
+      "artist_cell": 31,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        51,
+        118,
+        137,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "05619a16ddd1d6fba6c25846e46b97e0a4c90552670eff5f64a774b178e138bc"
+    },
+    {
+      "name": "overshoot",
+      "artist_cell": 32,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        46,
+        110,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "b3ca2989441882e39d0355f84d2fa7516566fdffcdbbc1cc1c3c93866bd12e6b"
+    },
+    {
+      "name": "settle a",
+      "artist_cell": 33,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        47,
+        111,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "dad4e283454c36c0567bbbd21f393c5db4b02749434847eefb1b586fb9c917d1"
+    },
+    {
+      "name": "settle b",
+      "artist_cell": 34,
+      "ticks": 3,
+      "shift_y": 0,
+      "bounds": [
+        51,
+        112,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "d3b63c92774fecc46baa491668a3d78ff757124f3723a05b9f263d46ce76f4ec"
+    },
+    {
+      "name": "guard end",
+      "artist_cell": 35,
+      "ticks": 6,
+      "shift_y": 0,
+      "bounds": [
+        50,
+        112,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "2eb5ff4fd8e912f1f3c24388f8eaebf149bf0012235c23a11d32628e5c8ce17b"
+    }
+  ],
+  "atlas_sha256": "bb0f52207ec3e7f3fbec439f3b32be0d39d2fb1e1cf878e8bb0039ccd1f3e9f8",
+  "total_ticks": 120,
+  "first_air_tick": 26,
+  "contact_tick": 82,
+  "compression_delay": 4,
+  "artist": {
+    "air_ticks": 44,
+    "height_px": 87,
+    "sole_clearance_px": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      17,
+      32,
+      46,
+      60,
+      73,
+      82,
+      86,
+      87,
+      86,
+      81,
+      72,
+      58,
+      41,
+      25,
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "duration": 131
+  },
+  "edit": {
+    "air_ticks": 56,
+    "height_px": 87,
+    "sole_clearance_px": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      15,
+      27,
+      40,
+      54,
+      66,
+      74,
+      83,
+      87,
+      84,
+      75,
+      63,
+      49,
+      35,
+      21,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "duration": 120
+  },
+  "inputs": {
+    "jump-01/artist/jump.png": "0cda386ff7e23df5c740f2695b61cfefa9795412ebae33bf028cc7cb3f5500a7",
+    "jump-01/artist/jump.json": "a787a833307c00c801fdc016be4aa2d8a8d646df809884993a542da40c405ac9",
+    "library/timing.json": "e56597dfa27ce3e35f167e34bc705ffcfa3db07a61508d1b5caa91992a4f766b",
+    "library/guides.json": "37e2630e82462e3a99b9ead6af620e36995f5c845b8cfb88d46b8cb4990bb457",
+    "jump-01/cut.py": "e238a73100904a299f58761d42c80973a31e672d551bd0d4ab2f3b6af6e0b4e7"
+  },
+  "ink": {
+    "full_cel": 7,
+    "selective_sweeps": [
+      6,
+      25
+    ],
+    "numbering": "zero-based",
+    "source": "6fc45b0e85d6ce2747af49900d00da2210ecc4249398dd34f66d25b21b2bcb83"
+  }
+}

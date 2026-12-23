@@ -1,0 +1,50 @@
+{
+  "source_sha256": "d12cf8ceab7ac98bc38a6f47e750edbe31ef440b483a1434a979c0e58b003dcf",
+  "selected": "nb3_128",
+  "trials": {
+    "forge_auto": {
+      "height": 15,
+      "width": 11,
+      "method": "walk",
+      "period": [
+        65.188,
+        68.667
+      ],
+      "height_in_range": false
+    },
+    "forge_lattice": {
+      "height": 117,
+      "width": 82,
+      "method": "lattice",
+      "period": [
+        8.115,
+        8.18
+      ],
+      "height_in_range": false
+    },
+    "forge_walk": {
+      "height": 120,
+      "width": 89,
+      "method": "walk",
+      "period": [
+        8.0,
+        8.0
+      ],
+      "height_in_range": true
+    },
+    "nb3_120": {
+      "height": 113,
+      "width": 79,
+      "grid": 120,
+      "mixed_cell_percent": 7.7775,
+      "height_in_range": false
+    },
+    "nb3_128": {
+      "height": 120,
+      "width": 85,
+      "grid": 128,
+      "mixed_cell_percent": 5.9868,
+      "height_in_range": true
+    }
+  }
+}

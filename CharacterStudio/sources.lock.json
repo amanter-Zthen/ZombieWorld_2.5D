@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "revision": "r1",
+  "reviewed": "2026-12-23",
+  "runtime_dependencies": [],
+  "offline_build": {
+    "python": "3.11.9",
+    "Pillow": "13.0.0",
+    "numpy": "2.4.6"
+  },
+  "repositories": {
+    "agent-sprite-forge": {
+      "url": "https://github.com/0x0funky/agent-sprite-forge",
+      "branch": "main",
+      "commit": "7c9266a681eb78b0061fe3a497274b4576acf71a",
+      "commit_date": "2026-12-05T03:48:24Z",
+      "version": "0.7.0",
+      "license": "MIT",
+      "role": "grid and isolation",
+      "selected": {
+        "shared/forge_pixelgrid.py": "cec82c0a2ff410f9a8ac2c587001b8f79926b6094cf94191c643b06ad80ba6d2",
+        "LICENSE": "d63ddc781bf0d15753fe0ba22c7cd5828dabb7776465ea4d4939558d4909b0fa"
+      },
+      "reviewed_files": {
+        ".claude-plugin/plugin.json": "a301e641379a9091146229e893f06efe08e5d3f8d426563d9f5161ce92aebd06",
+        "docs/known-limitations.md": "825501d197f47c0dcadd7b1f8cd07306b074afe59ce515893545d21a7f58c14c",
+        "LICENSE": "d63ddc781bf0d15753fe0ba22c7cd5828dabb7776465ea4d4939558d4909b0fa",
+        "README.md": "5a6b74b027fe7d7a63f04b08afd348d902b1d306e43a1839d1ab120fae1324a7",
+        "requirements.txt": "ec7da1b971c07f48ca94c8bda044ca571f6e3e3b57932387701974a477c1dc86",
+        "shared/forge_core.py": "010f0de71055e3d51b64507efe3771c77810496e5dc5b64c6dfae48c1e335325",
+        "shared/forge_matte.py": "fab8940d3a85e6665130b9ea98a3cabad253b8755c2ad7eb11d1a1b3ce65cf38",
+        "shared/forge_palette.py": "fd62e77ccc2d41c2ad50152d51048f5c9f18a3f94f8064247f5c721821607ebe",
+        "shared/forge_pixelgrid.py": "cec82c0a2ff410f9a8ac2c587001b8f79926b6094cf94191c643b06ad80ba6d2",
+        "skills/generate2dsprite/scripts/make_anchor_layout.py": "67ffc353686189ee99be2816bdb8bec72b4e82e7c4ae45a1f418f6a069e6c85c",
+        "skills/generate2dsprite/scripts/pixel_reduce.py": "dcfa614389671ca4b1168d4ffe9ea7dbbf94e37bfbd73e54afad46cc15b342cf",
+        "skills/generate2dsprite/scripts/sheet_qc.py": "dfcb544580694a57792a29279d45b85ae6d59eb7cbd0b7db828062c475d20049"
+      }
+    },
+    "nb3-pixel-character-craft": {
+      "url": "https://github.com/cayden970207/nb3-pixel-character-craft",
+      "branch": "main",
+      "commit": "519beae0b306bdc26e19b371b8ad16fd8456d641",
+      "commit_date": "2026-12-18T11:12:05Z",
+      "version": "V3 README",
+      "license": "MIT (tools) / CC0 (mannequins and samples)",
+      "role": "fixed grid, chroma",
+      "selected": {
+        "tools/extract_nb3_strip.py": "ae1773c75aeb6881687dac3685ef73161bf48d9d082ddeec532cc057f82d39b1",
+        "LICENSE": "ae3424b998ebc51eba22cd4e192c46a30463cde8398a7535c7c1366561b54841"
+      },
+      "reviewed_files": {
+        "LICENSE": "ae3424b998ebc51eba22cd4e192c46a30463cde8398a7535c7c1366561b54841",
+        "mannequins/MANNEQUIN_CATALOG.json": "3f4653dfbcd3be50d2f04fadcac99c4613d21c681cf4e1380a7c94ec10841c68",
+        "README.md": "5eec9ac3db58a1c1aa9c042d59eae5954c0f990ff61762138a285160482e3a38",
+        "references/engine-import-guide.md": "8854533442c5c7110fec9309e191f915dcbd70588094eb68e4169cf315ae1cc2",
+        "references/prompt-templates.md": "cfc4a8eef11da4daac18fb796df2b5006a8675501735fb55996125de432980b3",
+        "tools/assemble_sheet.py": "be9bc2d76725d6eac08bc00eaceb0326d1010dac090330bbb81c5d163a477d6b",
+        "tools/extract_nb3_strip.py": "ae1773c75aeb6881687dac3685ef73161bf48d9d082ddeec532cc057f82d39b1",
+        "tools/stabilize_strip.py": "be10f90a9919b1a0c7a19c1f6d07d20755835a32db23515a505a67da247d8f81"
+      }
+    },
+    "pixelbanana-skills": {
+      "url": "https://github.com/pkid9212/pixelbanana-skills",
+      "branch": "main",
+      "commit": "ee772464eb9613e5959b90319d8e694ddd91b6a6",
+      "commit_date": "2026-12-14T18:58:49Z",
+      "version": null,
+      "license": "MIT",
+      "role": "palette",
+      "selected": {
+        "pixelbanana/lab/pxlab/__init__.py": "25a4d15f7989764e3a75965ae033ead615806d8d874b1512e49c691f8b0b1c89",
+        "pixelbanana/lab/pxlab/color.py": "9fab6cbff8b6a5ba146efd449a347a59c3ffd930686218572e7982c00ba359a9",
+        "pixelbanana/lab/pxlab/palette.py": "6099701bb37cd184815756c83b5fb700e8f17ca363ec55788cd32939c0238a85",
+        "pixelbanana/lab/pxlab/canvas.py": "3384054da1b9a44a8f616bbb2443578d271a8ecdf81848be60feef4d138b5883",
+        "LICENSE": "20ba312833f05156d8defa6902fd9754d59082f1a6ef718e4ae87274fedf3265"
+      },
+      "reviewed_files": {
+        "LICENSE": "20ba312833f05156d8defa6902fd9754d59082f1a6ef718e4ae87274fedf3265",
+        "pixelbanana/lab/pxlab/__init__.py": "25a4d15f7989764e3a75965ae033ead615806d8d874b1512e49c691f8b0b1c89",
+        "pixelbanana/lab/pxlab/animqa.py": "ba0550e5fb9b291ebb76d2ceb6ebcb2cce918731265350738cd7355f57011988",
+        "pixelbanana/lab/pxlab/bg.py": "1e8d1b0071ae3506cadceaef78231be36d638df221e6e76472ec9e7ad3750a88",
+        "pixelbanana/lab/pxlab/canvas.py": "3384054da1b9a44a8f616bbb2443578d271a8ecdf81848be60feef4d138b5883",
+        "pixelbanana/lab/pxlab/cleanup.py": "02d9dcee57fdffc2c4bd0cb0e090164fc519e45ad7e730679a4140913e726564",
+        "pixelbanana/lab/pxlab/color.py": "9fab6cbff8b6a5ba146efd449a347a59c3ffd930686218572e7982c00ba359a9",
+        "pixelbanana/lab/pxlab/grid.py": "d4130faed2e62f54b731ebc15ca53a755f876930a89da57238771e05ca3339be",
+        "pixelbanana/lab/pxlab/metrics.py": "4a0d113b3d4f0151f4b24ea337b00cd0e99d5c0c60ac5b7ffa43f3ce9d6bae74",
+        "pixelbanana/lab/pxlab/palette.py": "6099701bb37cd184815756c83b5fb700e8f17ca363ec55788cd32939c0238a85",
+        "pixelbanana/lab/pxlab/pixelize.py": "3b3ce75edecb66823678555acfe78e37e5c3c8655335ff0a40c917cd43626880",
+        "pixelbanana/lab/pxlab/sheet.py": "7e5e2b9cd359e9ad29a3dfa58c2ea058ebaaf1b4f1426d4833e13ca4a68c2d55",
+        "pixelbanana/lab/requirements.txt": "ac6a856c5fe1a8abbbc52bf43d67efc98957f611fa60309b2d9fad52dccccedd",
+        "pixelbanana/lab/tools/gcanvas.py": "fd4a72a4b7e4c40c12f89e9bcf253546d84db19cbb814f06a582f9e28b557b76",
+        "pixelbanana/lab/tools/gemini_import.py": "cc826ec51f1e0c5ccfcddb9050d2b01875a087db194d7c4b397120b976762b3f",
+        "pixelbanana/lab/tools/gemini_pixel.py": "3250fa3e28d2ebd2c9016b5d892baec449fc5dcb74d6287f13d8835a98e0a405",
+        "pixelbanana-anim/lab/tools/anim.py": "678c84544c5282f3d96698dcc03eb083511a83a36228d9ccb34554541121c6cb",
+        "README.md": "625d6defb42be332d7f8ad03706d810063512351bd458163ee0b951fe6d4c3bc"
+      }
+    },
+    "dotomata": {
+      "url": "https://github.com/zeikar/dotomata",
+      "branch": "main",
+      "commit": "4bf5bb62ed41b515979cba0a406d26d1c14da35a",
+      "commit_date": "2026-12-20T14:04:19Z",
+      "version": "0.2.0",
+      "license": "MIT (code only)",
+      "role": "checks",
+      "selected": {
+        "src/dotomata/checks.py": "f7a362b3f5dff40949264636ff657a4f43bd360b35ed01471f6f09fc01724a38",
+        "LICENSE": "e52630fe2544df75e2815ec23b4f461aa9be9d86596ce0bd662b7f4fba4e0e63"
+      },
+      "reviewed_files": {
+        "docs/sprites.md": "9a94bd9dd31dfe1bf29ed596731691e7a5881d5f7a3e37d9212cd01ff22201c6",
+        "LICENSE": "e52630fe2544df75e2815ec23b4f461aa9be9d86596ce0bd662b7f4fba4e0e63",
+        "pyproject.toml": "83f154c20d95f81f02f71dd35bd829cfa5339a5946886351355f2c433aae9ed9",
+        "README.md": "0b9f805f237cefbc9d865dad212107be98cc962809c2c08fb0a752e46b5645da",
+        "src/dotomata/assemble.py": "8dddc81f773bb8b1bcb16d48bd4229dcbca81f934f9d024ea9355225bf18f0e4",
+        "src/dotomata/build.py": "4c3c35be234c82bc15c48050c792cdc8d508cbccd949d80fc4c947d47a3caf9e",
+        "src/dotomata/checks.py": "f7a362b3f5dff40949264636ff657a4f43bd360b35ed01471f6f09fc01724a38",
+        "src/dotomata/cli.py": "bb3e06e42ce1e31f60417de1d819b8dbb2e86de15db5093805af2bf3908fa436",
+        "src/dotomata/default_config.json": "684eac8c478a3bae6ac475c04fec6028a37de3199b6366d422382602a2b28839",
+        "src/dotomata/generate.py": "28976d1cd15b739751cc0c3d7001071eeac1d185ad00c52f1857c0987ba10384",
+        "src/dotomata/imaging.py": "db087b8319d2cbfcd07b48440de6a314ceb1c93a1e8887cf6217f55ef8888506",
+        "src/dotomata/reduce.py": "0765548d32fb8a2806310cf04f50a69810279d8aba3546af1e83b24a1c7ee421",
+        "src/dotomata/refadopt.py": "77d7c3554346d3b7cbcc0ece27bcdcf981d15e4836cacc88924771bc84d7f116"
+      }
+    },
+    "perfectpixel-studio": {
+      "url": "https://github.com/gykim80/perfectpixel-studio",
+      "branch": "main",
+      "commit": "a1385cc99eb4b6983c945adb8cca7b2b71f53d0f",
+      "commit_date": "2026-06-22T22:36:10Z",
+      "version": null,
+      "license": "MIT",
+      "role": "review only, no Go or Wails",
+      "selected": {},
+      "reviewed_files": {
+        "cmd/ppgen/run.go": "ec58e9696fa19c85861937b8b3e7953a077d55ee3d64165719f9703eb31a0b5a",
+        "frontend/package.json": "468468df9f488bc3bafd4a91369eeb2eb6922059fa95ada78eead221eb5b76dc",
+        "go.mod": "4a1ab831d467861172ad1eaf93b2e51c2c050662359d8e424250fc1206c2f662",
+        "internal/gen/provider.go": "0dd582d19783c60b2a330effa261c9072542f5a0288a052d2513cc47f963b9c1",
+        "internal/sprite/aseprite.go": "e082cdd201204cef82a3802069b831a26b2fca79127fdae51d1d1409a59d181b",
+        "internal/sprite/atlas.go": "8faad4d77cc8cf541e0ae7aeb252f8c5eda88f78c0d5763e09979fdf7569fa6a",
+        "internal/sprite/chroma.go": "12c092c0f23800d4c97809502b404d5aee3333dadaac368f2042d7877e6bcc00",
+        "internal/sprite/extract.go": "805239caa08e1b96b2b619bd1418cf21f8ed9a997dfab34057cb51021ec4568f",
+        "internal/sprite/pixelize.go": "b77a8d8e55e7f5cc15a74398de9c165524d7df6ffa660d2c4bc7258dd1c02c7f",
+        "internal/sprite/score.go": "4174f381a6df301471745eaafa3f5fc4d345ff0956ae690b814d5c2dc939f1a7",
+        "internal/sprite/segment.go": "fe496f099d334055f0a3129f1f1368c05d4b98ef3aee3b58eed6c6c754bf6d5d",
+        "LICENSE": "b469fae45fc434948bc553a3a46975c89c6ba160a214cbed33bfc365063db406",
+        "README.md": "e5c3b91b165568ba6d9e0c7ab7c10b8d8607f58550c70874a37bfb150a987bf1"
+      }
+    },
+    "sprite-sheet-creator": {
+      "url": "https://github.com/blendi-remade/sprite-sheet-creator",
+      "branch": "master",
+      "commit": "4e0eeb413fc0ee1b3650957f47eb187dd4bdbf2d",
+      "commit_date": "2026-07-01T21:25:17Z",
+      "version": "0.1.0",
+      "license": "No license file in reviewed tree",
+      "role": "review only, no code imported",
+      "selected": {},
+      "reviewed_files": {
+        "app/api/generate-background/route.ts": "a821292d94acaab522c15896c26628c2c69ae68da411ae039e159c0887ad8468",
+        "app/api/generate-character/route.ts": "e462faaf687e3bcfc8046d31a4c0389c01299af3dbb407bf610fb1b18a4f3f72",
+        "app/api/generate-sprite-sheet/route.ts": "5f63ac3050bfc083a9ebb72ea73b54fbf55f00669d9dec7a6e3359bc91c111be",
+        "app/api/remove-background/route.ts": "a5f5413be5e895947341c5ef04d5a437feeb92c8271df07230b87dfe4d7a318b",
+        "app/lib/generate-image.ts": "11eb5039aa0d64211013ecc1c9b266d5bb4cba0c0a1087078316656fc2e88f24",
+        "app/page.tsx": "12bce314f57c4db313d8395666c41fb13c428f832175a7ea1fddf9a6afc5b2f0",
+        "package.json": "1389578a457a9eb01607f8a7c4e886bf5c3e159aa5655a65abb97db72207f23d",
+        "README.md": "94f8a633d3948b0ee7218981b981e4552bf8a3bbf03de0bf05f50c061263d29d"
+      }
+    }
+  }
+}

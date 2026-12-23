@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "run": "hood-002",
+  "lock": "r1",
+  "env": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "Pillow": "13.0.0"
+  },
+  "stage": "static-review",
+  "approval": "pending",
+  "profile": "hood-v1",
+  "pivot": [
+    64,
+    123
+  ],
+  "inputs": {
+    "runs/hood-002/source/flow.jpeg": "bcc9efe2bd86128ca2e83efc246916a49aec463a0ad9d383a0781a8bee57b7f9",
+    "runs/hood-002/input/hood-001-master.jpeg": "86f56636ef222d9ae93da617d3cf29bf47ce7e02208d5ec2a742a4a592f37930",
+    "runs/hood-002/receipt.json": "88c0bb4492608503aa4a35777e2b2569937a55666f5a4272390bcfe27e382278",
+    "runs/hood-002/input/prompt.txt": "5a41b9bab8f48772608bb28c09e10d0bdaecbe2e7193432ebab42bdc3e492283",
+    "profiles/hood-v1.json": "35ef733bb8d7de9df4daaac725bd7cda5565f965decefc68bab25888b3e36412",
+    "sources.lock.json": "69a1dd41d9694788706d9a82eae0158e65d7ab7aadbbe61f9ae869df976b6879",
+    "requirements.lock.txt": "9f13cc56ce0431d1c2db3e9c491e0dd5d004fd34af7d2205da76e8db01bfc8df",
+    "studio.py": "03407a3e58130f96535e96ef34f75179c0e208390f332882c5dedb6337f33b9a",
+    "process_pixels.py": "9236d333c9169af1b34737d17ded91c58ac96add846a69db922bbea7e6e231aa",
+    "runs/hood-002/edits/pixels.json": "4895265b86b3351c3d32b6ed8e6e923f8ca58bdf9dff20a7e2b3456c651278ab"
+  },
+  "extraction": {
+    "removed": 2,
+    "darkened": 2,
+    "dust": 0,
+    "neutralized": 80,
+    "bounds_xywh": [
+      18,
+      4,
+      83,
+      120
+    ],
+    "background": [
+      254,
+      2,
+      254
+    ],
+    "source_px": [
+      1024,
+      1024
+    ],
+    "pitch": 8.0,
+    "mixed_cell_percent": 6.1517,
+    "phase_score": 7.9384,
+    "palette_count": 40
+  },
+  "changed_pixels": 1218,
+  "results": {
+    "base": {
+      "rgba_sha256": "c6a63bc5a28b7abf25b6fde0472f17007952c8e825dbd829a4bc94b3ad800891",
+      "opaque": 4300,
+      "colors": 40,
+      "bounds_inclusive": [
+        18,
+        4,
+        100,
+        123
+      ],
+      "feet_rows": [
+        123,
+        117
+      ],
+      "support": {
+        "contacts": [
+          {
+            "row": 123,
+            "spans": [
+              [
+                34,
+                41
+              ]
+            ],
+            "width": 8
+          },
+          {
+            "row": 117,
+            "spans": [
+              [
+                92,
+                98
+              ]
+            ],
+            "width": 7
+          }
+        ],
+        "delta": 6,
+        "both_planted": false
+      },
+      "passed": {
+        "no_semi_transparent": "0 semi-transparent pixels",
+        "palette_cap": "40 colors (cap 40)",
+        "transparent_background": "ok",
+        "equal_cell_size": "frame sizes [(128, 128)], expected (128, 128)",
+        "height": "guard height 120, reference 120 (static profile) +-1",
+        "feet_on_baseline": "ok",
+        "second_boot_region": "117",
+        "single_silhouette": "1 connected components",
+        "chroma_spill": "0 suspect pixels",
+        "bottom_row": "123"
+      }
+    },
+    "refined": {
+      "rgba_sha256": "cddfccf4c873ec648e15ea1e08b59f3b5f2d219b8dae57c533948b87e0e13b57",
+      "opaque": 4418,
+      "colors": 37,
+      "bounds_inclusive": [
+        18,
+        4,
+        100,
+        123
+      ],
+      "feet_rows": [
+        123,
+        122
+      ],
+      "support": {
+        "contacts": [
+          {
+            "row": 123,
+            "spans": [
+              [
+                33,
+                41
+              ]
+            ],
+            "width": 9
+          },
+          {
+            "row": 122,
+            "spans": [
+              [
+                83,
+                87
+              ],
+              [
+                90,
+                98
+              ]
+            ],
+            "width": 9
+          }
+        ],
+        "delta": 1,
+        "both_planted": true
+      },
+      "passed": {
+        "no_semi_transparent": "0 semi-transparent pixels",
+        "palette_cap": "37 colors (cap 40)",
+        "transparent_background": "ok",
+        "equal_cell_size": "frame sizes [(128, 128)], expected (128, 128)",
+        "height": "guard height 120, reference 120 (static profile) +-1",
+        "feet_on_baseline": "ok",
+        "second_boot_region": "122",
+        "single_silhouette": "1 connected components",
+        "chroma_spill": "0 suspect pixels",
+        "bottom_row": "123",
+        "grounded_guard": "{'contacts': [{'row': 123, 'spans': [[33, 41]], 'width': 9}, {'row': 122, 'spans': [[83, 87], [90, 98]], 'width': 9}], 'delta': 1, 'both_planted': True}"
+      }
+    }
+  },
+  "files": {
+    "base.png": "5261bdaeeb498627c9e84f2c2a8b5ef41777afe2cef754addf44edad1b935074",
+    "base@6x.png": "34e9e993224124f3b4457ac45bbf57c784cb1a46bb7bbdf81eadff0296e128f6",
+    "refined.png": "778d09e24207a04b3f22b0292024df62e759b3bf500caae2ea998865deb5ad41",
+    "refined@6x.png": "1fe8c2b14da92a6c1de0b33f95e34a1f6cdb3cc75c2d68de4ff032ad91df8f13"
+  }
+}

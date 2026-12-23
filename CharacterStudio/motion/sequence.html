@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>卫衣男生 · 冲刺接跳跃</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px var(--font-sans,system-ui);color:var(--foreground,CanvasText);color-scheme:light dark}main{margin:auto;max-width:1000px}
+canvas{display:block;width:100%;image-rendering:pixelated;border-radius:var(--radius,11px);background:#304352}
+.row,.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.row{justify-content:space-between;row-gap:8px}
+button,select{color:inherit;background:transparent;font:inherit;font-size:13px;border-radius:8px;border:1px solid var(--border,#8194a777);min-height:34px;padding:5px 11px;cursor:pointer}option{color:CanvasText;background:Canvas}
+button:hover,select:hover{border-color:var(--foreground,CanvasText)}
+button[aria-pressed=true],#play{color:var(--background,Canvas);background:var(--foreground,CanvasText)}
+input{width:100%;margin:11px 0 5px;accent-color:var(--accent,#258275);cursor:ew-resize}#phase{font-weight:600}#read{font:12px var(--font-mono,monospace);color:var(--muted-foreground,#83919b)}
+.head{margin-bottom:9px}.mark{display:flex;margin:0 0 12px;gap:3px}
+.mark button{border:0;border-radius:5px;min-height:28px;flex:1;padding:3px 1px;font-size:12px;color:var(--muted-foreground,CanvasText);background:var(--secondary,#71849a1c)}
+.mark .on{color:var(--foreground,CanvasText);background:var(--accent-surface,#58bfad50);font-weight:650}
+@media(max-width:520px){button,select{padding:5px 8px;font-size:12px}.group{gap:4px}.mark button{font-size:11px}.row{gap:6px}}
+</style></head><body><main>
+<div class="row head"><div class="group"><span id="phase">守势</span>　<span id="read"></span></div>
+<select id="choice" aria-label="选择跳跃版本"><option value="output">冲刺 ＋ 调整版跳跃</option><option value="artist">冲刺 ＋ Opus 初剪</option></select></div>
+<canvas id="view" width="560" height="266" aria-label="卫衣男生在街道上向右冲刺，制动后原地跳起，再落地回到守势"></canvas>
+<input type="range" id="seek" min="0" max="237" value="0" aria-label="逐格查看整段动作">
+<div class="mark" id="marks"></div>
+<div class="row"><div class="group"><button id="play">暂停</button><button id="replay">重播</button><button id="prev">上一格</button><button id="next">下一格</button></div><div class="group" id="rates"><button data-v="0.2">0.2×</button><button data-v="0.5">0.5×</button><button data-v="1" aria-pressed="true">原速</button></div></div>
+</main>
+<script>
+/*STAGE*/
+const images=/*IMGS*/{}, tracks=/*TRACKS*/{}, $=id=>document.getElementById(id),pics={};
+const scene=document.createElement('canvas');scene.width=800;scene.height=450;
+const bg=scene.getContext('2d');Stage.paint(bg);for(const p of Stage.layout())Stage.shadow(bg,p);for(const p of Stage.layout())Stage.drawProp(bg,p);
+const c=$('view').getContext('2d');c.imageSmoothingEnabled=false;
+let last=0,time=0,speed=1,playing=true,ready=false,track=tracks.output;
+function idx(){return Math.max(0,track.steps.findLastIndex(r=>r[0]<=time))}
+function paint(){
+ if(!ready)return;
+ const i=idx(), [start,name,index,x,px,py,lift,label]=track.steps[i],isDash=name==='dash';
+ c.drawImage(scene,302,142,210,99.75,0,0,560,266);
+ const y=240,w=isDash?128:192,h=isDash?128:256,cols=isDash?100:8;
+ c.fillStyle='rgba(5,18,32,'+(.59-lift*.0038)+')';c.beginPath();c.ellipse(x,y+1,39-lift*.14,7-lift*.032,0,0,Math.PI*2);c.fill();
+ c.drawImage(pics[name],(index%cols)*w,Math.floor(index/cols)*h,w,h,x-px,y-py,w,h);
+ $('seek').value=Math.floor(time);$('phase').textContent=label;
+ $('read').textContent=(time/120).toFixed(2)+' / '+(track.end/120).toFixed(2)+' s';
+ const active=[...$('marks').children].filter(b=>+b.dataset.t<=time).at(-1);
+ for(const b of $('marks').children)b.classList.toggle('on',active===b)
+}
+function play(v){playing=v;last=performance.now();$('play').textContent=v?'暂停':'播放'}
+function go(t){play(false);time=t;paint()}
+function choose(){
+ track=tracks[$('choice').value];$('seek').max=track.end-1;$('marks').replaceChildren();
+ for(const [i,txt] of [[0,'守势'],[1,'冲刺'],[14,'制动'],[34,'蓄力'],[38,'起跳'],[46,'腾空'],[54,'落地'],[62,'回正']]){
+  const b=document.createElement('button');b.textContent=txt;b.dataset.t=track.steps[i][0];b.onclick=()=>go(+b.dataset.t);$('marks').append(b)
+ }
+ time=0;play(true);paint()
+}
+$('play').onclick=()=>play(!playing);$('replay').onclick=choose;$('choice').onchange=choose;$('seek').oninput=e=>go(+e.target.value);
+function step(d){go(track.steps[(idx()+d+track.steps.length)%track.steps.length][0])}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+for(const b of $('rates').children)b.onclick=()=>{speed=+b.dataset.v;for(const a of $('rates').children)a.setAttribute('aria-pressed',String(a===b));play(true)};
+function loop(now){if(playing){time=(time+Math.max(0,Math.min(90,now-last))*.12*speed)%track.end;paint()}last=now;requestAnimationFrame(loop)}
+Promise.all(Object.entries(images).map(([name,data])=>new Promise((resolve,reject)=>{const im=pics[name]=new Image();im.onload=resolve;im.onerror=reject;im.src='data:image/png;base64,'+data}))).then(()=>{ready=true;choose();requestAnimationFrame(loop)});
+</script></body></html>

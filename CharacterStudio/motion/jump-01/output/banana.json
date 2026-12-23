@@ -1,0 +1,455 @@
+{
+  "cell": [
+    192,
+    256
+  ],
+  "columns": 6,
+  "floor": 231,
+  "hz": 120,
+  "frames": [
+    {
+      "name": "guard",
+      "ticks": 18,
+      "bounds": [
+        50,
+        112,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "2eb5ff4fd8e912f1f3c24388f8eaebf149bf0012235c23a11d32628e5c8ce17b"
+    },
+    {
+      "name": "key0",
+      "ticks": 9,
+      "bounds": [
+        58,
+        145,
+        128,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "a9dc9a03a32b262b190dd1eb6b0f011e901f5dade80de394fe622e33cbc6f1e6"
+    },
+    {
+      "name": "mid0",
+      "ticks": 4,
+      "bounds": [
+        59,
+        125,
+        138,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "2029c1b00fe2f4f8fcb9712d9997f412a693dc6be5516b0adb35e5a166b292a4"
+    },
+    {
+      "name": "key1",
+      "ticks": 2,
+      "bounds": [
+        59,
+        107,
+        120,
+        226
+      ],
+      "bottom": 226,
+      "clusters": 1,
+      "sha256": "47df0b06c3c41daa02ef3df2dd185abf75002cb11f924dac24107f32c90739d8"
+    },
+    {
+      "name": "key1",
+      "ticks": 2,
+      "bounds": [
+        59,
+        96,
+        120,
+        215
+      ],
+      "bottom": 215,
+      "clusters": 1,
+      "sha256": "6e2a1de79255170b26c14cc8e2390155f521271d4b728476b26871ff00710f22"
+    },
+    {
+      "name": "key1",
+      "ticks": 2,
+      "bounds": [
+        59,
+        86,
+        120,
+        205
+      ],
+      "bottom": 205,
+      "clusters": 1,
+      "sha256": "90b50822af12fa7368ab1d9cc9db471c06c942729b7b9f75948bd4f8ca6626fd"
+    },
+    {
+      "name": "key1",
+      "ticks": 2,
+      "bounds": [
+        59,
+        76,
+        120,
+        195
+      ],
+      "bottom": 195,
+      "clusters": 1,
+      "sha256": "1729e989098cdf5ab5d689e142736029373e78da193113c56795f73a8ef45ccc"
+    },
+    {
+      "name": "key1",
+      "ticks": 2,
+      "bounds": [
+        59,
+        68,
+        120,
+        187
+      ],
+      "bottom": 187,
+      "clusters": 1,
+      "sha256": "801b4d5b242b63d87942192e6579667bc8a849f50d01933783654c440ea1a572"
+    },
+    {
+      "name": "mid1",
+      "ticks": 2,
+      "bounds": [
+        57,
+        70,
+        132,
+        178
+      ],
+      "bottom": 178,
+      "clusters": 1,
+      "sha256": "82dcebccde697b46cd2d8caec191f3d8005e89a057ece0b103cc49f86d391896"
+    },
+    {
+      "name": "mid1",
+      "ticks": 2,
+      "bounds": [
+        57,
+        63,
+        132,
+        171
+      ],
+      "bottom": 171,
+      "clusters": 1,
+      "sha256": "769229596fcb168fb81799a0578ae4074608f3b36f86c8529022bab51b6e562e"
+    },
+    {
+      "name": "mid1",
+      "ticks": 2,
+      "bounds": [
+        57,
+        57,
+        132,
+        165
+      ],
+      "bottom": 165,
+      "clusters": 1,
+      "sha256": "8b095da2d62286cdc7dd25660f5d6c3dadf2bd29ac206abfc03e85728fb29c8a"
+    },
+    {
+      "name": "mid1",
+      "ticks": 2,
+      "bounds": [
+        57,
+        52,
+        132,
+        160
+      ],
+      "bottom": 160,
+      "clusters": 1,
+      "sha256": "a90099d68c1942a42e89809b40ea681acdef4510a4d9c37c3cc3877b48411314"
+    },
+    {
+      "name": "mid1",
+      "ticks": 2,
+      "bounds": [
+        57,
+        47,
+        132,
+        155
+      ],
+      "bottom": 155,
+      "clusters": 1,
+      "sha256": "c91b3a1e1bf201556607f819803879e0ca8669a6dfadd96d6fb4a85cdf06ce2d"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        46,
+        138,
+        143
+      ],
+      "bottom": 143,
+      "clusters": 1,
+      "sha256": "24763983d09db5f43dc0e09b95ea5d5e2f4fe1687a51b2d76e880cc13a5d0aa9"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        43,
+        138,
+        140
+      ],
+      "bottom": 140,
+      "clusters": 1,
+      "sha256": "a70e359b7f7ca0e0fc579d9c3a3572360ea265d4327b15c4bb06d6590a23723e"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        41,
+        138,
+        138
+      ],
+      "bottom": 138,
+      "clusters": 1,
+      "sha256": "d8f3e8db5901556ec03646efc96ab599164cfd4a82eeb2aadd2da1442de095f2"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        39,
+        138,
+        136
+      ],
+      "bottom": 136,
+      "clusters": 1,
+      "sha256": "98a7121b38f4f8df9feb4d39d3390737b3d2d23845a3debc1b687d4b79aa27ad"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        39,
+        138,
+        136
+      ],
+      "bottom": 136,
+      "clusters": 1,
+      "sha256": "98a7121b38f4f8df9feb4d39d3390737b3d2d23845a3debc1b687d4b79aa27ad"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        39,
+        138,
+        136
+      ],
+      "bottom": 136,
+      "clusters": 1,
+      "sha256": "98a7121b38f4f8df9feb4d39d3390737b3d2d23845a3debc1b687d4b79aa27ad"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        41,
+        138,
+        138
+      ],
+      "bottom": 138,
+      "clusters": 1,
+      "sha256": "d8f3e8db5901556ec03646efc96ab599164cfd4a82eeb2aadd2da1442de095f2"
+    },
+    {
+      "name": "key2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        43,
+        138,
+        140
+      ],
+      "bottom": 140,
+      "clusters": 1,
+      "sha256": "a70e359b7f7ca0e0fc579d9c3a3572360ea265d4327b15c4bb06d6590a23723e"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        40,
+        141,
+        152
+      ],
+      "bottom": 152,
+      "clusters": 1,
+      "sha256": "87e223923ca676c65cebafa167ea375282ce9408653e6de0f87176ae4bce7e56"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        43,
+        141,
+        155
+      ],
+      "bottom": 155,
+      "clusters": 1,
+      "sha256": "ddd855da3428dcb1f4140d1b80c3891302e861b34b08c725672e00ec1cd7e0d5"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        48,
+        141,
+        160
+      ],
+      "bottom": 160,
+      "clusters": 1,
+      "sha256": "f076275916f93b3aee4fc6219790ac855da13f52943991c115f9ce4e55aa9ba7"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        53,
+        141,
+        165
+      ],
+      "bottom": 165,
+      "clusters": 1,
+      "sha256": "f5189b16559703c5e4be0ea389021be57e41986f54418cb5d0300cc6cc37c0dc"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        59,
+        141,
+        171
+      ],
+      "bottom": 171,
+      "clusters": 1,
+      "sha256": "159f1369eb01a44e918b19535bc8d5a137bab6f03ec1ee9ddcd8ea06f7ec7c38"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        66,
+        141,
+        178
+      ],
+      "bottom": 178,
+      "clusters": 1,
+      "sha256": "31d2a59f5197728407336f814073708ea7abf9335c3dada4dc117f4bc125db8a"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        74,
+        141,
+        186
+      ],
+      "bottom": 186,
+      "clusters": 1,
+      "sha256": "c01c0f7c3302e5215f2235a2404be08486cca5896d0db3bd513072d36c8637cf"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        82,
+        141,
+        194
+      ],
+      "bottom": 194,
+      "clusters": 1,
+      "sha256": "a656c00171c5f68e100c98e2b32aa01867616cd240c65de4cb16c63052e1af66"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        92,
+        141,
+        204
+      ],
+      "bottom": 204,
+      "clusters": 1,
+      "sha256": "2e869fb8161a65905a9e5a2b2bb94667016d5f8b4005aa47b8dcb16f708c97cd"
+    },
+    {
+      "name": "mid2",
+      "ticks": 2,
+      "bounds": [
+        56,
+        102,
+        141,
+        214
+      ],
+      "bottom": 214,
+      "clusters": 1,
+      "sha256": "302a4521d4546615c879d1192d356fc868d479357b91ee2a272022e559e29a8f"
+    },
+    {
+      "name": "key3",
+      "ticks": 8,
+      "bounds": [
+        48,
+        141,
+        145,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "4853fc8690d676d5b02de0a244d4c4b929441a13e77b40f5022cdc656b9eb971"
+    },
+    {
+      "name": "mid3",
+      "ticks": 7,
+      "bounds": [
+        59,
+        128,
+        127,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "ba940b88daa54a9f543aa20d7488978e8fe956acd81531a427352ed51d838056"
+    },
+    {
+      "name": "guard",
+      "ticks": 18,
+      "bounds": [
+        50,
+        112,
+        132,
+        231
+      ],
+      "bottom": 231,
+      "clusters": 1,
+      "sha256": "2eb5ff4fd8e912f1f3c24388f8eaebf149bf0012235c23a11d32628e5c8ce17b"
+    }
+  ],
+  "total_ticks": 120,
+  "hash": "153c726c7639f29644c8380d704b056c55312fb4371622969877bebe34c60cab"
+}

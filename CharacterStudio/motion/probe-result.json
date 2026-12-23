@@ -1,0 +1,9 @@
+{
+  "target": "hood-002/refined.png",
+  "native_rgba_size": [128,128],
+  "standardized_size": [717,828],
+  "non_binary_after_resize": 10639,
+  "grounded_fixture_errors_excluding_missing_preview": [],
+  "lifted_fixture_errors_excluding_missing_preview": ["unstable foot baseline"],
+  "same_alpha_different_rgb_treated_equal": true
+}

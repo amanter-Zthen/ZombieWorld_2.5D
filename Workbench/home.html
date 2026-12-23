@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临江 07 · 开发工作台</title>
+<style>
+:root{color-scheme:dark;--bg:#0c131b;--panel:#121e29;--edge:#2a3a48;--fg:#eef3f4;--mute:#98acbb;--mint:#84ebc7;--amber:#f0ba82;--font:"Microsoft YaHei UI",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 var(--font);background:var(--bg);color:var(--fg)}
+button,input,select,textarea{font:inherit;color:inherit;background:#192938;border:1px solid #36495c;border-radius:6px;padding:7px 12px;outline-offset:3px}
+button,select{cursor:pointer}button{font-weight:500;white-space:nowrap}button:hover{border-color:#73ccbc;color:var(--mint)}button:disabled{opacity:.52;cursor:default}
+button.alt,.lite{background:#101b26;color:var(--mute)}
+.row,nav,.tools,.top,footer{display:flex;align-items:center;gap:10px}.push{flex:1}.wrap{flex-wrap:wrap}
+.top{border-bottom:1px solid var(--edge);padding:13px max(16px,calc((100vw - 1540px)/2));background:#101a24;gap:19px}
+.logo{display:grid;place-items:center;color:var(--mint);font:bold 18px monospace;line-height:32px;width:38px;background:#1a3635;border-radius:6px;box-shadow:inset 0 0 0 1px #30504e}
+h1,h2,h3,p{margin:0}h1{font-size:17px;font-weight:650}h2{font-size:17px}h3{font-size:14px}
+small,.sub,.hint,footer{font-size:12px;color:var(--mute)}
+nav{margin-left:8px;gap:3px}nav button{border:1px solid transparent;background:none;color:var(--mute);font-size:14px;padding:6px 15px}
+nav button.selected,button.em{color:var(--mint);background:#193936;border-color:#25564d}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mint)}.status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+main,footer{margin:16px auto;width:calc(100% - 32px);max-width:1540px}#play{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,23vw,330px);gap:15px;align-items:start}
+.panel,.sheet{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:16px;min-width:0}
+.scene{padding:13px;background:#111923}iframe{border:0;display:block;width:100%;height:500px}
+.scene .row{margin:0 0 12px;gap:7px}.scene button{font-size:12px;padding:5px 9px}.scene h2{font-size:15px}
+code,.mono{font:12px/1.5 Consolas,monospace;color:#b4c8d7;overflow-wrap:anywhere}
+.tiny{color:var(--mint);letter-spacing:.12em;font:11px Consolas,monospace}
+aside{display:grid;gap:12px}.hr{border-top:1px solid var(--edge);margin:14px 0}
+.ok{color:var(--mint)}.warn{color:var(--amber)}.bad{color:#ff9f88}.rownum{padding:5px 0;font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);margin:11px 0 4px;gap:8px}.metrics b{font:500 23px/1.3 Consolas,monospace;display:block}
+.full{width:100%}button.full{font-size:12px;margin-top:10px}.panel .hint{margin-top:9px}
+#notice,#notice2{padding:10px 14px;margin:0 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #75563b;background:#2b241f;color:#ffd0a5;border-radius:6px}
+.tools{flex-wrap:wrap;margin:0 0 12px}.tools input{min-width:130px;max-width:100%;flex:1}
+article{padding:14px 2px;border-bottom:1px solid var(--edge)}article:last-child{border:0}
+.chip{display:inline-block;padding:2px 7px;border-radius:4px;background:#243543;font-size:11px;line-height:1.6;color:#b9cddd}
+article .row button,article input{font-size:12px;padding:6px 10px}
+article .row{flex-wrap:wrap;gap:9px}article .meta{margin-top:6px;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+article .note{font-size:13px;color:#c7d8dd;margin-top:4px}
+.route{max-width:1080px;margin:auto}a{color:var(--mint);text-decoration:none;overflow-wrap:anywhere}a:hover{text-decoration:underline}
+.sectionLabel{font-size:12px;color:var(--mute);margin-top:9px}summary{cursor:pointer;font-size:13px;color:#bcd0de;margin-top:7px}
+details input{margin:7px 0 2px;width:100%}.linklist{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#20423d;color:#b2ffdf;border:1px solid #39846e;max-width:95vw;padding:10px 17px;border-radius:8px;box-shadow:0 10px 30px #0006}
+[hidden]{display:none!important}button:focus-visible,input:focus-visible{outline:2px solid var(--mint)}
+@media(max-width:1050px){#play{display:block}aside{grid-template-columns:1fr 1fr;margin-top:12px}.top{gap:9px}nav button{padding:6px 10px}}
+@media(max-width:760px){.top{flex-wrap:wrap;gap:8px;padding:10px 12px}.top nav{order:5;width:100%;margin-left:0}.top nav button{flex:1;font-size:13px}main,footer{width:calc(100% - 16px);margin:8px auto}.panel,.sheet{padding:12px}.scene{padding:8px}.scene h2{font-size:14px}.scene .row{flex-wrap:wrap}.wide{display:none}aside{grid-template-columns:1fr}.tools > input{flex-basis:100%}#net{margin-left:auto}footer{flex-wrap:wrap}}
+</style></head>
+<body>
+<header class="top"><div class="logo">07</div><h1>临江工作台</h1>
+<nav><button data-tab="play" class="selected">试跑</button><button data-tab="archive">记录</button><button data-tab="audit">验收</button><button data-tab="library">来源库</button></nav>
+<div class="push"></div><span id="net" class="status">本地连接</span><span id="size" class="mono wide"></span></header>
+<main>
+<div id="notice" hidden><span id="noticeText"></span><button id="apply">切换到通过版</button></div>
+<div id="notice2" hidden></div>
+<section id="play">
+<div class="panel scene">
+<div class="row"><h2>城市街区</h2><span class="chip">素体测试</span><code id="rev"></code><div class="push"></div>
+<button data-game="audio">音效</button><button data-game="pause">暂停</button><button data-game="restart">复位 R</button></div>
+<iframe id="game" title="临江街区动作测试"></iframe>
+</div>
+<aside>
+<div class="panel"><div class="row"><h3>当前验收</h3><div class="push"></div><span id="lastOk" class="ok"></span></div>
+<p id="tested" class="hint"></p><div class="hr"></div><div id="suite"></div><button class="full alt" id="recheck">重新验收</button>
+<div class="hint" id="watch"></div></div>
+<div class="panel"><div class="row"><h3>磁盘档案</h3><div class="push"></div><span id="saved" class="ok"></span></div>
+<div class="metrics" id="metrics"></div><div class="hr"></div><div class="hint">F8 开始或结束记录，自动归档当前场地、参数、输入和构建。复位或切换窗口时结束本轮。</div>
+<button class="full alt" data-jump="archive">打开记录</button></div>
+</aside></section>
+<section id="archive" class="route sheet" hidden><div class="tools"><h2>测试记录</h2><span id="recordStats" class="sub"></span><div class="push"></div><button id="import">导入记录</button><input id="file" hidden type="file" accept="application/json,.json"><button id="refreshRuns">刷新</button></div>
+<p class="hint">每条记录保留对应的构建版本。载入旧场地会恢复该次配置，关闭后可随时切回最新通过版。</p><div id="runs"></div><button id="more" hidden>载入更多</button></section>
+<section id="audit" class="route sheet" hidden><div class="tools"><h2>自动验收</h2><div class="push"></div><button id="export">导出本次报告</button><button class="em" id="auditBtn">重新验收</button></div>
+<p class="hint">保存源文件后自动检查。失败会保留上次通过版。相同输入覆盖检查时间，以下列出最近六次不同结果。</p><div id="reports"></div></section>
+<section id="library" class="route sheet" hidden>
+<div class="tools"><h2>来源库</h2><select id="filter"><option value="references">本次设计参考</option><option value="modules">本地游戏模块</option><option value="links">全部资料链接</option><option value="hidden">已停用参考</option></select><input id="search" placeholder="按名称、来源、文件或用途搜索"><button id="loadRefs">刷新</button></div>
+<p class="hint" id="refInfo"></p><div id="items"></div></section>
+</main><footer><span>本机工作区　·　CITY 07</span><div class="push"></div><span id="detail"></span></footer>
+<div hidden id="toast" role="status"></div>
+<script>
+const session='__SESSION__',$=k=>document.getElementById(k),frame=$('game');
+let current=null,loaded='',lastSeen=0,active='play',inRun=false,refs=null,timer,writing=0,tail;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB';
+const date=x=>new Date(x).toLocaleString('zh-CN',{hour12:false});
+const cut=x=>esc(x?.slice(0,12)||'—');
+const msg=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200)};
+async function api(route,data){
+  const r=await fetch('/api/'+route,data?{method:'POST',headers:{'Content-Type':'application/json','X-City':session},body:JSON.stringify(data)}:{});
+  const j=await r.json();if(!r.ok)throw Error(j.error||r.status);return j;
+}
+function action(fn){return async()=>{try{await fn()}catch(e){msg(e.message)}}}
+function download(name,doc){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc)],{type:'application/json'}));a.download=name+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+function load(id,run=''){
+ if(!id||inRun||writing){msg('请先结束本轮并等待写入');return}
+ loaded=id;$('rev').textContent=id.slice(0,10);frame.src='/play?id='+id+(run?'&run='+encodeURIComponent(run):'');$('notice').hidden=loaded===current.live&&!run;
+ $('noticeText').textContent=run?'正在查看历史场地，设置只在本次试跑使用。':'已验证新版本，可在本轮结束后切换。';
+}
+function focusBoard(){frame.contentDocument?.getElementById('board')?.focus({preventScroll:true})}
+function choose(tab){
+  active=tab;
+  for(const b of document.querySelectorAll('[data-tab]')){const s=b.dataset.tab===tab;b.classList.toggle('selected',s);$(b.dataset.tab).hidden=!s}
+  if(tab==='archive')action(()=>runs())();
+  if(tab==='library')action(()=>library())();
+  if(tab==='play'){focusBoard();fit()}
+}
+for(const b of document.querySelectorAll('[data-tab],[data-jump]'))b.onclick=()=>choose(b.dataset.tab||b.dataset.jump);
+for(const b of document.querySelectorAll('[data-game]'))b.onclick=()=>{frame.contentDocument?.getElementById(b.dataset.game)?.click();focusBoard()};
+function fit(){const main=frame.contentDocument?.querySelector('main');if(main?.offsetHeight)frame.style.height=(Math.ceil(main.getBoundingClientRect().height)+2)+'px'}
+frame.onload=()=>{fit();focusBoard()};
+window.addEventListener('resize',fit);
+window.addEventListener('message',e=>{
+  if(e.source!==frame.contentWindow||e.origin!==location.origin)return;
+  const {kind,text}=e.data;
+  if(kind==='height'&&text>0&&text<3000)frame.style.height=text+'px';
+  if(kind==='recording')inRun=text;
+  if(kind==='write')writing++;
+  if(kind==='stored'||kind==='failure')writing=Math.max(0,writing-1);
+  if(kind==='failure')msg(text);
+  if(['write','stored','failure'].includes(kind))$('saved').textContent=text;
+});
+$('apply').onclick=()=>{load(current.live);choose('play')};
+async function refresh(){
+  const s=current=await api('status');lastSeen=s.serial;
+  if(s.live&&!loaded)load(s.live);
+  if(s.live&&s.live!==loaded){$('notice').hidden=false;$('noticeText').textContent='有更新通过验收，当前试跑不受影响。'}
+  $('size').textContent='SQLite · '+size(s.size);
+  const r=s.last;
+  $('notice2').hidden=r.ok;$('notice2').textContent=r.ok?'':'验收未通过，保留上一份可用构建。'+r.error;
+  $('lastOk').textContent=r.ok?'通过':'未通过';$('lastOk').className=r.ok?'ok':'bad';
+  $('tested').textContent=date(r.at)+' · '+r.elapsedMs+' ms';
+  $('suite').innerHTML=[['逻辑检查',r.checks||'—'],['基准输入',r.cases?r.cases+' 步':'—'],['基准命中',r.hits??'—'],['内容去重',s.parts.n+' 个模块快照']].map(([k,v])=>'<div class="row rownum"><span>'+k+'</span><div class="push"></div><code>'+v+'</code></div>').join('');
+  $('watch').textContent='保存后自动检查 · 通过后手动切换';
+  $('metrics').innerHTML=[['已归档',s.data.n],['保留',s.data.kept],['复算一致',s.data.verified]].map(([k,v])=>'<div><b>'+v+'</b><small>'+k+'</small></div>').join('');
+  $('detail').textContent=s.builds+' 个可载入版本 · 记录压缩后 '+size(s.data.bytes);
+  $('recordStats').textContent=s.data.n+' 条 · 已保留 '+s.data.kept+' 条';
+  $('reports').innerHTML=s.recent.map(d=>'<article><div class="row"><b class="'+(d.ok?'ok':'bad')+'">'+(d.ok?'通过':'失败')+'</b><code>'+cut(d.build)+'</code><div class="push"></div>'+date(d.at)+'</div><div class="meta">'+esc(d.stages.join('　/　'))+'</div><div class="note">'+esc(d.error||((d.checks||0)+' 项逻辑检查 · '+d.cases+' 步复算 · '+d.hits+' 次命中'))+'</div><div class="meta">相对上一通过版变动　'+esc(d.changes.join('、')||'无游戏模块变动')+'</div><details><summary>模块指纹</summary>'+Object.entries(d.modules).map(([k,v])=>'<div class="meta">'+esc(k)+'　<code>'+esc(v)+'</code></div>').join('')+'</details></article>').join('');
+}
+$('recheck').onclick=$('auditBtn').onclick=action(async()=>{const r=await api('audit',{});await refresh();msg(r.ok?'本轮复算通过':r.error)});
+$('export').onclick=()=>download('city-audit-'+cut(current.last.id),current.last);
+
+async function runs(next=false){
+ const rows=await api('runs'+(next&&tail?'?before='+encodeURIComponent(tail.at)+'&id='+encodeURIComponent(tail.id):''));
+ if(!next)$('runs').replaceChildren();
+ for(const r of rows){
+   const card=document.createElement('article'),locked=r.source==='automated';
+   card.innerHTML='<div class="row"><b>'+date(r.at)+'</b><span class="chip">'+(locked?'基准':r.kept?'已保留':'待审')+'</span><span class="'+(r.checked?'ok':'warn')+'">'+(r.checked?'复算一致':'结果差异')+'</span><div class="push"></div><button class="use">载入试跑</button><button class="verify">复算</button><button class="dl">导出</button></div>'+
+   '<div class="meta"><code>'+esc(r.id)+'</code> · 构建 '+cut(r.build)+' · '+r.seconds.toFixed(2)+' 秒 · '+r.hits+' 次命中 · 三键 '+esc(r.presses.join('/'))+' · '+size(r.bytes)+'</div>'+
+   (locked?'<div class="note">固定基准。用于复查移动、命中、两路连招与冷却。</div>':'<div class="row" style="margin-top:10px"><input style="flex:1;min-width:130px" maxlength="56" value="'+esc(r.note)+'" placeholder="保留理由或试跑感受"><button class="noteBtn">保存备注</button><button class="mark">'+(r.kept?'转待审':'标记保留')+'</button></div>');
+   const q=s=>card.querySelector(s);
+   q('.use').onclick=()=>{load(r.build,r.id);choose('play')};
+   q('.dl').onclick=action(async()=>download(r.id,await api('run?id='+encodeURIComponent(r.id))));
+   q('.verify').onclick=action(async()=>msg((await api('review',{id:r.id})).match?'原构建复算一致':'本次结果不一致，请保留排查'));
+   if(!locked)for(const b of ['.noteBtn','.mark'])q(b).onclick=action(async()=>{
+     await api('mark',{id:r.id,note:q('input').value,keep:b==='.mark'?!r.kept:!!r.kept});await runs();await refresh();
+   });
+   $('runs').append(card);
+ }
+ tail=rows.at(-1);$('more').hidden=rows.length<40;
+}
+$('more').onclick=action(()=>runs(true));$('refreshRuns').onclick=action(()=>runs());
+$('import').onclick=()=>$('file').click();
+$('file').onchange=action(async()=>{
+ const file=$('file').files[0];if(!file)return;$('file').value='';
+ if(file.size>65536)throw Error('记录过大');
+ const posted=await api('capture',JSON.parse(await file.text()));await refresh();await runs();msg(posted.match?'导入完成 · 复算一致':'导入完成 · 存在差异');
+});
+function anchor(url,label){
+ return /^https?:\/\//.test(url)?'<a target="_blank" rel="noreferrer noopener" href="'+esc(url)+'">'+esc(label)+'</a>':'';
+}
+function renderRefs(){
+ if(!refs)return;
+ const mode=$('filter').value,word=$('search').value.trim().toLowerCase();
+ const arr=(mode==='modules'?refs.modules:mode==='links'?refs.links:refs.refs.filter(r=>Boolean(r.edit?.hidden)===(mode==='hidden'))).filter(x=>!word||JSON.stringify(x).toLowerCase().includes(word));
+ $('refInfo').textContent=arr.length+' 项 · '+(mode==='modules'?'本地实现，列出依赖与受影响模块。':mode==='links'?'从项目原始资料提取。候选线索未逐项复核。':'本次参考均未打包第三方源码或素材。停用只改变参考清单，保留原始出处。')+(refs.warnings.length?' · 待核对 '+refs.warnings.join('、'):'');
+ $('items').replaceChildren();
+ for(const r of arr){
+  const el=document.createElement('article');
+  if(mode==='modules'){
+    el.innerHTML='<div class="row"><b>'+esc(r.name)+'</b><code>Lab/'+esc(r.file)+'</code><span class="chip">项目自有</span><div class="push"></div><code>'+cut(r.hash)+'</code></div><div class="meta">依赖　'+esc(r.requires.join('、')||'无前置模块')+'　｜　变更影响　'+esc(r.usedBy.join('、')||'工作台宿主')+'</div><div class="meta">设计参考　'+esc(refs.refs.filter(q=>q.usedBy.includes(r.file)&&!q.edit?.hidden).map(q=>q.title).join('、')||'—')+'</div>';
+  }else if(mode==='links'){
+    el.innerHTML=anchor(r.url,r.label)+'<div class="meta">'+esc(r.url)+'</div><div class="meta">'+esc(r.files.join(' / '))+'</div>';
+  }else{
+    el.innerHTML='<div class="row"><h3>'+esc(r.title)+'</h3><span class="chip">'+esc(r.license==='reference'?'文章或文档':r.license)+'</span><small>'+esc(r.author)+'</small><div class="push"></div>'+anchor(r.edit?.link||r.home,'查看来源 ↗')+'</div><div class="note">'+esc(r.role)+'　<code>'+esc(r.usedBy.join(', '))+'</code></div><div class="meta">'+esc(r.doc)+' · '+esc(r.revision)+'</div>'+
+    (r.edit?.note?'<div class="note warn">'+esc(r.edit.note)+'</div>':'')+
+    '<details><summary>原始链接与更正</summary><div class="linklist">'+anchor(r.home,'原始入口')+r.links.map(x=>anchor(x.url,x.label)).join('')+'</div><input class="new" placeholder="更正后的 HTTPS 入口，留空沿用原始地址" maxlength="800" value="'+esc(r.edit?.link)+'"><input class="noteEdit" maxlength="240" placeholder="记下调整依据或使用限制" value="'+esc(r.edit?.note)+'"><div class="row" style="margin-top:8px"><button class="commit">保存更正</button><button class="off">'+(r.edit?.hidden?'恢复参考':'停用参考')+'</button><span class="sub">'+(r.edit?date(r.edit.at):'')+'</span></div></details>';
+    const q=x=>el.querySelector(x);
+    for(const b of ['.commit','.off'])q(b).onclick=action(async()=>{
+      await api('correct',{id:r.id,link:q('.new').value.trim(),note:q('.noteEdit').value.trim(),hidden:b==='.off'?!r.edit?.hidden:!!r.edit?.hidden});
+      await library();msg('已保留原始出处并保存变更');
+    });
+  }
+  $('items').append(el);
+ }
+}
+async function library(){refs=await api('library');renderRefs()}
+$('loadRefs').onclick=action(library);$('filter').onchange=$('search').oninput=renderRefs;
+async function pulse(){
+ try{
+   const p=await api('pulse');if(p.v!==lastSeen||!current)await refresh();
+   $('net').textContent='本地在线';$('net').className='status';
+ }catch{$('net').textContent='工作台离线';$('net').className='status warn'}
+ setTimeout(pulse,document.hidden?7000:1700);
+}
+pulse();
+</script></body></html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色制作台 · 卫衣男生</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:var(--foreground,#17292e);font:14px/1.55 var(--font-sans,system-ui,"Microsoft YaHei",sans-serif)}
+main{max-width:980px;margin:auto}button{font:inherit;cursor:pointer;border:1px solid var(--border,#ccd6d9);color:inherit;background:transparent;border-radius:7px;padding:5px 12px}
+button[aria-pressed=true]{background:#145648;color:#f6fffa;border-color:#145648}button:focus-visible,summary:focus-visible{outline:3px solid #38a999;outline-offset:2px}
+.toolbar,.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.toolbar{justify-content:space-between;margin:7px 0 10px}
+button:hover{border-color:#12a890}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+figure{margin:0;position:relative;border-radius:var(--radius,12px);overflow:hidden;background:#e5e9eb}
+figcaption{display:flex;gap:4px;align-items:center;justify-content:space-between;color:#203640;font-weight:650;padding:9px 13px 4px;font-size:13px}
+.pill{font:600 12px/1.5 var(--font-mono,monospace);color:#70421b;background:#ffebca;padding:1px 7px;border-radius:5px}.pill.ok{background:#b7f0db;color:#145648}
+canvas{width:100%;display:block;image-rendering:pixelated}.art{aspect-ratio:1/1;max-width:400px;margin:auto}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:4px;color:var(--muted-foreground,#536871);font-size:12px;padding:7px 0 5px}
+strong{font-weight:650}small{font-size:12px}#street{border-radius:var(--radius,12px);background:#1a303a;aspect-ratio:3.6}
+#key{font:12px var(--font-mono,monospace)}.legend{font-size:12px;color:var(--muted-foreground,#526571)}#stats{margin:8px 0;line-height:1.7}
+details{border-top:1px solid var(--border,#d6dee1);padding:10px 0}summary{cursor:pointer;font-weight:600}p{margin:6px 0 10px}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.flow div{border-radius:7px;background:var(--secondary,#edf3f2);padding:10px;font-size:12px}.flow b{display:block;font-family:var(--font-mono,monospace);color:var(--muted-foreground,#536871);font-size:11px}
+.sbar{display:flex;height:16px;overflow:hidden;border-radius:4px;margin:10px 0}.sbar span{flex:1}code{word-break:break-all;font:12px/1.65 var(--font-mono,monospace)}
+.list{display:grid;gap:5px;padding-top:6px}a{color:var(--primary,#075f59);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:560px){button{font-size:12px;padding:5px 8px}.toolbar{gap:7px}figcaption{padding:7px 7px 0;font-size:11px;flex-wrap:wrap}.pill{font-size:10px}.duo{gap:5px}.flow{grid-template-columns:repeat(2,1fr)}#stats{font-size:12px}.caption{font-size:11px}.legend{font-size:11px}.row{gap:4px}}
+</style>
+<main>
+<div class="toolbar"><div class="row" id="versions" aria-label="右侧版本"></div><div class="row"><button id="guide" aria-pressed="true">落脚线</button><button id="zoom" aria-pressed="false">原尺寸</button></div></div>
+<div class="duo">
+<figure><figcaption><span id="left">冷灰分色</span><span id="lp" class="pill"></span></figcaption><canvas class="art" width="384" height="384" id="a" aria-label="修改前"></canvas></figure>
+<figure><figcaption><span id="right">重绘站姿</span><span id="rp" class="pill"></span></figcaption><canvas class="art" width="384" height="384" id="b" aria-label="选中的版本"></canvas></figure>
+</div>
+<div class="caption"><strong>街景试放 · 同一地面线</strong><span>人物约 45 像素高 · 局部放大</span></div>
+<canvas id="street" width="360" height="100" aria-label="两版角色在街道上的对照"></canvas>
+<div class="toolbar"><div class="row" id="backs"><button aria-pressed="true">雾灰</button><button aria-pressed="false">暗底</button><button aria-pressed="false">透明格</button></div><div class="row"><button id="swap">更换左图</button><button id="filter" aria-pressed="true">面积缩小</button><button id="shade" aria-pressed="true">地面投影</button></div></div>
+<div id="stats" aria-live="polite"></div>
+<details><summary>查看像素、调色板与文件</summary><div class="sbar" id="colors"></div><div class="list" id="files"></div><p class="legend">落脚行从 0 起算。亮色短线标出两只靴底实际的连续接触区。所有站姿都使用同一个地面基准。</p></details>
+<details><summary>查看制作流程与依赖</summary>
+<div class="flow"><div><b>01 · FLOW</b>参考图与单人原画</div><div><b>02 · NB3</b>网格采样与去底</div><div><b>03 · FORGE</b>清边与连通检查</div><div><b>04 · PIXELBANANA</b>统一色板</div><div><b>05 · DOTOMATA</b>透明度与尺寸检查</div><div><b>06 · OPUS</b>逐像素修稿</div><div><b>07 · LOCAL</b>落脚检查与差异回放</div><div><b>08 · REVIEW</b>街景对照与人工确认</div></div>
+<p>001 提取原始造型，002 调整冷暖和色块。003 由 Banana 在 002 的基础上重绘腿部。Opus 的精修分支也从 002 出发。两条路线分开保存。</p>
+<p>动作以正常速度下的观感为准。只对站定防守检查两脚落地。冲刺和挥击可用夸张变形与拖影，衣边断点不影响验收。</p>
+<p class="legend">本地制作依赖固定在 r1。PerfectPixel Studio 和 Sprite Sheet Creator 留作参考。街景为只读快照，正式游戏没有新增依赖。</p></details>
+</main>
+<script>
+/*STAGE*/
+const rows=/*ART*/[], el=id=>document.getElementById(id);
+let left=1,right=rows.length-1,ground=true,shadow=true,small=false,bg=0,area=true;
+const paint=document.createElement("canvas");paint.width=800;paint.height=450;
+const pc=paint.getContext('2d');Stage.paint(pc);for(const prop of Stage.layout())Stage.shadow(pc,prop);
+for(const prop of Stage.layout())Stage.drawProp(pc,prop);
+const imgs=rows.map(item=>{let i=new Image();i.src=item.png;return i});
+function switcher(node,on){node.setAttribute('aria-pressed',String(on))}
+function drawSprite(id,i){
+ const im=imgs[i],stat=rows[i].stats, c=el(id).getContext('2d');
+ const n=small?Math.max(128,Math.round(c.canvas.getBoundingClientRect().width)):384;
+ c.canvas.width=n;c.canvas.height=n;
+ c.imageSmoothingEnabled=false;c.fillStyle=['#e5e9eb','#2c3d4a','#f4f6f7'][bg];c.fillRect(0,0,n,n);
+ if(bg===2){c.fillStyle='#d0d9df';for(let x=0;x<n;x+=12)for(let y=0;y<n;y+=12)if(((x+y)/12)%2)c.fillRect(x,y,12,12)}
+ const k=small?1:3,pad=Math.round((n-128*k)/2);
+ c.drawImage(im,pad,pad,128*k,128*k);
+ if(ground){c.fillStyle=bg===1?'#88a2ad':'#8fa3af';c.fillRect(9,pad+124*k,n-18,1)
+ for(const contact of stat.support.contacts){c.fillStyle=stat.support.both_planted?'#0caa83':'#ec8e3a';for(const span of contact.spans)c.fillRect(pad+span[0]*k,pad+(contact.row+1)*k,(span[1]-span[0]+1)*k,2)}}
+ const tag=el(id==='a'?'lp':'rp');tag.className='pill'+(stat.support.both_planted?' ok':'');tag.textContent='差 '+stat.support.delta+' px';
+ el(id==='a'?'left':'right').textContent=rows[i].label
+}
+// Box-area integration in thirds of a source pixel. Eight thirds make one display pixel.
+const reduced=new Map();
+function resample(im){
+ if (reduced.has(im))return reduced.get(im);
+ const src=document.createElement('canvas');src.width=src.height=128;
+ const r=src.getContext('2d');r.drawImage(im,0,0);const px=r.getImageData(0,0,128,128).data;
+ const cv=document.createElement('canvas');cv.width=cv.height=48;
+ const c=cv.getContext('2d'), block=c.createImageData(48,48),a=block.data;
+ for(let y=0;y<48;y++)for(let x=0;x<48;x++){
+  let rr=0,gg=0,bb=0,w=0;
+  for(let j=y*8;j<(y+1)*8;j++)for(let i=x*8;i<(x+1)*8;i++){
+    const n=(Math.floor(j/3)*128+Math.floor(i/3))*4,k=px[n+3];
+    rr+=px[n]*k;gg+=px[n+1]*k;bb+=px[n+2]*k;w+=k;
+  }
+  const p=(y*48+x)*4;if(w){a[p]=rr/w;a[p+1]=gg/w;a[p+2]=bb/w;a[p+3]=w/64}
+ }
+ c.putImageData(block,0,0);reduced.set(im,cv);return cv;
+}
+function street(){
+ const c=el('street').getContext('2d');c.imageSmoothingEnabled=false;
+ for (let i=0;i<2;i++){
+ const xs=i*180,x=xs+90,y=76;c.drawImage(paint,270,156,180,100,xs,0,180,100);
+ if(shadow){c.fillStyle='#04182372';c.beginPath();c.ellipse(x+1,y,16,3.5,0,0,Math.PI*2);c.fill()}
+ const img=imgs[i?right:left];c.drawImage(area?resample(img):img,x-24,y-46,48,48)}
+ c.fillStyle='#adc3c842';c.fillRect(179,0,1,100);
+}
+function update(){
+ const o=rows[right], s=o.stats;
+ drawSprite('a',left);drawSprite('b',right);street();
+ Array.from(el('versions').children).forEach((b,i)=>switcher(b,i===right));
+ Array.from(el('backs').children).forEach((b,i)=>switcher(b,i===bg));
+ el('stats').textContent='右图 · 128 × 128　'+s.colors+' 色　靴底行 '+s.feet_rows.join(' / ')+'　'+(s.support.both_planted?'两脚接地':'两脚高度待调整');
+ const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');ctx.drawImage(imgs[right],0,0);
+ const px=ctx.getImageData(0,0,128,128).data,pal=new Map();
+ for(let j=0;j<px.length;j+=4){if(px[j+3]){const c=Array.from(px.slice(j,j+3));pal.set(c.join(','),c[0]+c[1]+c[2])}}
+ el('colors').replaceChildren();for(const [col] of [...pal].sort((a,b)=>a[1]-b[1])){const part=document.createElement('span');part.style.background='rgb('+col+')';part.title=col;el('colors').append(part)}
+ const link=document.createElement('a');link.href=o.png;link.download=o.name+'-'+o.variant+'.png';link.textContent='下载右图透明 PNG';
+ const file=document.createElement('code');file.textContent=o.file+' · SHA-256 '+o.sha;
+ const report=document.createElement('div');report.textContent=s.support.contacts.map((v,i)=>(i?'右侧':'左侧')+'接地 '+v.spans.map(pair=>pair.join('–')).join('、')).join('　')+(o.changed?'　精修 '+o.changed+' 像素':'');
+ el('files').replaceChildren(report,link,file);
+}
+rows.forEach((r,i)=>{let b=document.createElement('button');b.textContent=r.label;b.onclick=()=>{right=i;if(right===left)left=right===1?0:1;update()};el('versions').append(b)});
+Array.from(el('backs').children).forEach((b,i)=>b.onclick=()=>{bg=i;update()});
+el('swap').onclick=()=>{do{left=(left+1)%rows.length}while(left===right);update()};
+el('guide').onclick=()=>{ground=!ground;switcher(el('guide'),ground);update()};
+el('zoom').onclick=()=>{small=!small;switcher(el('zoom'),small);update()};
+window.addEventListener('resize',()=>{if(small) update()});
+el('shade').onclick=()=>{shadow=!shadow;switcher(el('shade'),shadow);update()};
+el('filter').onclick=()=>{area=!area;switcher(el('filter'),area);el('filter').textContent=area?'面积缩小':'最近邻缩小';update()};
+Promise.all(imgs.map(i=>i.decode())).then(update);
+</script></html>

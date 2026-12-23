@@ -1,0 +1,6 @@
+# Keep the recorded source and release bytes intact on every platform.
+* -text
+*.png binary
+*.jpg binary
+*.jpeg binary
+vendor/** -text

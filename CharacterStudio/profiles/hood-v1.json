@@ -1,0 +1,24 @@
+{
+  "id": "hood-v1",
+  "stage": "static-review",
+  "model": "Nano Banana 3",
+  "aspect": "1:1",
+  "resolution": "1K",
+  "count": 1,
+  "key": "#ff00ff",
+  "cell": 128,
+  "height": 120,
+  "baseline": 123,
+  "axis": 64,
+  "palette_cap": 40,
+  "acceptance": "creator_review_required",
+  "motion": "paused",
+  "figure_axis": 46,
+  "outline_rgb": [
+    15,
+    14,
+    19
+  ],
+  "spill_threshold": 16,
+  "sample_grid": 128
+}

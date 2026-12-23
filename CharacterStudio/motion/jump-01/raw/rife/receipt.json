@@ -1,0 +1,60 @@
+{
+  "package": "https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029",
+  "sha256_zip": "d8e4d772d26cd8006ef0ad0bc82eb191b53c68677d1ae2f42506d74cbbbea606",
+  "files": {
+    "rife-ncnn-vulkan.exe": "4b970319db2814c82b15fceed8193151560a676a9eb63f20d4877be77b98f44f",
+    "vcomp140.dll": "54fe6b087528b33c2969143d811eb62f1bd49071d37de9db0745fc079764d698",
+    "rife-v4.6/flownet.bin": "f334ed2260149ce0188a6dcf049844e8b0cdd912e01cbcfb63553157d2508958",
+    "rife-v4.6/flownet.param": "28df14d57a225725ee5386f52eba422488450d37c9f40800ed4f62e8ba846692"
+  },
+  "network": "rife-v4.6",
+  "device": "cpu",
+  "fraction": 0.5,
+  "comparisons": [
+    {
+      "inputs": [
+        "guard",
+        "key0"
+      ],
+      "time_s": 0.578,
+      "out": "half0.png",
+      "hash": "bb03ffaf77ed3127552e5723a562d99b6b1847a24c4a7ba47ec86b1864fae9e2"
+    },
+    {
+      "inputs": [
+        "key0",
+        "key1"
+      ],
+      "time_s": 0.438,
+      "out": "half1.png",
+      "hash": "ffc9b0ba160219c2a7a2e7706e775b685735baefe09766e116abf1cff87a71cf"
+    },
+    {
+      "inputs": [
+        "key1",
+        "key2"
+      ],
+      "time_s": 0.437,
+      "out": "half2.png",
+      "hash": "6d7bb1d486d6587143fc96c47491de2371b8eb1b328d5dd2c56dc9fa0ed7f78d"
+    },
+    {
+      "inputs": [
+        "key2",
+        "key3"
+      ],
+      "time_s": 0.422,
+      "out": "half3.png",
+      "hash": "c1f7cf890e9ff4783db8aa438deb12cec923c28bc5ac82631161f3c7ab2c6292"
+    },
+    {
+      "inputs": [
+        "key3",
+        "guard"
+      ],
+      "time_s": 0.406,
+      "out": "half4.png",
+      "hash": "80bb7c9817d668f416c471c0e0b8cb6b9b2289164cf85840ab8522b5149c84e2"
+    }
+  ]
+}

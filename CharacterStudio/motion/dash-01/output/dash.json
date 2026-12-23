@@ -1,0 +1,511 @@
+{
+  "schema": 2,
+  "model": "Nano Banana 3",
+  "hz": 120,
+  "cell": 128,
+  "floor": 123,
+  "total_ticks": 29,
+  "variants": {
+    "A": [
+      [
+        0,
+        "load"
+      ],
+      [
+        3,
+        "drive"
+      ],
+      [
+        7,
+        "flight"
+      ],
+      [
+        13,
+        "catch"
+      ]
+    ],
+    "B": [
+      [
+        0,
+        "load"
+      ],
+      [
+        1,
+        "push"
+      ],
+      [
+        3,
+        "drive"
+      ],
+      [
+        5,
+        "stretch"
+      ],
+      [
+        7,
+        "flight"
+      ],
+      [
+        10,
+        "brace"
+      ],
+      [
+        13,
+        "catch"
+      ],
+      [
+        22,
+        "recover"
+      ]
+    ],
+    "C": [
+      [
+        0,
+        "load"
+      ],
+      [
+        1,
+        "coil"
+      ],
+      [
+        3,
+        "drive"
+      ],
+      [
+        5,
+        "stretch"
+      ],
+      [
+        7,
+        "flight"
+      ],
+      [
+        10,
+        "brace"
+      ],
+      [
+        13,
+        "catch"
+      ],
+      [
+        17,
+        "carry"
+      ],
+      [
+        22,
+        "recover"
+      ]
+    ]
+  },
+  "tests": {
+    "A": {
+      "poses": 4,
+      "unchanged_keys": 4,
+      "hold_ticks": 8,
+      "handoff_age": 16,
+      "age_sequence": [
+        "load",
+        "load",
+        "load",
+        "drive",
+        "drive",
+        "drive",
+        "drive",
+        "flight",
+        "flight",
+        "flight",
+        "flight",
+        "flight",
+        "flight",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch"
+      ]
+    },
+    "B": {
+      "poses": 8,
+      "unchanged_keys": 4,
+      "hold_ticks": 8,
+      "handoff_age": 16,
+      "age_sequence": [
+        "load",
+        "push",
+        "push",
+        "drive",
+        "drive",
+        "stretch",
+        "stretch",
+        "flight",
+        "flight",
+        "flight",
+        "brace",
+        "brace",
+        "brace",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "recover",
+        "recover",
+        "recover",
+        "recover",
+        "recover",
+        "recover",
+        "recover"
+      ]
+    },
+    "C": {
+      "poses": 9,
+      "unchanged_keys": 4,
+      "hold_ticks": 8,
+      "handoff_age": 16,
+      "age_sequence": [
+        "load",
+        "coil",
+        "coil",
+        "drive",
+        "drive",
+        "stretch",
+        "stretch",
+        "flight",
+        "flight",
+        "flight",
+        "brace",
+        "brace",
+        "brace",
+        "catch",
+        "catch",
+        "catch",
+        "catch",
+        "carry",
+        "carry",
+        "carry",
+        "carry",
+        "carry",
+        "recover",
+        "recover",
+        "recover",
+        "recover",
+        "recover",
+        "recover",
+        "recover"
+      ]
+    }
+  },
+  "frames": [
+    {
+      "name": "guard",
+      "src": "reference",
+      "q": 0,
+      "index": 0,
+      "pivot": [
+        64,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        18,
+        4,
+        83,
+        120
+      ],
+      "mixed_cell_percent": null,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "cddfccf4c873ec648e15ea1e08b59f3b5f2d219b8dae57c533948b87e0e13b57"
+    },
+    {
+      "name": "load",
+      "src": "keys",
+      "q": 0,
+      "index": 1,
+      "pivot": [
+        62,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        18,
+        23,
+        91,
+        101
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "58633cc1ddf689bfafe26397b9f9ba1eaaa7e48041723c8b53383ec6a8ba8c30"
+    },
+    {
+      "name": "drive",
+      "src": "keys",
+      "q": 1,
+      "index": 2,
+      "pivot": [
+        62,
+        123
+      ],
+      "lift": 2,
+      "box": [
+        10,
+        17,
+        108,
+        105
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "d5daa2cf735641adaaac1d984c8e443591a854b1e37f2899de04b900dbd566be"
+    },
+    {
+      "name": "flight",
+      "src": "keys",
+      "q": 2,
+      "index": 3,
+      "pivot": [
+        65,
+        123
+      ],
+      "lift": 14,
+      "box": [
+        6,
+        16,
+        115,
+        94
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "39ec045ac60504f112331bfdb9779fe1400b930ddf90f17eefeb3f0e41274686"
+    },
+    {
+      "name": "catch",
+      "src": "keys",
+      "q": 3,
+      "index": 4,
+      "pivot": [
+        61,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        14,
+        20,
+        99,
+        104
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "3fc53b1409c1c415e8825a90a2a809d3dba51bf59870155d734cdf011ccf2eed"
+    },
+    {
+      "name": "push",
+      "src": "breaks",
+      "q": 0,
+      "index": 5,
+      "pivot": [
+        61,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        15,
+        28,
+        98,
+        96
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "c75fcfff4f6a5c9501e2ca4055053c047b6ac62c871ee5507f5422dd8f84276d"
+    },
+    {
+      "name": "stretch",
+      "src": "breaks",
+      "q": 1,
+      "index": 6,
+      "pivot": [
+        60,
+        123
+      ],
+      "lift": 10,
+      "box": [
+        4,
+        23,
+        119,
+        91
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "16ab8fb08a6de3988a32cdde421e88e97855ee55d316fd3d3b19d57221e9a86c"
+    },
+    {
+      "name": "brace",
+      "src": "breaks",
+      "q": 2,
+      "index": 7,
+      "pivot": [
+        63,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        11,
+        22,
+        105,
+        102
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "a232ac9c010526cfc15142957436b9d37b11dd64bd20ec693f00cace0ea7f3c3"
+    },
+    {
+      "name": "recover",
+      "src": "breaks",
+      "q": 3,
+      "index": 8,
+      "pivot": [
+        63,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        21,
+        13,
+        85,
+        111
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "44f450f485c91c27f4d0dfddb1a4c8586b79302f8f3fe1a21bc3d0da73b5ccb2"
+    },
+    {
+      "name": "coil",
+      "src": "directed",
+      "q": 0,
+      "index": 9,
+      "pivot": [
+        64,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        20,
+        31,
+        87,
+        93
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 36,
+      "rgba_sha256": "cd82973bd65129a66aaae3a142d4d383dc4ad39755edadb09a9e89fd9d312401"
+    },
+    {
+      "name": "reach_alt",
+      "src": "directed",
+      "q": 1,
+      "index": 10,
+      "pivot": [
+        59,
+        123
+      ],
+      "lift": 6,
+      "box": [
+        4,
+        18,
+        119,
+        100
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "922c47780455740afa02d739caa1555207e19ba63c2a6d278e108c70a48a246f"
+    },
+    {
+      "name": "brake_alt",
+      "src": "directed",
+      "q": 2,
+      "index": 11,
+      "pivot": [
+        64,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        14,
+        18,
+        100,
+        106
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "cee7bb69840c7d14c8a8fd481255ce2cd65f109b768d8134d26c773e4efa31eb"
+    },
+    {
+      "name": "carry",
+      "src": "directed",
+      "q": 3,
+      "index": 12,
+      "pivot": [
+        63,
+        123
+      ],
+      "lift": 0,
+      "box": [
+        15,
+        20,
+        97,
+        104
+      ],
+      "mixed_cell_percent": 0.0,
+      "groups": 1,
+      "colors": 37,
+      "rgba_sha256": "64a67a34518a4c190e857786a575f92cb6b919c102bd714ee71e099f3980fb04"
+    }
+  ],
+  "atlas_sha256": "ca9904c8c6623f9d6c72a5e391d9a1362f0f2f47cf78464dc5b33c09e8ffcc25",
+  "inputs": {
+    "motion/dash-01/raw/keys.jpeg": "b7e0fca77b8e640d0720aa38185e062ed96a29c28cfe79981018495e70db2c2d",
+    "motion/dash-01/raw/breaks.jpeg": "7e3aa14ae5e1da08e0679faa1a5c95850f8516762703c88f8f61e3d63be64544",
+    "motion/dash-01/raw/directed.jpeg": "74ff77a6e7f39cf230685c4eb3c8b0b7ba21f460675de260867fa365c479d9a4",
+    "motion/dash-01/input/keys.txt": "0162242c327a45598d7e5b07d664e25bd91551e6467f90909d7622c8baa0e05e",
+    "motion/dash-01/input/breaks.txt": "0544916b65b42c09430e95e979b21964d95c226d38ed9e0626bfbe22cc1d16ca",
+    "motion/dash-01/input/directed.txt": "a5c22a5d37ecf812d37bd94f67098e9da9cd67589d8ce48e9cae7848a4657a9c",
+    "motion/dash-01/recipe.json": "7cdb835135a64bb36ba7b9f366ac6e3cbf790d4b47f25e70ca19e864f1063ecb",
+    "motion/dash-01/extract.py": "bbe734a4fc75a9ab2eee7043410a0f23360363430bb51a52e58e56717521e118",
+    "motion/dash-01/build.py": "c6497db19cdcc245e6fb9abf670246f3510f17cd9f3a1c80870898823816728d",
+    "motion/dash-01/city-traces.json": "e8d6fae24dd145e2a0113f3adb4e5e8c11e02b6642446c1fe9ab006632629ad2",
+    "motion/dash-01/capture.cjs": "52a83df78b101a8b3e75ac3b45a1363f7fdfadcc5f7cf41e75a52c755a8c862e",
+    "runs/hood-002/output/refined.png": "778d09e24207a04b3f22b0292024df62e759b3bf500caae2ea998865deb5ad41",
+    "runs/hood-002/output/refined@6x.png": "1fe8c2b14da92a6c1de0b33f95e34a1f6cdb3cc75c2d68de4ff032ad91df8f13",
+    "sources.lock.json": "69a1dd41d9694788706d9a82eae0158e65d7ab7aadbbe61f9ae869df976b6879",
+    "process_pixels.py": "9236d333c9169af1b34737d17ded91c58ac96add846a69db922bbea7e6e231aa"
+  },
+  "env": {
+    "python": "3.11.9",
+    "numpy": "2.4.6",
+    "Pillow": "13.0.0"
+  }
+}
