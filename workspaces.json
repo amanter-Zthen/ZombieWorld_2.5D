@@ -1,0 +1,203 @@
+{
+  "schema": "zombie-workspaces/1",
+  "profiles": {
+    "studio": {
+      "folders": [
+        "Kinetics",
+        "Skills",
+        "Lab",
+        "Workbench",
+        "Play",
+        "TestRecords",
+        "tools",
+        "Coordination",
+        "Tech",
+        "Sources",
+        "Story/GameSystems",
+        "Story/Sandbox"
+      ],
+      "checks": [
+        "node tools/check-project.cjs studio",
+        "node tools/skills.cjs",
+        "node Kinetics/check.cjs --all"
+      ]
+    },
+    "engine": {
+      "folders": [
+        "Kinetics",
+        "Lab",
+        "Skills",
+        "Workbench",
+        "tools",
+        "TestRecords"
+      ],
+      "checks": [
+        "node tools/check-project.cjs engine",
+        "node Kinetics/check.cjs"
+      ]
+    },
+    "full": {
+      "folders": [
+        "*"
+      ],
+      "checks": [
+        "node tools/check-project.cjs full",
+        "node tools/skills.cjs",
+        "node Kinetics/check.cjs --all"
+      ]
+    }
+  },
+  "tasks": {
+    "skill": {
+      "name": "新技能与连招",
+      "profile": "studio",
+      "entry": "Skills/README.md",
+      "edit": "Skills/Packs/",
+      "requires": [
+        "Skills/Packs/Body/Impact/quake.json",
+        "Skills/Packs/Elements/Wind/gale.json",
+        "Kinetics/assembly.js",
+        "Kinetics/registry.js",
+        "Story/GameSystems/战斗与成长体系.md"
+      ]
+    },
+    "action": {
+      "name": "素体动作与像素帧",
+      "profile": "studio",
+      "entry": "Skills/Packs/Actions/Wind/gale_turn.json",
+      "edit": "Skills/Packs/Actions/",
+      "requires": [
+        "Skills/README.md",
+        "Kinetics/poses.js",
+        "Kinetics/assembly.js",
+        "Kinetics/view.js"
+      ]
+    },
+    "effect": {
+      "name": "特效与触发时机",
+      "profile": "studio",
+      "entry": "Skills/Packs/Effects/Wind/wind_spark.json",
+      "edit": "Skills/Packs/Effects/",
+      "requires": [
+        "Skills/README.md",
+        "Kinetics/view.js",
+        "Kinetics/assembly.js",
+        "Kinetics/library.js"
+      ]
+    },
+    "play": {
+      "name": "临江技能开发区",
+      "profile": "studio",
+      "entry": "Kinetics/index.html",
+      "edit": "Kinetics/",
+      "requires": [
+        "Skills/Open.cmd",
+        "Kinetics/desktop.cjs",
+        "Kinetics/runtime.cjs",
+        "Kinetics/rack.js",
+        "Kinetics/studio.js",
+        "Kinetics/arena.js",
+        "tools/skills.cjs"
+      ]
+    },
+    "engine": {
+      "name": "独立引擎与回放",
+      "profile": "engine",
+      "entry": "Kinetics/runtime.cjs",
+      "edit": "Kinetics/",
+      "requires": [
+        "Kinetics/engine.js",
+        "Kinetics/city-port.js",
+        "Lab/core.js",
+        "Lab/layout.js",
+        "Lab/stage.js",
+        "Kinetics/tape.js",
+        "Kinetics/check.cjs",
+        "Workbench/skills.cjs",
+        "TestRecords/"
+      ]
+    },
+    "story": {
+      "name": "剧情与人物",
+      "profile": "full",
+      "entry": "Story/00_导航与协作规范.md",
+      "edit": "Story/StorySkeleton/",
+      "requires": [
+        "Story/03_创作与游戏铁律.md",
+        "Story/StorySkeleton/01A_第1部核心骨架.md",
+        "Story/StorySkeleton/01B_第2部宏观骨架.md",
+        "Story/StorySkeleton/人物与阵营档案.md",
+        "Story/World/00_全球时钟与共同事件.md",
+        "Story/MapEngine/Atlas.json",
+        "Story/GameSystems/",
+        "Story/Sandbox/00_待决策与留白.md"
+      ]
+    },
+    "episode": {
+      "name": "独立插曲与副本",
+      "profile": "full",
+      "entry": "Story/00_导航与协作规范.md",
+      "edit": "Story/Content/Episodes/EP-*.md",
+      "requires": [
+        "Story/03_创作与游戏铁律.md",
+        "Story/StorySkeleton/",
+        "Story/World/",
+        "Story/GameSystems/",
+        "Story/MapEngine/Atlas.json"
+      ]
+    },
+    "systems": {
+      "name": "战斗、成长、装备与伴宠设定",
+      "profile": "full",
+      "entry": "Story/GameSystems/战斗与成长体系.md",
+      "edit": "Story/GameSystems/",
+      "requires": [
+        "Story/03_创作与游戏铁律.md",
+        "Story/GameSystems/装备与空间系统.md",
+        "Story/GameSystems/空间契约伴宠系统.md",
+        "Story/Content/伴宠侧栏与候选池.md",
+        "Story/GameSystems/Reference/战斗量化模型.md",
+        "Story/Sandbox/"
+      ]
+    },
+    "world": {
+      "name": "世界线与地图",
+      "profile": "full",
+      "entry": "Story/MapEngine/地图生产与切片规范.md",
+      "edit": "Story/MapEngine/",
+      "requires": [
+        "Story/MapEngine/Atlas.json",
+        "Story/MapEngine/Assets/render_gis_layers.py",
+        "Story/World/",
+        "Story/StorySkeleton/",
+        "Story/03_创作与游戏铁律.md"
+      ]
+    },
+    "proposal": {
+      "name": "提案与待决策项",
+      "profile": "full",
+      "entry": "Story/Sandbox/00_待决策与留白.md",
+      "edit": "Story/Sandbox/",
+      "requires": [
+        "Story/00_导航与协作规范.md",
+        "Story/03_创作与游戏铁律.md",
+        ".github/ISSUE_TEMPLATE/story.yml"
+      ]
+    },
+    "archive": {
+      "name": "历史试炼与素材研究",
+      "profile": "full",
+      "entry": "Workbench/README.md",
+      "edit": "Workbench/",
+      "requires": [
+        "Play/",
+        "TestRecords/README.md",
+        "Lab/README.md",
+        "Workbench/library/catalog.json",
+        "CharacterStudio/README.md",
+        "CharacterStudio/sources.lock.json",
+        "THIRD_PARTY.md"
+      ]
+    }
+  }
+}

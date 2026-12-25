@@ -1,0 +1,25 @@
+{
+  "schema": "action-slot/1",
+  "id": "gale_turn",
+  "version": "1.0.0",
+  "name": "旋身横扫",
+  "value": {
+    "pose": "sweep",
+    "blend": 6,
+    "keys": [
+      {
+        "at": 0.85,
+        "turn": -0.4
+      },
+      {
+        "at": 1.65,
+        "lh": [
+          -3,
+          4,
+          6
+        ],
+        "turn": 0.52
+      }
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Retained evidence
 
-The [workbench integration report](Workbench-07.report.json) records the first local host, module fingerprints and storage checks. Ongoing workbench runs are persisted in the [local workspace database](../WorkspaceData/city.sqlite). The [workbench guide](../Workbench/README.md) explains archival scope. Standalone browser runs follow the manual rules below.
+The [workbench integration report](Workbench-07.report.json) records the first local host, module fingerprints and storage checks. Ongoing workbench runs are persisted in the local workspace database at `WorkspaceData/city.sqlite`. The [workbench guide](../Workbench/README.md) explains archival scope. Standalone browser runs follow the manual rules below.
 
 | ID | Purpose | Input | Report | Decision |
 | --- | --- | --- | --- | --- |

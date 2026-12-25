@@ -193,6 +193,9 @@ function launch(root,dir){
   }
   function library(){
     const {modules,references,catalogs}=json(registry);
+    // The City 07 module order is frozen. Current workspaces have a separate manifest.
+    const tasks=fs.existsSync(path.join(root,'workspaces.json'))?json('workspaces.json').tasks:{};
+    const project=Object.entries(tasks).map(([id,item])=>({id,...item}));
     const sources=new Map();
     const warnings=[];
     for(const file of catalogs){
@@ -209,7 +212,7 @@ function launch(root,dir){
       if(!links.length)warnings.push(id);
       return {id,title,author,doc,revision,license,usedBy:usedBy.split(','),role,home,links,edit:edits.get(id)};
     });
-    return {modules:modules.map(([file,name,role,requires])=>({file,name,role,requires,usedBy:modules.filter(x=>x[3].includes(file)).map(x=>x[0]),hash:last?.modules[file]})),
+    return {project,modules:modules.map(([file,name,role,requires])=>({file,name,role,requires,usedBy:modules.filter(x=>x[3].includes(file)).map(x=>x[0]),hash:last?.modules[file]})),
       refs,links:[...sources.values()],warnings,edits:rows('SELECT id,at FROM edits ORDER BY uid DESC LIMIT 10')};
   }
   function correct({id,note,link,hidden}){

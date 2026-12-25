@@ -1,0 +1,28 @@
+{
+  "schema": "skill-pack/2",
+  "id": "gale",
+  "version": "1.0.0",
+  "name": "岚掌",
+  "kind": "element",
+  "summary": "推掌带出风刃。冲刺接攻击后横卷，冲刺接跳跃后向上挑飞。",
+  "actions": [
+    {"id":"cast","pose":"punch","blend":4,"keys":[{"at":0.7,"rh":[2,-5,1],"turn":-0.3},{"at":1.3,"rh":[0,4,2],"lean":0.18}]},
+    {"id":"spin","ref":"gale_turn"},
+    {"id":"lift","pose":"uppercut","blend":5,"airKeys":[{"at":1.3,"rh":[1,3,4],"lf":[-1,-5,3]}]}
+  ],
+  "effects": [
+    {"id":"gust","on":"active","type":"rays","color":"#77ece7","life":21,"size":82},
+    {"id":"blade","on":"active","type":"arc","color":"#62ffdc","life":30,"size":125,"width":4},
+    {"id":"wake","on":"active","type":"ring","color":"#65ceff","life":33,"size":105},
+    {"id":"spark","ref":"wind_spark"}
+  ],
+  "moves": [
+    {"id":"gale_palm","name":"推风掌","from":"punch","action":"cast","fx":["gust","spark"],"weight":100,"reach":84,"push":24},
+    {"id":"gale_sweep","name":"横卷风刃","from":"sweep","action":"spin","fx":["blade","wake","spark"],"reach":126,"angle":130,"push":57,"lift":32,"hang":58},
+    {"id":"gale_rise","name":"升风挑击","from":"uppercut","action":"lift","fx":["wake","gust","spark"],"lift":90,"hang":114}
+  ],
+  "routes": [
+    {"id":"gale_circle","path":["dash","attack","gale"],"move":"gale_sweep"},
+    {"id":"gale_up","path":["dash","jump","gale"],"move":"gale_rise","air":true}
+  ]
+}

@@ -1,6 +1,6 @@
 # City movement sandbox · reference inspection
 
-23 December 2026 · Design evidence for [Lab/stage.js](../Lab/stage.js). This city block is a reusable test fixture outside the campaign. Its signs, scale and arrangement make no decisions for [the story rules](../Story/03_核心中轴设定.md).
+23 December 2026 · Design evidence for [Lab/stage.js](../Lab/stage.js). This city block is a reusable test fixture outside the campaign. Its signs, scale and arrangement make no decisions for [the story rules](../Story/03_创作与游戏铁律.md).
 
 ## How should a player change direction and slide past cover?
 

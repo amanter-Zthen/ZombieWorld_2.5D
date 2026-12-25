@@ -1,0 +1,25 @@
+{
+  "schema": "skill-pack/2",
+  "id": "quake",
+  "version": "1.0.0",
+  "name": "震踏",
+  "kind": "body",
+  "summary": "单按是前踏重踢，跳跃衔接冲刺后落地震开周围目标。",
+  "actions": [
+    {"id":"step","pose":"kick","blend":4,"keys":[{"at":0.9,"rf":[0,-3,4]},{"at":1.4,"rf":[0,4,-6],"lean":0.18}]},
+    {"id":"strike","pose":"slam","blend":5,"keys":[{"at":1.1,"lean":0.22,"rh":[2,2,-3],"lh":[-2,2,-3]}]}
+  ],
+  "effects": [
+    {"id":"heel","type":"arc","on":"active","color":"#ffcc72","life":17,"size":58},
+    {"id":"wave","type":"ring","on":"active","color":"#ffaf4b","life":39,"size":132,"width":4},
+    {"id":"echo","type":"ring","on":"active","delay":7,"color":"#fff2cd","life":25,"size":95},
+    {"id":"debris","type":"burst","on":"hit","color":"#ffbd88","life":28,"size":41}
+  ],
+  "moves": [
+    {"id":"quake_step","name":"前踏重踢","from":"kick","action":"step","fx":["heel"],"weight":100,"push":17,"distance":16},
+    {"id":"quake_drop","name":"撼地重坠","from":"slam","action":"strike","fx":["wave","echo","debris"],"reach":132,"push":72,"hang":85,"lift":56}
+  ],
+  "routes": [
+    {"id":"quake_crash","path":["jump","dash","quake"],"move":"quake_drop","air":true,"window":78}
+  ]
+}

@@ -1,0 +1,37 @@
+name: 剧情、人物、地图或设定提案
+description: 写出你希望发生的事。位置、规则和依赖可由协作智能体补全。
+title: "[故事] "
+assignees:
+  - amanter-Zthen
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 想改哪一部分
+      options:
+        - 独立插曲、奇遇或副本
+        - 主线、人物或阵营
+        - 世界线、地图或路线
+        - 战斗、成长、装备或伴宠设定
+        - 前后矛盾或需要作者决定的问题
+        - 还不确定
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你的想法
+      description: 用自己的话说就行。若涉及后期剧情，请在开头提示剧透。
+      placeholder: 想在北上途中加入一段救援，玩家也可以绕开。希望保留现有路线。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 发生在哪里，有什么影响（可选）
+      description: 可以写第几部、人物、时间、位置、受影响的玩法或已知的事件编号。
+  - type: textarea
+    id: decision
+    attributes:
+      label: 哪些需要作者确认（可选）
+      description: 未定内容先作为提案讨论。已有草稿可以附文件路径或 PR 链接。

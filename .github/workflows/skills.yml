@@ -1,4 +1,4 @@
-name: Mannequin skills
+name: Project dependencies, story and skills
 on:
   pull_request:
     branches: [main]
@@ -17,4 +17,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - run: node --no-warnings tools/check.cjs
+      - name: Verify workspace entry points, story links, map files and identifiers
+        run: node tools/check-project.cjs full
+      - name: Check engine, studio, legacy compatibility and replays
+        run: node --no-warnings Kinetics/check.cjs --all
+      - name: List shared skill sources, routes and verified contacts
+        run: node tools/skills.cjs --summary

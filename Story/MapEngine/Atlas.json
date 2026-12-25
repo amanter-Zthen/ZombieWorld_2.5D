@@ -1,0 +1,2413 @@
+{
+  "schema_version": "4.0.0",
+  "document_id": "ZW-MAPENGINE-V4-ATLAS",
+  "title": "ZombieWorld 2.5D · v4.0 宏观与中级地图真源（Atlas）",
+  "canonical_sources": [
+    "03_创作与游戏铁律.md",
+    "World/00_全球时钟与共同事件.md",
+    "StorySkeleton/01A_第1部核心骨架.md",
+    "StorySkeleton/01B_第2部宏观骨架.md"
+  ],
+  "schema_migration": {
+    "status": "FINALIZED_PIXEL_CALIBRATED_V4",
+    "to_version": "4.0.0",
+    "to_document": "MapEngine/Atlas.json",
+    "coordinate_calibration": "PIXEL_LOCKED_TO_2K_VELVET_MASTER",
+    "notes": [
+      "100% pixel-calibrated watertight planar polygons (0 overlaps, 0 inland gaps), 27 locations, 6 reserved slots, 10 mid-level maps, 4 time slices, and 12 routes locked 1:1 to the finalized 2720x1530 velvety satellite master maps (x = x_pct * 10, y = y_pct * 5.625).",
+      "Book 1 spine starts on the right/east bank of the Chenchuan river estuary (LOC-MAP1-COAST [514, 435], due north of LOC-ARCHIPELAGO [514, 505]), climbs directly over the forested mountain range of Forest Horn passing right beside SLOT-MIL-FORT-01 [558, 382], and ends inside the N3 southwest fissure (LOC-MAP4-CULT-BRANCH [532, 306]).",
+      "Book 2 onward entry starts cleanly at LOC-MAP4-CULT-BRANCH [532, 306], marches northwest (~309 deg) through LOC-FRONTIER-PINCH [442, 240] (past border-rim LOC-CULT-MAIN-SEAT [472, 243]) and ruined LOC-N2-OLD-CAP [398, 204] to relocated LOC-ORDER-CORE [318, 135].",
+      "Render script MapEngine/Assets/render_gis_layers.py reads 100% of borders, locations, routes, decorations, and SLICE-00 allowlisted safe names live from this Atlas.json."
+    ]
+  },
+  "architecture_lock": {
+    "macro_map_policy": "LOCKED",
+    "mid_level_map_policy": "LOCKED_SKELETON_WITH_FREE_SLOTS",
+    "small_map_policy": "DEFERRED_TO_GAMEPLAY_CONTENT",
+    "micro_day_schedule_enabled": false,
+    "real_world_borders_allowed": false
+  },
+  "canvas": {
+    "aspect_ratio": "16:9",
+    "width_units": 1000,
+    "height_units": 562.5,
+    "origin": "TOP_LEFT",
+    "north_is_up": true,
+    "coordinate_format": "[x, y]",
+    "unit_note": "归一化 16:9 地图逻辑坐标，x ∈ [0, 1000] 自西向东，y ∈ [0, 562.5] 自北向南。"
+  },
+  "spine_alignment": {
+    "description": "主角主线推进轴：第 1 部自河口东岸孤城 [514,435] 北上经河口翻越森岭延伸角山脉（途经山腹封闭军事要塞 [558,382]）抵跨界铁道难民区 [502,330] 与裂口分坛 [532,306]；第 2 部自裂口分坛 [532,306] 沿西北路线（约 309°）穿行 N3 灰域西缘交界带 [442,240] 与中枢旧都残环 [398,204]，直抵西北迁建新都 [318,135]。",
+    "book1_axis_x_min": 500,
+    "book1_axis_x_max": 560,
+    "book2_northwest_target_coords": [
+      318,
+      135
+    ],
+    "ordered_spine_node_ids": [
+      "LOC-MAP1-COAST",
+      "LOC-MAP2-CORRIDOR",
+      "LOC-TRANS-CAMPS",
+      "LOC-MAP3-REFUGEE",
+      "LOC-MAP4-CULT-BRANCH",
+      "LOC-FRONTIER-PINCH",
+      "LOC-N2-OLD-CAP",
+      "LOC-ORDER-CORE"
+    ],
+    "adjacent_branch_anchors": [
+      "LOC-ARCHIPELAGO",
+      "LOC-MAP1-OLD-PORT-NUKE",
+      "SLOT-MIL-FORT-01",
+      "LOC-CULT-MAIN-SEAT",
+      "LOC-ABANDONED-LAB-OUTPOST",
+      "LOC-N2-WEST-LAB-BELT"
+    ]
+  },
+  "macro_entities": {
+    "nations_west_to_east": [
+      {
+        "id": "N1",
+        "order_west_to_east": 1,
+        "code": "N1",
+        "role": "西境矿冶国",
+        "provisional_name": "赤脉重工邦",
+        "name_status": "PROVISIONAL_OPEN_11",
+        "worldline_file": "World/N1_西境矿冶国.md",
+        "terrain_theme": "焦土高原、裂谷矿道、地热盆地",
+        "dominant_elements": [
+          "火",
+          "土",
+          "金",
+          "地热"
+        ],
+        "prewar_capital_id": "LOC-N1-OLD-CAP",
+        "relocated_hub_id": "LOC-N1-MINES",
+        "base_polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            275,
+            0
+          ],
+          [
+            268,
+            220
+          ],
+          [
+            248,
+            385
+          ],
+          [
+            200,
+            445
+          ],
+          [
+            135,
+            488
+          ],
+          [
+            60,
+            420
+          ],
+          [
+            0,
+            315
+          ]
+        ]
+      },
+      {
+        "id": "N2",
+        "order_west_to_east": 2,
+        "code": "N2",
+        "role": "中枢河海国（主角所在国）",
+        "provisional_name": "沉川联邦",
+        "name_status": "PROVISIONAL_OPEN_11",
+        "worldline_file": "World/N2_中枢河海国.md",
+        "terrain_theme": "西中纵贯河海平原、沉川河谷、西北山麓与南岸海港",
+        "dominant_elements": [
+          "均衡调和",
+          "水",
+          "雷",
+          "风",
+          "空间稀有"
+        ],
+        "prewar_capital_id": "LOC-N2-OLD-CAP",
+        "relocated_hub_id": "LOC-ORDER-CORE",
+        "base_polygon": [
+          [
+            275,
+            0
+          ],
+          [
+            390,
+            0
+          ],
+          [
+            435,
+            118
+          ],
+          [
+            505,
+            130
+          ],
+          [
+            480,
+            220
+          ],
+          [
+            492,
+            265
+          ],
+          [
+            542,
+            295
+          ],
+          [
+            545,
+            325
+          ],
+          [
+            595,
+            342
+          ],
+          [
+            625,
+            420
+          ],
+          [
+            590,
+            456
+          ],
+          [
+            495,
+            452
+          ],
+          [
+            432,
+            472
+          ],
+          [
+            350,
+            448
+          ],
+          [
+            248,
+            385
+          ],
+          [
+            268,
+            220
+          ]
+        ]
+      },
+      {
+        "id": "N3",
+        "order_west_to_east": 3,
+        "code": "N3",
+        "role": "东中失陷国（纵向劈断 N2 与 N4 的失陷死域）",
+        "provisional_name": "东华都会国",
+        "name_status": "PROVISIONAL_OPEN_11",
+        "worldline_file": "World/N3_东中失陷国.md",
+        "terrain_theme": "战前超高密度都会平原与跨国铁道中枢；灾后化作无色纵向失陷死域",
+        "dominant_elements": [
+          "无单一属性偏向",
+          "高能综合沉积",
+          "精神系交界奇物"
+        ],
+        "prewar_capital_id": "LOC-N3-OLD-CAP",
+        "relocated_hub_id": null,
+        "relocation_note": "T0–T5 无中央政权重建；纵向分隔 N2 与 N4 的失陷死域。",
+        "base_polygon": [
+          [
+            505,
+            130
+          ],
+          [
+            585,
+            142
+          ],
+          [
+            655,
+            128
+          ],
+          [
+            700,
+            118
+          ],
+          [
+            705,
+            325
+          ],
+          [
+            595,
+            342
+          ],
+          [
+            545,
+            325
+          ],
+          [
+            542,
+            295
+          ],
+          [
+            492,
+            265
+          ],
+          [
+            480,
+            220
+          ]
+        ]
+      },
+      {
+        "id": "N4",
+        "order_west_to_east": 4,
+        "code": "N4",
+        "role": "东境森海国（超级森林与巨树之城）",
+        "provisional_name": "苍岭林国",
+        "name_status": "PROVISIONAL_OPEN_11",
+        "worldline_file": "World/N4_东境森海国.md",
+        "terrain_theme": "东境百年超级古林、山地暗河与东岸旧河谷；森林南脉绕 N3 南端西伸为森岭延伸角",
+        "dominant_elements": [
+          "木（至高纯净）",
+          "厚积晚发"
+        ],
+        "prewar_capital_id": "LOC-N4-OLD-CAP",
+        "relocated_hub_id": "LOC-TREE-CITY",
+        "base_polygon": [
+          [
+            740,
+            0
+          ],
+          [
+            1000,
+            0
+          ],
+          [
+            1000,
+            562.5
+          ],
+          [
+            810,
+            562.5
+          ],
+          [
+            760,
+            468
+          ],
+          [
+            688,
+            430
+          ],
+          [
+            625,
+            420
+          ],
+          [
+            595,
+            342
+          ],
+          [
+            705,
+            325
+          ],
+          [
+            700,
+            118
+          ],
+          [
+            728,
+            112
+          ]
+        ],
+        "southern_forest_spur_polygon": [
+          [
+            705,
+            325
+          ],
+          [
+            595,
+            342
+          ],
+          [
+            522,
+            358
+          ],
+          [
+            518,
+            412
+          ],
+          [
+            625,
+            420
+          ],
+          [
+            712,
+            415
+          ]
+        ]
+      }
+    ],
+    "public_domains": [
+      {
+        "id": "PUB-NORTH",
+        "role": "北境极寒冰原公域（无国家建制）",
+        "worldline_file": "World/PUB-N_北境极寒公域.md",
+        "dominant_elements": [
+          "冰（稳态高纯）"
+        ],
+        "key_feature": "中东部向下压出【极寒南楔】，与 N2/N3/N4 共同咬合出【四区交界北缘走廊】。",
+        "base_polygon": [
+          [
+            390,
+            0
+          ],
+          [
+            740,
+            0
+          ],
+          [
+            728,
+            112
+          ],
+          [
+            700,
+            118
+          ],
+          [
+            655,
+            128
+          ],
+          [
+            585,
+            142
+          ],
+          [
+            505,
+            130
+          ],
+          [
+            435,
+            118
+          ]
+        ],
+        "polar_south_wedge_polygon": [
+          [
+            505,
+            85
+          ],
+          [
+            665,
+            85
+          ],
+          [
+            655,
+            128
+          ],
+          [
+            585,
+            142
+          ],
+          [
+            505,
+            130
+          ]
+        ]
+      },
+      {
+        "id": "PUB-SOUTH",
+        "role": "南境深海与碎潮群岛公域（无国家建制）",
+        "worldline_file": "World/PUB-S_南境深海公域.md",
+        "dominant_elements": [
+          "水/海·深广承压",
+          "沿海慢生巨植（独立平行于N4）"
+        ],
+        "rare_bio_exception": "极罕见原生空间生物（如飞天鲸鱼）",
+        "key_feature": "碎潮群岛位于 N2 南岸起始孤城正南远海。",
+        "base_polygon": [
+          [
+            0,
+            315
+          ],
+          [
+            60,
+            420
+          ],
+          [
+            135,
+            488
+          ],
+          [
+            200,
+            445
+          ],
+          [
+            248,
+            385
+          ],
+          [
+            350,
+            448
+          ],
+          [
+            432,
+            472
+          ],
+          [
+            495,
+            452
+          ],
+          [
+            590,
+            456
+          ],
+          [
+            625,
+            420
+          ],
+          [
+            688,
+            430
+          ],
+          [
+            760,
+            468
+          ],
+          [
+            810,
+            562.5
+          ],
+          [
+            0,
+            562.5
+          ]
+        ]
+      }
+    ],
+    "interregional_corridors": [
+      {
+        "id": "CORRIDOR-NORTH-4Z",
+        "name": "四区交界北缘走廊",
+        "jurisdiction_type": "INTERREGIONAL_CORRIDOR",
+        "adjacent_entities": [
+          "N2",
+          "PUB-NORTH",
+          "N3",
+          "N4"
+        ],
+        "worldline_refs": [
+          "World/N2_中枢河海国.md",
+          "World/PUB-N_北境极寒公域.md",
+          "World/N3_东中失陷国.md",
+          "World/N4_东境森海国.md"
+        ],
+        "role": "沿北缘雪山南麓与 N3 死域北沿之间的天然河谷通道，连接 N2 中央秩序控制区与 N4 巨树核心之城的唯一陆上可行战略远征走廊（东界 x=748 无缝切入 N4 北林）。",
+        "base_polygon": [
+          [
+            485,
+            112
+          ],
+          [
+            748,
+            112
+          ],
+          [
+            748,
+            148
+          ],
+          [
+            485,
+            148
+          ],
+          [
+            485,
+            112
+          ]
+        ]
+      }
+    ],
+    "rendered_border_polylines": {
+      "N1_N2": [
+        [
+          275,
+          0
+        ],
+        [
+          268,
+          220
+        ],
+        [
+          248,
+          385
+        ]
+      ],
+      "N2_N3": [
+        [
+          505,
+          130
+        ],
+        [
+          480,
+          220
+        ],
+        [
+          492,
+          265
+        ],
+        [
+          542,
+          295
+        ],
+        [
+          545,
+          325
+        ],
+        [
+          595,
+          342
+        ]
+      ],
+      "N3_N4_AND_N2_N4": [
+        [
+          700,
+          118
+        ],
+        [
+          705,
+          325
+        ],
+        [
+          595,
+          342
+        ],
+        [
+          625,
+          420
+        ]
+      ]
+    }
+  },
+  "strategic_barriers": [
+    {
+      "id": "BARRIER-SOUTH-FOREST-GORGE",
+      "name": "森岭延伸角东段高阶古林峡喉",
+      "type": "TERRESTRIAL_ECOLOGICAL_AND_DEADZONE_CHOKE",
+      "related_worldline_files": [
+        "World/N2_中枢河海国.md",
+        "World/N4_东境森海国.md"
+      ],
+      "related_slot_refs": [
+        "SLOT-TREE-HORN-01"
+      ],
+      "polygon": [
+        [
+          605,
+          336
+        ],
+        [
+          720,
+          336
+        ],
+        [
+          720,
+          416
+        ],
+        [
+          605,
+          416
+        ],
+        [
+          605,
+          336
+        ]
+      ],
+      "blocks_corridor": "SOUTHERN_OVERLAND_N2_TO_N4",
+      "spatial_role": "东段高山古林峡喉（x=605–720, y=336–416）受深域古树禁区与 N3 南缘绝壁外溢夹击锁死，阻绝绕南陆上车队通道。"
+    },
+    {
+      "id": "BARRIER-SOUTH-SEA-BLOCKADE",
+      "name": "南境深海深渊封锁线",
+      "type": "MARITIME_MONSTER_BLOCKADE",
+      "related_worldline_files": [
+        "World/PUB-S_南境深海公域.md"
+      ],
+      "related_entity_refs": [
+        "PUB-SOUTH"
+      ],
+      "bounds_note": "PUB-SOUTH 南境远洋东行航道（碎潮群岛以东至 N4 东岸海域）",
+      "blocks_corridor": "SOUTHERN_MARITIME_N2_TO_N4",
+      "spatial_role": "深海巨兽与深渊海流封锁东行远洋航道，阻绝安全绕南海运线。"
+    }
+  ],
+  "capital_vs_hub_separation": {
+    "policy": "STRICT_SEPARATION_ALL_FOUR_NATIONS",
+    "note": "四国战前旧都均于 T0 遭核击弃守；幸存文明迁离重建新核；N3 无灾后中央政权新核。",
+    "struck_capitals": [
+      {
+        "id": "LOC-N1-OLD-CAP",
+        "nation": "N1",
+        "name": "西境海湾重工旧都",
+        "coords": [
+          130,
+          304
+        ],
+        "strike_wave": "WAVE_1_BY_N3",
+        "postwar_status": "NUCLEAR_RUIN_ABANDONED"
+      },
+      {
+        "id": "LOC-N2-OLD-CAP",
+        "nation": "N2",
+        "name": "沉川偏东河谷旧都",
+        "coords": [
+          398,
+          204
+        ],
+        "strike_wave": "WAVE_1_BY_N3",
+        "postwar_status": "NUCLEAR_RUIN_NEAR_DEADZONE_EDGE"
+      },
+      {
+        "id": "LOC-N3-OLD-CAP",
+        "nation": "N3",
+        "name": "东华都会首都圈 / 陷落中心",
+        "coords": [
+          566,
+          224
+        ],
+        "strike_wave": "WAVE_2_CONCENTRATED_RETALIATION",
+        "postwar_status": "EPICENTER_DEADZONE_APEX_SLOT"
+      },
+      {
+        "id": "LOC-N4-OLD-CAP",
+        "nation": "N4",
+        "name": "东南岸海湾都会旧都",
+        "coords": [
+          748,
+          416
+        ],
+        "strike_wave": "WAVE_1_BY_N3",
+        "postwar_status": "NUCLEAR_RUIN_ABANDONED"
+      }
+    ],
+    "relocated_postwar_hubs": [
+      {
+        "id": "LOC-N1-MINES",
+        "nation": "N1",
+        "name": "裂谷矿寨网",
+        "coords": [
+          122,
+          168
+        ],
+        "separated_from": "LOC-N1-OLD-CAP",
+        "min_distance_units": 136.24
+      },
+      {
+        "id": "LOC-ORDER-CORE",
+        "nation": "N2",
+        "name": "中央秩序控制区",
+        "coords": [
+          318,
+          135
+        ],
+        "separated_from": "LOC-N2-OLD-CAP",
+        "min_distance_units": 105.65
+      },
+      {
+        "id": "LOC-TREE-CITY",
+        "nation": "N4",
+        "name": "巨树核心之城",
+        "coords": [
+          828,
+          221
+        ],
+        "separated_from": "LOC-N4-OLD-CAP",
+        "min_distance_units": 210.77
+      }
+    ],
+    "additional_limited_nuclear_strikes": [
+      {
+        "id": "LOC-MAP1-OLD-PORT-NUKE",
+        "nation": "N2",
+        "name": "起始孤城南西老市中心军港核击点",
+        "coords": [
+          442,
+          458
+        ],
+        "strike_wave": "WAVE_1_BY_N3_LIMITED_YIELD",
+        "timing": "T0（D1–D2）",
+        "spatial_role": "有限半径老港心核击瘢痕，未波及北郊外围。",
+        "chronicle_ref": "World/N2_中枢河海国.md#T0"
+      }
+    ]
+  },
+  "locations": [
+    {
+      "id": "LOC-N1-OLD-CAP",
+      "name": "西境海湾重工旧都",
+      "owner": "N1",
+      "prewar_sovereign_nation_id": "N1",
+      "category": "STRUCK_OLD_CAPITAL",
+      "coords": [
+        130,
+        304
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N1_西境矿冶国.md",
+      "prewar_player_safe_name_zh": "西境海湾重工首都",
+      "prewar_player_safe_summary_zh": "赤脉重工邦战前重工首都与高原矿冶工业中心，横贯大陆干线铁路西端枢纽。",
+      "spatial_role": "N1 战前旧都核击废址",
+      "chronicle_ref": "World/N1_西境矿冶国.md#T0"
+    },
+    {
+      "id": "LOC-N1-MINES",
+      "name": "裂谷矿寨",
+      "owner": "N1",
+      "prewar_sovereign_nation_id": "N1",
+      "category": "RELOCATED_POSTWAR_HUB",
+      "coords": [
+        122,
+        168
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N1_西境矿冶国.md",
+      "spatial_role": "N1 灾后迁建矿寨网枢纽",
+      "chronicle_ref": "World/N1_西境矿冶国.md#T1"
+    },
+    {
+      "id": "LOC-N1-BEAST-PLAINS",
+      "name": "焦土草原兽部落区",
+      "owner": "N1",
+      "prewar_sovereign_nation_id": "N1",
+      "category": "REGIONAL_ECOLOGY",
+      "coords": [
+        195,
+        290
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N1_西境矿冶国.md",
+      "spatial_role": "N1 焦土草原边缘生态区",
+      "chronicle_ref": "World/N1_西境矿冶国.md#T2"
+    },
+    {
+      "id": "LOC-MAP1-COAST",
+      "name": "南岸滨海边缘孤城",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "BOOK1_SPINE_NODE",
+      "coords": [
+        514,
+        435
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "0 阶 → 破入 2 阶",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "prewar_player_safe_name_zh": "南岸滨海港城",
+      "prewar_player_safe_summary_zh": "沉川联邦南岸河口东岸繁华港城与滨海大学城区，南北交通干线南端起点。",
+      "spatial_role": "N2 南岸沉川河口东岸起点孤城（第 1 部地图 1 锚点；正南直望碎潮群岛，隔江西南遥望老军港；零战斗植物）",
+      "story_beat_refs": [
+        "B1-E01",
+        "B1-E02",
+        "B1-E03"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T0"
+    },
+    {
+      "id": "LOC-MAP1-OLD-PORT-NUKE",
+      "name": "南西老市中心军港（有限核击点）",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "LIMITED_NUKE_SITE",
+      "coords": [
+        442,
+        458
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 起始城隔江西南岸老军港有限核击瘢痕，未波及河口东岸及北郊",
+      "story_beat_refs": [
+        "B1-E02"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T0"
+    },
+    {
+      "id": "LOC-ARCHIPELAGO",
+      "name": "碎潮群岛",
+      "owner": "PUB-SOUTH",
+      "public_domain_id": "PUB-SOUTH",
+      "category": "PUBLIC_DOMAIN_ANCHOR",
+      "coords": [
+        514,
+        505
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/PUB-S_南境深海公域.md",
+      "prewar_player_safe_name_zh": "碎潮群岛",
+      "prewar_player_safe_summary_zh": "位于南岸滨海港城正南远海的渔港群岛与航运中转站。",
+      "spatial_role": "PUB-SOUTH 正南远海群岛锚点（与 LOC-MAP1-COAST x=514 严格正南对齐）",
+      "chronicle_ref": "World/PUB-S_南境深海公域.md#T1"
+    },
+    {
+      "id": "LOC-MAP2-CORRIDOR",
+      "name": "沉川河口 × 森岭延伸角走廊",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "ecological_origin_nation_id": "N4",
+      "category": "BOOK1_SPINE_NODE",
+      "coords": [
+        545,
+        388
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "2 阶 → 4 阶白核",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "prewar_player_safe_name_zh": "沉川河口湿地与南麓林区",
+      "prewar_player_safe_summary_zh": "沉川河口三角洲与东来山地森林南脉交汇的天然生态廊道。",
+      "spatial_role": "N2 沉川河口东岸 × N4 南脉西伸森岭延伸角森林山脉走廊（第 1 部地图 2 锚点，紧邻山腹要塞）",
+      "story_beat_refs": [
+        "B1-E04",
+        "B1-E05",
+        "B1-E06"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T1"
+    },
+    {
+      "id": "SLOT-MIL-FORT-01",
+      "name": "山腹军事要塞（隐藏副本槽）",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "RESERVED_DUNGEON_SLOT",
+      "coords": [
+        558,
+        382
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 森岭延伸角森林山脉岩腹深处封闭军事要塞（紧贴主角翻越森林山脉主路）",
+      "free_slot_ids": [
+        "B1-SLOT-2A"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T1"
+    },
+    {
+      "id": "LOC-FOREST-ARM-TIP",
+      "name": "森岭延伸角南脉西伸段",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "ecological_origin_nation_id": "N4",
+      "category": "ECOLOGY_CORRIDOR",
+      "coords": [
+        588,
+        388
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "prewar_player_safe_name_zh": "南麓原始林脉西伸带",
+      "prewar_player_safe_summary_zh": "东境山地原始森林南脉向西延伸至沉川河口东侧的高湿天然林带。",
+      "spatial_role": "N2 境内西伸高湿古林生态中继（生态源出 N4 南脉）",
+      "story_beat_refs": [
+        "B1-E05"
+      ],
+      "chronicle_ref": "World/N4_东境森海国.md#T1"
+    },
+    {
+      "id": "LOC-TRANS-CAMPS",
+      "name": "盆地过渡带（散落小聚集区）",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "BOOK1_SPINE_NODE",
+      "coords": [
+        518,
+        346
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "4 阶",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 盆地散落营地过渡带锚点",
+      "story_beat_refs": [
+        "B1-E07"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-MAP3-REFUGEE",
+      "name": "跨界铁道枢纽西侧难民区",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "BOOK1_SPINE_NODE",
+      "coords": [
+        502,
+        330
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "4 阶 → 4 阶巅峰 → 抄家破 5 阶",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 东缘跨界铁道枢纽西侧难民区（第 1 部地图 3 锚点）",
+      "story_beat_refs": [
+        "B1-E08",
+        "B1-E09",
+        "B1-E10"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-MAP4-CULT-BRANCH",
+      "name": "拜尸神教边境分坛（N3 西南裂口尖端）",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "postwar_incursion_origin": "N3",
+      "category": "BOOK1_ENDPOINT_NODE",
+      "coords": [
+        532,
+        306
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "5 阶 → 5 阶巅峰 → 战残缺 6 阶",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 东缘 N3 西南裂口尖端分坛锚点（第 1 部地图 4 终点 / 第 2 部西北启程点）",
+      "story_beat_refs": [
+        "B1-E11",
+        "B1-E12",
+        "B1-E13"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-FRONTIER-PINCH",
+      "name": "N2/N3 前线收束交界带",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "SPINE_CONTESTED_NODE",
+      "coords": [
+        442,
+        240
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "5 阶巅峰（T2 中段）",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2/N3 西探前缘收束卡口（第 2 部初段锚点）",
+      "story_beat_refs": [
+        "B2-E01"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-CULT-MAIN-SEAT",
+      "name": "拜尸神教总坛",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "frontier_association": "N2_N3_BORDER_RIM",
+      "category": "FACTION_STRONGHOLD",
+      "coords": [
+        472,
+        243
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 东缘交界势力据点（N2/N3 可生存边缘带）",
+      "story_beat_refs": [
+        "B2-E01",
+        "B2-E02"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-ABANDONED-LAB-OUTPOST",
+      "name": "荒废前沿试验站遗迹",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "LORE_LANDMARK",
+      "coords": [
+        442,
+        190
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 前线荒废试验站历史地标",
+      "story_beat_refs": [
+        "B1-E13",
+        "B2-E01"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T0"
+    },
+    {
+      "id": "LOC-N2-OLD-CAP",
+      "name": "沉川偏东河谷旧都",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "STRUCK_OLD_CAPITAL",
+      "coords": [
+        398,
+        204
+      ],
+      "on_protagonist_spine": true,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "prewar_player_safe_name_zh": "沉川河谷首都",
+      "prewar_player_safe_summary_zh": "沉川联邦偏东河谷行政与商业首都，横贯大陆高速铁路干线重要节点。",
+      "spatial_role": "N2 战前中枢旧都核击风化残环（第 2 部沿西北主轴穿越；绿植反扑）",
+      "chronicle_ref": "World/N2_中枢河海国.md#T0",
+      "story_beat_refs": [
+        "B2-E01"
+      ]
+    },
+    {
+      "id": "LOC-ORDER-CORE",
+      "name": "中央秩序控制区",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "RELOCATED_POSTWAR_HUB",
+      "coords": [
+        318,
+        135
+      ],
+      "on_protagonist_spine": true,
+      "tier_range": "T2 中段 → T5 终局主防线",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 灾后西迁新核与 T5 终极能量炮发射阵位",
+      "story_beat_refs": [
+        "B2-E02",
+        "B2-E05",
+        "B2-E06"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-N2-WEST-LAB-BELT",
+      "name": "西麓后方地下科研带",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "SUPPORT_COMPLEX",
+      "coords": [
+        282,
+        140
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "N2 西麓后方地下科研联动区",
+      "story_beat_refs": [
+        "B2-E02",
+        "B2-E05"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T2"
+    },
+    {
+      "id": "LOC-B2-MECH-RENDEZVOUS",
+      "name": "北翼机甲会师接应点",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "BOOK2_RENDEZVOUS_NODE",
+      "coords": [
+        470,
+        145
+      ],
+      "on_protagonist_spine": false,
+      "tier_range": "T4（机甲东推北翼会师）",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "T4 北翼机甲与西返突破零距会师锚点",
+      "story_beat_refs": [
+        "B2-E04"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T4"
+    },
+    {
+      "id": "LOC-T5-DEFENSE-BREACH",
+      "name": "T5 东防线破口单挑区",
+      "owner": "N2",
+      "prewar_sovereign_nation_id": "N2",
+      "category": "ENDGAME_BOSS_ARENA",
+      "coords": [
+        372,
+        165
+      ],
+      "on_protagonist_spine": false,
+      "tier_range": "T5（实操终战：1v1 斩杀 7 阶精英）",
+      "worldline_file": "World/N2_中枢河海国.md",
+      "spatial_role": "T5 中央控制区东防线破口单挑擂台锚点",
+      "story_beat_refs": [
+        "B2-E06"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T5"
+    },
+    {
+      "id": "LOC-NORTH-PASS",
+      "name": "四区交界北缘走廊",
+      "owner": "CORRIDOR-NORTH-4Z",
+      "jurisdiction_type": "INTERREGIONAL_CORRIDOR",
+      "corridor_id": "CORRIDOR-NORTH-4Z",
+      "category": "STRATEGIC_CORRIDOR",
+      "coords": [
+        665,
+        128
+      ],
+      "on_protagonist_spine": false,
+      "worldline_refs": [
+        "World/N2_中枢河海国.md",
+        "World/PUB-N_北境极寒公域.md",
+        "World/N3_东中失陷国.md",
+        "World/N4_东境森海国.md"
+      ],
+      "prewar_player_safe_name_zh": "北缘山地通道",
+      "prewar_player_safe_summary_zh": "连接中枢河海平原与东境山地林区的北侧天然通行走廊，紧邻极地冻原南缘。",
+      "spatial_role": "CORRIDOR-NORTH-4Z 唯一陆上绕北远征通道中继",
+      "story_beat_refs": [
+        "B2-E03",
+        "B2-E04"
+      ],
+      "chronicle_ref": "World/00_全球时钟与共同事件.md#T3"
+    },
+    {
+      "id": "LOC-POLAR-WEDGE",
+      "name": "极寒南楔",
+      "owner": "PUB-NORTH",
+      "public_domain_id": "PUB-NORTH",
+      "category": "NATURAL_CHOKE_FEATURE",
+      "coords": [
+        585,
+        142
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/PUB-N_北境极寒公域.md",
+      "prewar_player_safe_name_zh": "极地南楔冰原",
+      "prewar_player_safe_summary_zh": "北境极地冰原向中东部南伸的天然冻原岬角。",
+      "spatial_role": "PUB-NORTH 南压楔尖边界顶点（严格对齐 polar_south_wedge_polygon 最南端）",
+      "story_beat_refs": [
+        "B2-E03"
+      ],
+      "chronicle_ref": "World/PUB-N_北境极寒公域.md#T3"
+    },
+    {
+      "id": "LOC-POLAR-CORE",
+      "name": "灵寒之心核心带",
+      "owner": "PUB-NORTH",
+      "public_domain_id": "PUB-NORTH",
+      "category": "PUBLIC_DOMAIN_ANCHOR",
+      "coords": [
+        502,
+        110
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/PUB-N_北境极寒公域.md",
+      "spatial_role": "PUB-NORTH 纯自然原生冰系高纯孕育核心锚点",
+      "chronicle_ref": "World/PUB-N_北境极寒公域.md#T1"
+    },
+    {
+      "id": "LOC-N3-OLD-CAP",
+      "name": "东华都会首都圈 / 陷落中心",
+      "owner": "N3",
+      "prewar_sovereign_nation_id": "N3",
+      "apex_slot_ref": "SLOT-NAT-APEX-01",
+      "category": "STRUCK_OLD_CAPITAL",
+      "coords": [
+        566,
+        224
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N3_东中失陷国.md",
+      "prewar_player_safe_name_zh": "东华都会首都圈",
+      "prewar_player_safe_summary_zh": "全大陆最密集繁华的现代都会圈与跨国高速铁路中枢。",
+      "spatial_role": "N3 战前旧都 / 集中核反击陷落中心 / T5 世界核心出世与炮击目标锚点",
+      "story_beat_refs": [
+        "B2-E06"
+      ],
+      "chronicle_ref": "World/N3_东中失陷国.md#T5"
+    },
+    {
+      "id": "LOC-TREE-CITY",
+      "name": "巨树核心之城",
+      "owner": "N4",
+      "prewar_sovereign_nation_id": "N4",
+      "category": "RELOCATED_POSTWAR_HUB",
+      "coords": [
+        828,
+        221
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N4_东境森海国.md",
+      "spatial_role": "N4 灾后迁建深林新核（巨树核心之城锚点）",
+      "story_beat_refs": [
+        "B2-E03"
+      ],
+      "chronicle_ref": "World/N4_东境森海国.md#T3"
+    },
+    {
+      "id": "LOC-N4-OLD-CAP",
+      "name": "东南岸海湾都会旧都",
+      "owner": "N4",
+      "prewar_sovereign_nation_id": "N4",
+      "category": "STRUCK_OLD_CAPITAL",
+      "coords": [
+        748,
+        416
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/N4_东境森海国.md",
+      "prewar_player_safe_name_zh": "东南岸海湾都会首都",
+      "prewar_player_safe_summary_zh": "苍岭林国东岸河谷的现代都会首都与港口铁路东端枢纽。",
+      "spatial_role": "N4 战前东岸旧都核击废址",
+      "chronicle_ref": "World/N4_东境森海国.md#T0"
+    },
+    {
+      "id": "LOC-DEEP-TRENCH",
+      "name": "深海三叉晶柱与飞天鲸海域",
+      "owner": "PUB-SOUTH",
+      "public_domain_id": "PUB-SOUTH",
+      "category": "PUBLIC_DOMAIN_ANCHOR",
+      "coords": [
+        640,
+        520
+      ],
+      "on_protagonist_spine": false,
+      "worldline_file": "World/PUB-S_南境深海公域.md",
+      "spatial_role": "PUB-SOUTH 远洋深渊原生生态锚点",
+      "chronicle_ref": "World/PUB-S_南境深海公域.md#T2"
+    }
+  ],
+  "reserved_world_slots": [
+    {
+      "id": "SLOT-REALM-00",
+      "location_ref": "LOC-MAP1-COAST",
+      "spatial_role": "主角初辟空间秘境入口锚点",
+      "story_beat_refs": [
+        "B1-E01"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T0"
+    },
+    {
+      "id": "SLOT-REALM-01",
+      "location_ref": "LOC-MAP2-CORRIDOR",
+      "parent_slot_ref": "SLOT-REALM-MP",
+      "mid_map_ref": "MID-B1-02",
+      "spatial_role": "地图 2 定时空间秘境实例锚点（归属 SLOT-REALM-MP）",
+      "story_beat_refs": [
+        "B1-E06"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T1"
+    },
+    {
+      "id": "SLOT-MIL-FORT-01",
+      "coords": [
+        558,
+        382
+      ],
+      "location_ref": "LOC-MAP2-CORRIDOR",
+      "spatial_role": "深山隐藏山腹军事要塞副本锚点",
+      "free_slot_ids": [
+        "B1-SLOT-2A"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T1"
+    },
+    {
+      "id": "SLOT-TREE-HORN-01",
+      "location_ref": "LOC-FOREST-ARM-TIP",
+      "spatial_role": "森岭延伸角深域高阶古树禁区远景留白锚点",
+      "story_beat_refs": [
+        "B1-E05"
+      ],
+      "chronicle_ref": "World/N4_东境森海国.md#T1"
+    },
+    {
+      "id": "SLOT-CHIMERA-01",
+      "location_ref": "LOC-MAP2-CORRIDOR",
+      "spatial_role": "森岭延伸角动植物共生小 Boss 遭遇槽位",
+      "story_beat_refs": [
+        "B1-E05"
+      ],
+      "chronicle_ref": "World/N2_中枢河海国.md#T1"
+    },
+    {
+      "id": "SLOT-NAT-APEX-01",
+      "coords": [
+        566,
+        224
+      ],
+      "location_ref": "LOC-N3-OLD-CAP",
+      "spatial_role": "T5 陷落中心世界核心级自然造物出世征兆锚点",
+      "story_beat_refs": [
+        "B2-E06"
+      ],
+      "chronicle_ref": "World/N3_东中失陷国.md#T5"
+    }
+  ],
+  "module_slot_spatial_bindings": [
+    {
+      "slot_id": "SLOT-REALM-MP",
+      "bound_mid_map_ids": [
+        "MID-B1-02"
+      ],
+      "spatial_role": "定时空间秘境池（SLOT-REALM-01 为其地图 2 实例）",
+      "chronicle_ref": "World/N2_中枢河海国.md#T1"
+    },
+    {
+      "slot_id": "SLOT-CITY-TREE-01",
+      "location_ref": "LOC-TREE-CITY",
+      "worldline_file": "World/N4_东境森海国.md",
+      "spatial_role": "N4 巨树核心之城宏观槽位",
+      "chronicle_ref": "World/N4_东境森海国.md#T3"
+    },
+    {
+      "slot_id": "SLOT-NAT-FROST-01",
+      "location_ref": "LOC-POLAR-CORE",
+      "worldline_file": "World/PUB-N_北境极寒公域.md",
+      "spatial_role": "PUB-NORTH 灵寒之心纯自然原生槽位",
+      "chronicle_ref": "World/PUB-N_北境极寒公域.md#T1"
+    },
+    {
+      "slot_id": "SLOT-ECO-01",
+      "location_ref": "LOC-DEEP-TRENCH",
+      "worldline_file": "World/PUB-S_南境深海公域.md",
+      "spatial_role": "PUB-SOUTH 远洋罕见空间生物（飞天鲸）宏观槽位",
+      "chronicle_ref": "World/PUB-S_南境深海公域.md#T2"
+    },
+    {
+      "slot_id": "SLOT-MYTH-SEA-01",
+      "location_ref": "LOC-DEEP-TRENCH",
+      "worldline_file": "World/PUB-S_南境深海公域.md",
+      "spatial_role": "PUB-SOUTH 深海三叉晶潮柱宏观槽位",
+      "chronicle_ref": "World/PUB-S_南境深海公域.md#T2"
+    }
+  ],
+  "mid_level_maps": [
+    {
+      "id": "MID-B1-01",
+      "book": 1,
+      "name": "序幕 / 地图 1 · 南岸滨海边缘孤城",
+      "macro_anchor_id": "LOC-MAP1-COAST",
+      "clock": "T0 爆发初期",
+      "tier_range": "0 阶 → 破入 2 阶",
+      "ecology_guardrails": [
+        "ZERO 战斗植物",
+        "南西老港心有限核击未波及北郊"
+      ],
+      "key_anchors": [
+        "教学楼红警逃生",
+        "坠机蓝色裂缝",
+        "北郊洞口",
+        "南西老港废墟远景",
+        "高楼 2 阶骨甲尸与残电广播机"
+      ],
+      "spatial_role": "南岸滨海边缘孤城（序幕与地图 1）",
+      "story_beat_refs": [
+        "B1-E01",
+        "B1-E02",
+        "B1-E03"
+      ],
+      "free_slot_ids": [
+        "B1-SLOT-1A"
+      ],
+      "chronicle_ref": "StorySkeleton/01A_第1部核心骨架.md#MID-B1-01",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B1-02",
+      "book": 1,
+      "name": "地图 2 · 沉川河口 × 森岭延伸角 × 山腹军事要塞",
+      "macro_anchor_id": "LOC-MAP2-CORRIDOR",
+      "clock": "T0 末 → T1",
+      "tier_range": "2 阶 → 4 阶白核",
+      "ecology_guardrails": [
+        "森岭延伸角局部提前显树威",
+        "严格去火关键化"
+      ],
+      "key_anchors": [
+        "沉川河口断桥潮滩",
+        "森岭延伸角强树迷障",
+        "SLOT-MIL-FORT-01 山腹要塞",
+        "SLOT-REALM-01 定时空间秘境",
+        "北岭断峡关口"
+      ],
+      "spatial_role": "沉川河口 × 森岭延伸角 × 山腹要塞（地图 2）",
+      "story_beat_refs": [
+        "B1-E04",
+        "B1-E05",
+        "B1-E06"
+      ],
+      "free_slot_ids": [
+        "B1-SLOT-2A",
+        "B1-SLOT-2B"
+      ],
+      "chronicle_ref": "StorySkeleton/01A_第1部核心骨架.md#MID-B1-02",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B1-TRANS",
+      "book": 1,
+      "name": "过渡带 · 盆地散落小聚集区",
+      "macro_anchor_id": "LOC-TRANS-CAMPS",
+      "clock": "T2 前段",
+      "tier_range": "4 阶",
+      "ecology_guardrails": [
+        "2–3 处小营地正常惨烈遭尸潮夜袭"
+      ],
+      "key_anchors": [
+        "高速服务区残垒",
+        "河湾砖厂营地",
+        "北迁流民传闻汇流"
+      ],
+      "spatial_role": "盆地散落小聚集区过渡带",
+      "story_beat_refs": [
+        "B1-E07"
+      ],
+      "free_slot_ids": [],
+      "optional_event_permission": "允许按需在 Content/Episodes/ 沿 B1-E07 自由插播过渡救援与交易小事件（不增固定微节点、不改变锁定北上主干路线）",
+      "chronicle_ref": "StorySkeleton/01A_第1部核心骨架.md#MID-B1-TRANS",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B1-03",
+      "book": 1,
+      "name": "地图 3 · 跨界铁道枢纽难民区",
+      "macro_anchor_id": "LOC-MAP3-REFUGEE",
+      "clock": "T2 前段",
+      "tier_range": "4 阶 → 4 阶巅峰 → 抄家破 5 阶",
+      "ecology_guardrails": [
+        "土皇帝与拜尸神教信息绝对隔绝",
+        "日志漫画严禁出现初代特种队与地底 6 阶"
+      ],
+      "key_anchors": [
+        "西侧集装箱破烂难民区",
+        "土皇帝大院私库",
+        "城外设伏区",
+        "东侧防爆重门与地下回廊"
+      ],
+      "spatial_role": "N2 东缘跨界铁道枢纽西侧难民区（地图 3）",
+      "story_beat_refs": [
+        "B1-E08",
+        "B1-E09",
+        "B1-E10"
+      ],
+      "free_slot_ids": [
+        "B1-SLOT-3A"
+      ],
+      "chronicle_ref": "StorySkeleton/01A_第1部核心骨架.md#MID-B1-03",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B1-04",
+      "book": 1,
+      "name": "地图 4 · N3 裂口拜尸神教边境分坛",
+      "macro_anchor_id": "LOC-MAP4-CULT-BRANCH",
+      "clock": "T2 前段",
+      "tier_range": "5 阶 → 5 阶巅峰 → 战残缺 6 阶",
+      "ecology_guardrails": [
+        "全部打完后方揭晓初代特种队与 S-01 真相",
+        "绝不提前出现 7–8 阶"
+      ],
+      "key_anchors": [
+        "变阵外闸防线",
+        "副祭坛与导流管廊",
+        "裂口深井残缺 6 阶祭坛",
+        "底层防震壁龛（初代遗物）"
+      ],
+      "spatial_role": "N3 西南裂口拜尸神教边境分坛（地图 4）",
+      "story_beat_refs": [
+        "B1-E11",
+        "B1-E12",
+        "B1-E13"
+      ],
+      "free_slot_ids": [
+        "B1-SLOT-4A"
+      ],
+      "chronicle_ref": "StorySkeleton/01A_第1部核心骨架.md#MID-B1-04",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B2-01",
+      "book": 2,
+      "name": "交界血战带 · N2/N3 切割前线",
+      "macro_anchor_id": "LOC-FRONTIER-PINCH",
+      "clock": "T2 中段",
+      "tier_range": "5 阶巅峰",
+      "ecology_guardrails": [
+        "拜尸神教总坛盘踞边缘险地，不在纯死域内部"
+      ],
+      "key_anchors": [
+        "灰败无色死域西缘废墟与中枢旧都残环",
+        "荒废前沿试验站",
+        "总坛驱尸伏击线",
+        "秩序区实验人员撤离道"
+      ],
+      "spatial_role": "N2/N3 前线收束交界带",
+      "story_beat_refs": [
+        "B2-E01"
+      ],
+      "free_slot_ids": [],
+      "chronicle_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E01",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B2-02",
+      "book": 2,
+      "name": "中央秩序控制区与西麓科研带",
+      "macro_anchor_id": "LOC-ORDER-CORE",
+      "clock": "T2 后 → T5 前夕",
+      "tier_range": "第 2 部核心据点",
+      "ecology_guardrails": [
+        "初代机甲已投产、二代机甲前沿测试",
+        "AI 助理于研发稀释期接入"
+      ],
+      "key_anchors": [
+        "专属个人实验室",
+        "机甲测试演武场",
+        "制装异能者工坊",
+        "西麓终极能量炮联合研发区"
+      ],
+      "spatial_role": "中央秩序控制区与西麓科研带",
+      "story_beat_refs": [
+        "B2-E02",
+        "B2-E05"
+      ],
+      "free_slot_ids": [
+        "B2-SLOT-2A",
+        "B2-SLOT-2C"
+      ],
+      "chronicle_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E02",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B2-03",
+      "book": 2,
+      "name": "四区交界北缘走廊（含极寒南楔擦边）",
+      "macro_anchor_id": "LOC-NORTH-PASS",
+      "clock": "T3 → T4",
+      "tier_range": "大远征往返通道",
+      "ecology_guardrails": [
+        "T4 机甲东推北挤 N3 后该走廊归路被彻底阻断"
+      ],
+      "key_anchors": [
+        "极寒南楔外溢带",
+        "同行官员遇难险点",
+        "T4 失陷阻断突围带"
+      ],
+      "spatial_role": "四区交界北缘走廊（含极寒南楔擦边）",
+      "story_beat_refs": [
+        "B2-E03",
+        "B2-E04"
+      ],
+      "free_slot_ids": [
+        "B2-SLOT-2B"
+      ],
+      "chronicle_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E03",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B2-04",
+      "book": 2,
+      "name": "东境巨树核心之城",
+      "macro_anchor_id": "LOC-TREE-CITY",
+      "clock": "T3",
+      "tier_range": "盟友主城",
+      "ecology_guardrails": [
+        "掌握唯一纯净木系至高材料与独立木系科研组"
+      ],
+      "key_anchors": [
+        "古树外环屏障",
+        "核心古树圣谷",
+        "木系独立研究院"
+      ],
+      "spatial_role": "东境巨树核心之城",
+      "story_beat_refs": [
+        "B2-E03"
+      ],
+      "free_slot_ids": [
+        "B2-SLOT-2B"
+      ],
+      "chronicle_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E03",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    },
+    {
+      "id": "MID-B2-05",
+      "alias_id": "MID-B2-ENDGAME",
+      "book": 2,
+      "name": "终局主战场 · N3 陷落中心辐射线",
+      "macro_anchor_id": "LOC-N3-OLD-CAP",
+      "emergence_and_target_location_id": "LOC-N3-OLD-CAP",
+      "player_boss_arena_location_id": "LOC-T5-DEFENSE-BREACH",
+      "cannon_firing_location_id": "LOC-ORDER-CORE",
+      "clock": "T5",
+      "tier_range": "终局 1v1 斩 7 阶精英 → 空间稳固一炮",
+      "ecology_guardrails": [
+        "全篇无真正 9 阶自然生命体诞生"
+      ],
+      "key_anchors": [
+        "全大陆尸潮防线",
+        "7 阶精英突防拦截点",
+        "全元素终极能量炮发射阵位",
+        "SLOT-NAT-APEX-01 陷落中心"
+      ],
+      "spatial_role": "终局主战场（N3 陷落中心辐射线 / 发射前临界态）",
+      "story_beat_refs": [
+        "B2-E06"
+      ],
+      "free_slot_ids": [],
+      "chronicle_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E06",
+      "small_maps": "DEFERRED_TO_GAMEPLAY_CONTENT"
+    }
+  ],
+  "time_slices": [
+    {
+      "id": "SLICE-00_PREWAR",
+      "label": "战前繁荣地图（主角拿到手的战前地图）",
+      "clock_anchor": "PRE-T0（战前和平时期）",
+      "audience": "PLAYER_HANDOUT_SAFE",
+      "spoiler_policy": "STRICT_POSITIVE_ALLOWLIST",
+      "player_handout_allowed_location_ids": [
+        "LOC-N1-OLD-CAP",
+        "LOC-N2-OLD-CAP",
+        "LOC-N3-OLD-CAP",
+        "LOC-N4-OLD-CAP",
+        "LOC-MAP1-COAST",
+        "LOC-ARCHIPELAGO",
+        "LOC-MAP2-CORRIDOR",
+        "LOC-FOREST-ARM-TIP",
+        "LOC-NORTH-PASS",
+        "LOC-POLAR-WEDGE"
+      ],
+      "nation_states": {
+        "N1": {
+          "status": "PROSPEROUS_MINING_PLATEAU",
+          "scorched_red": false,
+          "summary": "正常高原矿冶工业带与干线铁路，矿区交通与工业城镇运行正常。"
+        },
+        "N2": {
+          "status": "PROSPEROUS_RIVER_SEA_FEDERATION",
+          "summary": "河海平原城邦繁荣，沉川河谷首都 [398,204] 与南岸滨海港城 [514,435] 完好；西北绿谷尚为普通农牧谷地。"
+        },
+        "N3": {
+          "status": "PEAK_METROPOLITAN_HEARTLAND",
+          "dead_zone": false,
+          "summary": "全大陆最密集繁华的现代都会圈与跨国高速铁路干线枢纽。"
+        },
+        "N4": {
+          "status": "NORMAL_FOREST_AND_EAST_COAST_CITY",
+          "giant_tree_city_present": false,
+          "summary": "正常山地原始森林与繁华东南岸海湾都会首都 [748,416]；深山古林谷地登记为自然生态保护区。"
+        },
+        "PUB-NORTH": {
+          "status": "PRISTINE_POLAR_TUNDRA",
+          "summary": "安静的北境极地冰原与正常海岸线，高纬冻原生态稳定。"
+        },
+        "PUB-SOUTH": {
+          "status": "ACTIVE_MARITIME_TRADE",
+          "summary": "正常远洋航道与碎潮群岛渔港群，跨海商贸活跃。"
+        }
+      },
+      "visible_overlays": {
+        "nuclear_craters": false,
+        "dead_zone_polygons": false,
+        "refugee_hub": false,
+        "cult_sites": false,
+        "order_core_label": false,
+        "tree_city_label": false,
+        "book1_route_arrows": false,
+        "book2_mech_push_arrows": false,
+        "apex_emergence_marker": false
+      },
+      "hidden_elements": [
+        "LOC-N1-MINES",
+        "LOC-N1-BEAST-PLAINS",
+        "LOC-MAP1-OLD-PORT-NUKE",
+        "LOC-TRANS-CAMPS",
+        "LOC-MAP3-REFUGEE",
+        "LOC-MAP4-CULT-BRANCH",
+        "LOC-FRONTIER-PINCH",
+        "LOC-CULT-MAIN-SEAT",
+        "LOC-ABANDONED-LAB-OUTPOST",
+        "LOC-ORDER-CORE",
+        "LOC-N2-WEST-LAB-BELT",
+        "LOC-B2-MECH-RENDEZVOUS",
+        "LOC-T5-DEFENSE-BREACH",
+        "LOC-POLAR-CORE",
+        "LOC-TREE-CITY",
+        "LOC-DEEP-TRENCH",
+        "SLOT-MIL-FORT-01",
+        "SLOT-REALM-01",
+        "SLOT-NAT-APEX-01"
+      ],
+      "author_only_guardrails": {
+        "internal_only": true,
+        "do_not_expose_to_player": true,
+        "bans_zh": [
+          "N1 严禁出现焦土赤红、核坑、裂谷矿寨或焦土草原兽部落区标注。",
+          "N3 严禁出现任何失陷死域、废墟或灰雾暗示。",
+          "N4 严禁出现巨树之城、庇护光环或灾后东迁标注。",
+          "严禁暴露盆地过渡带、前线收束交界带、荒废前沿试验站、西麓地下科研带、灵寒之心核心带、深海三叉晶柱与飞天鲸海域、难民区、邪教点、核击点及迁建新核。",
+          "仅允许通过 player_handout_allowed_location_ids 正向白名单及其 prewar_player_safe_name_zh / prewar_player_safe_summary_zh 字段向玩家展示战前旧图。"
+        ]
+      },
+      "active_routes": [
+        {
+          "id": "ROUTE-PREWAR-HSR-EW",
+          "kind": "PREWAR_TRUNK_RAIL",
+          "points": [
+            [
+              130,
+              304
+            ],
+            [
+              295,
+              323
+            ],
+            [
+              398,
+              204
+            ],
+            [
+              566,
+              224
+            ],
+            [
+              748,
+              416
+            ]
+          ],
+          "label": "战前横贯大陆干线交通与货运走廊"
+        },
+        {
+          "id": "ROUTE-PREWAR-N2-NS",
+          "kind": "PREWAR_TRUNK_RAIL",
+          "points": [
+            [
+              514,
+              435
+            ],
+            [
+              545,
+              388
+            ],
+            [
+              398,
+              204
+            ]
+          ],
+          "label": "沉川联邦战前南北交通干线"
+        }
+      ]
+    },
+    {
+      "id": "SLICE-01_BOOK1_CULT",
+      "label": "第 1 部打到拜尸神教分坛时间点",
+      "clock_anchor": "T2 前段（第 1 部终局收束前）",
+      "audience": "STRATEGIC_CANON_SNAPSHOT",
+      "spoiler_policy": "BOOK1_COMPLETE_NO_BOOK2_PUSH_ARROWS",
+      "story_beat_refs": [
+        "B1-E01",
+        "B1-E13"
+      ],
+      "nation_states": {
+        "N1": {
+          "status": "SCORCHED_RED_PLATEAU_MINING_STRONGHOLDS",
+          "scorched_red": true,
+          "chronicle_ref": "World/N1_西境矿冶国.md#T2"
+        },
+        "N2": {
+          "status": "ORDER_CORE_ESTABLISHED_NO_EAST_PUSH_YET",
+          "chronicle_ref": "World/N2_中枢河海国.md#T2"
+        },
+        "N3": {
+          "status": "VERTICAL_DEAD_ZONE_SLICING_CONTINENT",
+          "dead_zone": true,
+          "chronicle_ref": "World/N3_东中失陷国.md#T2"
+        },
+        "N4": {
+          "status": "TREE_CITY_FORMING_AND_SOUTH_ARM_ACTIVE",
+          "giant_tree_city_present": true,
+          "chronicle_ref": "World/N4_东境森海国.md#T2"
+        },
+        "PUB-NORTH": {
+          "status": "POLAR_WEDGE_FROZEN_CORRIDOR_OPEN",
+          "chronicle_ref": "World/PUB-N_北境极寒公域.md#T2"
+        },
+        "PUB-SOUTH": {
+          "status": "ARCHIPELAGO_DEFENSE_HOLDING",
+          "chronicle_ref": "World/PUB-S_南境深海公域.md#T2"
+        }
+      },
+      "dead_zone_polygon": [
+        [
+          505,
+          130
+        ],
+        [
+          585,
+          142
+        ],
+        [
+          655,
+          128
+        ],
+        [
+          700,
+          118
+        ],
+        [
+          705,
+          325
+        ],
+        [
+          595,
+          342
+        ],
+        [
+          545,
+          325
+        ],
+        [
+          542,
+          295
+        ],
+        [
+          492,
+          265
+        ],
+        [
+          480,
+          220
+        ]
+      ],
+      "visible_overlays": {
+        "nuclear_craters": true,
+        "nuclear_crater_ids": [
+          "LOC-N1-OLD-CAP",
+          "LOC-N2-OLD-CAP",
+          "LOC-N3-OLD-CAP",
+          "LOC-N4-OLD-CAP",
+          "LOC-MAP1-OLD-PORT-NUKE"
+        ],
+        "dead_zone_polygons": true,
+        "refugee_hub": true,
+        "cult_sites": true,
+        "order_core_label": true,
+        "tree_city_label": true,
+        "book1_route_arrows": true,
+        "book2_mech_push_arrows": false,
+        "apex_emergence_marker": false
+      },
+      "active_routes": [
+        {
+          "id": "ROUTE-B1-SPINE",
+          "kind": "BOOK1_PROTAGONIST_SPINE",
+          "points": [
+            [
+              514,
+              435
+            ],
+            [
+              522,
+              412
+            ],
+            [
+              545,
+              388
+            ],
+            [
+              534,
+              358
+            ],
+            [
+              518,
+              346
+            ],
+            [
+              502,
+              330
+            ],
+            [
+              532,
+              306
+            ]
+          ],
+          "label": "第 1 部主角推进主线：河口东岸孤城 → 沉川河口 → 翻越森岭延伸角山脉（途经山腹封闭军事要塞）→ 跨界铁道难民区 → 拜尸神教边境分坛"
+        },
+        {
+          "id": "ROUTE-B2-ONWARD-PREVIEW",
+          "kind": "BOOK2_ONWARD_VECTOR_PREVIEW",
+          "points": [
+            [
+              532,
+              306
+            ],
+            [
+              442,
+              240
+            ],
+            [
+              398,
+              204
+            ],
+            [
+              318,
+              135
+            ]
+          ],
+          "label": "第 2 部西北启程走向示意：自边境分坛 [532,306] 西北穿行灰域交界 [442,240] 与中枢旧都残环 [398,204] 直抵西北迁建新都 [318,135]（非第 2 部机甲东推箭头）"
+        }
+      ]
+    },
+    {
+      "id": "SLICE-02_BOOK2_MECH_PUSH",
+      "label": "第 2 部动态推线时间点（机甲东推北挤阻断归路）",
+      "clock_anchor": "T4（机甲军团全面东推与北缘突围会师）",
+      "audience": "DYNAMIC_WARFRONT_SLICE",
+      "spoiler_policy": "BOOK2_MID_LATE",
+      "story_beat_refs": [
+        "B2-E04"
+      ],
+      "nation_states": {
+        "N1": {
+          "status": "LEFT_WING_RESOURCE_SUPPLY_AND_MECH_SUPPORT",
+          "scorched_red": true,
+          "chronicle_ref": "World/N1_西境矿冶国.md#T4"
+        },
+        "N2": {
+          "status": "MASS_MECH_CORPS_PUSHING_EAST",
+          "chronicle_ref": "World/N2_中枢河海国.md#T4"
+        },
+        "N3": {
+          "status": "COMPRESSED_NORTHWARD_BLOCKING_CORRIDOR",
+          "dead_zone": true,
+          "chronicle_ref": "World/N3_东中失陷国.md#T4"
+        },
+        "N4": {
+          "status": "MATURE_TREE_CITY_ALLIED",
+          "giant_tree_city_present": true,
+          "chronicle_ref": "World/N4_东境森海国.md#T4"
+        },
+        "PUB-NORTH": {
+          "status": "POLAR_WEDGE_FRICTION_SPIKING",
+          "chronicle_ref": "World/PUB-N_北境极寒公域.md#T4"
+        },
+        "PUB-SOUTH": {
+          "status": "COASTAL_MECH_GARRISON",
+          "chronicle_ref": "World/PUB-S_南境深海公域.md#T4"
+        }
+      },
+      "dead_zone_polygon": [
+        [
+          500,
+          114
+        ],
+        [
+          715,
+          114
+        ],
+        [
+          725,
+          210
+        ],
+        [
+          705,
+          325
+        ],
+        [
+          605,
+          335
+        ],
+        [
+          565,
+          265
+        ],
+        [
+          545,
+          215
+        ],
+        [
+          510,
+          172
+        ],
+        [
+          488,
+          138
+        ]
+      ],
+      "visible_overlays": {
+        "nuclear_craters": true,
+        "dead_zone_polygons": true,
+        "cult_main_seat_crushed": true,
+        "north_pass_blocked": true,
+        "refugee_hub": true,
+        "order_core_label": true,
+        "tree_city_label": true,
+        "book1_route_arrows": false,
+        "book2_mech_push_arrows": true,
+        "apex_emergence_marker": false
+      },
+      "active_routes": [
+        {
+          "id": "ROUTE-B2-MECH-PUSH-NORTH",
+          "kind": "MECH_CORPS_NORTH_FLANK_PUSH",
+          "start_location_id": "LOC-ORDER-CORE",
+          "rendezvous_location_id": "LOC-B2-MECH-RENDEZVOUS",
+          "points": [
+            [
+              318,
+              135
+            ],
+            [
+              470,
+              145
+            ],
+            [
+              535,
+              162
+            ]
+          ],
+          "label": "机甲军团北翼自西北迁建新都 [318,135] 东推至 [470,145] 接应陆明并继续东压"
+        },
+        {
+          "id": "ROUTE-B2-MECH-PUSH-1",
+          "kind": "MECH_CORPS_EAST_PUSH",
+          "points": [
+            [
+              318,
+              135
+            ],
+            [
+              398,
+              204
+            ],
+            [
+              472,
+              243
+            ],
+            [
+              545,
+              240
+            ]
+          ],
+          "label": "机甲军团经旧都方向剿灭交界总坛后正面东推"
+        },
+        {
+          "id": "ROUTE-B2-MECH-PUSH-2",
+          "kind": "MECH_CORPS_EAST_PUSH",
+          "points": [
+            [
+              502,
+              330
+            ],
+            [
+              555,
+              315
+            ],
+            [
+              615,
+              305
+            ]
+          ],
+          "label": "南翼机甲军团向东挤压推进"
+        },
+        {
+          "id": "ROUTE-B2-SQUEEZE-NORTH",
+          "kind": "DEADZONE_COMPRESSION_VECTOR",
+          "points": [
+            [
+              575,
+              210
+            ],
+            [
+              620,
+              148
+            ],
+            [
+              665,
+              128
+            ]
+          ],
+          "label": "失陷带被硬挤向北方封死北缘河谷归路"
+        },
+        {
+          "id": "ROUTE-B2-RETURN-BREAKTHROUGH",
+          "kind": "PROTAGONIST_BREAKTHROUGH_AND_RENDEZVOUS",
+          "end_location_id": "LOC-B2-MECH-RENDEZVOUS",
+          "points": [
+            [
+              828,
+              221
+            ],
+            [
+              735,
+              132
+            ],
+            [
+              665,
+              128
+            ],
+            [
+              470,
+              145
+            ]
+          ],
+          "label": "陆明护送木系至宝杀穿北缘阻断带，于 LOC-B2-MECH-RENDEZVOUS [470,145] 会师北翼机甲部队"
+        }
+      ]
+    },
+    {
+      "id": "SLICE-03_ENDGAME",
+      "label": "第 2 部终局时间点（世界核心出世与空间稳固一炮）",
+      "clock_anchor": "T5（全大陆总攻 → 单挑七阶精英 → 终极能量炮）",
+      "phase_snapshot": "T5_ASSAULT_PEAK_PRE_SHOT",
+      "inherits_dead_zone_from": "SLICE-02_BOOK2_MECH_PUSH",
+      "emergence_and_target_location_id": "LOC-N3-OLD-CAP",
+      "player_boss_arena_location_id": "LOC-T5-DEFENSE-BREACH",
+      "cannon_firing_location_id": "LOC-ORDER-CORE",
+      "audience": "ENDGAME_CLIMAX_SLICE",
+      "spoiler_policy": "FULL_ENDGAME",
+      "story_beat_refs": [
+        "B2-E06"
+      ],
+      "dead_zone_polygon": [
+        [
+          500,
+          114
+        ],
+        [
+          715,
+          114
+        ],
+        [
+          725,
+          210
+        ],
+        [
+          705,
+          325
+        ],
+        [
+          605,
+          335
+        ],
+        [
+          565,
+          265
+        ],
+        [
+          545,
+          215
+        ],
+        [
+          510,
+          172
+        ],
+        [
+          488,
+          138
+        ]
+      ],
+      "nation_states": {
+        "N1": {
+          "status": "FIRST_WAVE_INTERCEPT_DEFENSE",
+          "scorched_red": true,
+          "chronicle_ref": "World/N1_西境矿冶国.md#T5"
+        },
+        "N2": {
+          "status": "FULL_ELEMENT_CANNON_PRE_SHOT_LINE",
+          "chronicle_ref": "World/N2_中枢河海国.md#T5"
+        },
+        "N3": {
+          "status": "APEX_WORLD_CORE_EMERGENCE_PEAK",
+          "dead_zone": true,
+          "chronicle_ref": "World/N3_东中失陷国.md#T5"
+        },
+        "N4": {
+          "status": "EASTERN_FLANK_DEFENSE_BRACE",
+          "giant_tree_city_present": true,
+          "chronicle_ref": "World/N4_东境森海国.md#T5"
+        },
+        "PUB-NORTH": {
+          "status": "FIRST_WAVE_DISTURBANCE_ALERT",
+          "chronicle_ref": "World/PUB-N_北境极寒公域.md#T5"
+        },
+        "PUB-SOUTH": {
+          "status": "FIRST_WAVE_COASTAL_ALERT",
+          "chronicle_ref": "World/PUB-S_南境深海公域.md#T5"
+        }
+      },
+      "post_shot_chronicle_refs": {
+        "story_beat_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E06",
+        "N3": "World/N3_东中失陷国.md#T5",
+        "N4": "World/N4_东境森海国.md#T5",
+        "PUB-NORTH": "World/PUB-N_北境极寒公域.md#T5",
+        "PUB-SOUTH": "World/PUB-S_南境深海公域.md#T5"
+      },
+      "visible_overlays": {
+        "nuclear_craters": true,
+        "dead_zone_polygons": true,
+        "order_core_label": true,
+        "tree_city_label": true,
+        "book1_route_arrows": false,
+        "book2_mech_push_arrows": false,
+        "apex_emergence_marker": true,
+        "apex_marker_coords": [
+          566,
+          224
+        ],
+        "horde_assault_vectors": true,
+        "ultimate_cannon_vector": true
+      },
+      "active_routes": [
+        {
+          "id": "ROUTE-T5-HORDE-ASSAULT",
+          "kind": "CONTINENT_HORDE_ASSAULT",
+          "origin_location_id": "LOC-N3-OLD-CAP",
+          "target_location_id": "LOC-ORDER-CORE",
+          "points": [
+            [
+              566,
+              224
+            ],
+            [
+              475,
+              198
+            ],
+            [
+              372,
+              165
+            ],
+            [
+              318,
+              135
+            ]
+          ],
+          "label": "高阶智能发动全大陆空前尸潮冲城"
+        },
+        {
+          "id": "ROUTE-T5-ELITE7-BREACH",
+          "kind": "SOLO_7TIER_BOSS_INTERCEPT",
+          "arena_location_id": "LOC-T5-DEFENSE-BREACH",
+          "points": [
+            [
+              475,
+              198
+            ],
+            [
+              372,
+              165
+            ]
+          ],
+          "label": "七阶精英突破常规防线 → 陆明于 LOC-T5-DEFENSE-BREACH [372,165] 独自单挑斩杀（实操终战）"
+        },
+        {
+          "id": "ROUTE-T5-ULTIMATE-CANNON",
+          "kind": "SPACE_STABILIZED_ALL_ELEMENT_CANNON",
+          "firing_location_id": "LOC-ORDER-CORE",
+          "target_location_id": "LOC-N3-OLD-CAP",
+          "points": [
+            [
+              318,
+              135
+            ],
+            [
+              566,
+              224
+            ]
+          ],
+          "label": "全部空间之力在 LOC-ORDER-CORE [318,135] 稳固炮膛 → 堪比九阶最后一炮直穿 LOC-N3-OLD-CAP [566,224]（漫画/动画收官）"
+        }
+      ]
+    }
+  ],
+  "visual_spec_refs": {
+    "production_pipeline": "DUAL_LAYER_2K_VELVET_ATLAS_AND_VECTOR_OVERLAY",
+    "compositor_script": "MapEngine/Assets/render_gis_layers.py",
+    "master_resolution_px": [
+      2720,
+      1530
+    ],
+    "ocean_alignment_iou_s0_vs_s1": 0.9678,
+    "SLICE-00_PREWAR": {
+      "style": "VELVETY_NATIONAL_GEOGRAPHIC_GIS_SATELLITE_ATLAS",
+      "tone": "明亮清透、丝绒质感、战前繁荣大陆民用交通与地理底图（严格零文字、零剧透）",
+      "clean_base_asset": "MapEngine/Assets/SLICE-00_PREWAR_base_2k.jpg",
+      "clean_base_sha256": "61EB690AEC5C819758A3F2853BF6896E58B3DA8D8E9DC28C5A2375BF69734DF4",
+      "vector_overlay_asset": "MapEngine/Assets/SLICE-00_PREWAR_overlay_2k.png",
+      "layered_preview_asset": "MapEngine/Assets/SLICE-00_PREWAR_layered_2k.png",
+      "details_doc": "MapEngine/地图生产与切片规范.md"
+    },
+    "SLICE-01_BOOK1_CULT": {
+      "style": "VELVETY_NATIONAL_GEOGRAPHIC_GIS_SATELLITE_ATLAS_1HOP_FROM_S0",
+      "tone": "由 SLICE-00 单步直出之丝绒灾后底图：西北偏白分段辐射新都 [318,135]、旧都灰石返绿 [398,204]、东岸滨海孤城 [514,435] 正北翻越森岭延伸角森林山脉（途经山腹封闭军事要塞 [558,382]）直抵难民区 [502,330] 与裂口分坛 [532,306]、东中无圆坑生物枯蚀粘合死域 [566,224]、西境哑光铁锈红高原与东境深翠巨树树冠 [828,221]（底图严格零文字 UI，由独立矢量层实时读取 Atlas.json 叠合）",
+      "clean_base_asset": "MapEngine/Assets/SLICE-01_BOOK1_CULT_base_2k.jpg",
+      "clean_base_sha256": "CD7ACF729893F5B88634789834EAFA0383233CE8B94A5DE8F550C45684DF9712",
+      "vector_overlay_asset": "MapEngine/Assets/SLICE-01_BOOK1_CULT_overlay_2k.png",
+      "layered_preview_asset": "MapEngine/Assets/SLICE-01_BOOK1_CULT_layered_2k.png",
+      "details_doc": "MapEngine/地图生产与切片规范.md",
+      "overlay_decorations": {
+        "red_crater_center": [
+          158,
+          256
+        ],
+        "order_core_outpost_coords": [
+          [
+            276,
+            115
+          ],
+          [
+            356,
+            118
+          ],
+          [
+            308,
+            172
+          ]
+        ],
+        "north_corridor_guide_points": [
+          [
+            590,
+            138
+          ],
+          [
+            665,
+            128
+          ],
+          [
+            732,
+            124
+          ]
+        ],
+        "book1_narrative_frame_bounds": [
+          [
+            388,
+            358
+          ],
+          [
+            682,
+            480
+          ]
+        ],
+        "refugee_inflow_sources": [
+          [
+            [
+              452,
+              322
+            ],
+            [
+              478,
+              326
+            ]
+          ],
+          [
+            [
+              466,
+              349
+            ],
+            [
+              486,
+              339
+            ]
+          ],
+          [
+            [
+              546,
+              340
+            ],
+            [
+              524,
+              335
+            ]
+          ]
+        ]
+      }
+    },
+    "coordinate_binding": "1:1 EXCLUSIVE — render_gis_layers.py reads 100% of borders, locations, routes, decorations, and SLICE-00 allowlisted labels live from Atlas.json."
+  }
+}

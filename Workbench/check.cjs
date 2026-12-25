@@ -11,7 +11,11 @@ try{
       fs.copyFileSync(path.join(root,f,name),path.join(src,f,name));
     }
   }
+  fs.copyFileSync(path.join(root,'workspaces.json'),path.join(src,'workspaces.json'));
   e=launch(src,store);
+  const list=e.library().project;
+  assert(list.some(x=>x.id==='action'&&x.profile==='studio'));
+  assert(list.some(x=>x.id==='story'&&x.requires.includes('Story/MapEngine/Atlas.json')));
   const ok=e.audit(true);
   assert.ok(ok.ok,ok.error);
   console.log('Initial checks',ok.checks,'build',ok.build.slice(0,12));

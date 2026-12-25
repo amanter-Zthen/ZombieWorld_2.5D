@@ -1,6 +1,12 @@
 # City 07 · Local development workbench
 
+**Practice entry · 2026-12-25.** The default **技能开发区** tab loads [Kinetics](../Kinetics/README.md) via `/skills`. [skills.cjs](skills.cjs) inlines the same local assets used by the [offline entry](../Kinetics/index.html). The right panel keeps the latest timing and hit result. F9 captures an annotated take, and F8 starts a recording from spawn. The latest eight saved takes use browser storage and can be exported as JSON. Switch to **原版** for CitySim and its disk archive. The disk persistence and restoration notes below apply to that mode. The primary [desktop launcher](../Skills/Open.cmd) reads the same engine through a separate read-only host and leaves this workbench database alone.
+
 Open the [local workspace](http://127.0.0.1:47631/) after running [Start.cmd](Start.cmd). [Stop.cmd](Stop.cmd) asks this instance to close. The local server also exits after two hours without requests. The page keeps its session alive. The launcher uses the local Node 24 runtime and the bundled [SQLite API](https://nodejs.org/docs/latest-v24.x/api/sqlite.html). No package installation, external account, proxy change, startup task or remote upload is needed. The app listens on 127.0.0.1 only. The local session file stays private.
+
+## Project dependencies
+
+The **来源库 → 项目分区与依赖** view reads [workspaces.json](../workspaces.json). It shows the starting file, editable area and related sources for each task. The [original source catalog](library/catalog.json) retains City 07's historical module order and reference links. See the [checkout profiles](../CONTRIBUTING.md#workspaces) before selecting a subset.
 
 ## What persists
 

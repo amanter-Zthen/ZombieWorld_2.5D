@@ -1,3 +1,5 @@
+# Unmerged skill drafts stay on the development machine.
+/Skills/Local/
 # Workbench state is local to each checkout.
 /WorkspaceData/*
 !/WorkspaceData/.gitignore

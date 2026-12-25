@@ -44,8 +44,22 @@ function start(){
       const page='text/html; charset=utf-8';
       lastRequest=Date.now();
       if(req.method==='GET'){
-        if(route==='/')return send(e.read('Workbench/home.html').replace('__SESSION__',code),page);
+        if(route==='/')return send(e.read('Workbench/home.html').replace('__SESSION__',code)
+          .replace('const skillHost=false;','const skillHost=true;'),page);
+        if(route==='/skills'){
+          const {html,revision}=require('./skills.cjs').bundle(root);
+          const standalone=url.searchParams.get('window')==='1';
+          const ready=html.replace('<head>','<head><meta name="skill-local" content="'+code+'">');
+          if(standalone)return send(ready,page);
+          const embedded=ready.replace('<html lang="zh-CN">','<html lang="zh-CN" data-skills="'+revision+'">')
+            .replace('</head>','<style>.console{padding:0;border-radius:0;box-shadow:none}header{display:none}main{max-width:none}body{background:#111923}</style></head>');
+          return send(embedded,page);
+        }
         if(route==='/play')return send(game(id||e.live(),url.searchParams.get('run')),page);
+        if(route==='/api/skill-files'){
+          if(req.headers['x-city']!==code)return send({error:'需要重新打开技能开发区'},undefined,403);
+          return send(require('../tools/skills.cjs').scan(root));
+        }
         if(route==='/api/pulse')return send({v:e.version(),live:e.live()});
         if(route==='/api/status')return send(e.stats());
         if(route==='/api/library')return send(e.library());

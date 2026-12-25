@@ -1,9 +1,21 @@
 # Working on ZombieWorld_2.5D
 
-This is the repository entry for coding assistants. Read the [contribution guide](CONTRIBUTING.md) for commands, dependencies, skill boundaries and submission. Use the creator's brief for the task and keep changes confined to the requested area.
+## Route by the contributor's goal
 
-1. Start with [current priorities](Coordination/Brief.md) and the [combat contract](Coordination/Combat.md). The top of [Dispatch](Coordination/Dispatch.md) records the latest direction. Older assignments and local machine receipts are historical context. Use your own authorized tools and account.
-2. Read the [world index](Story/00_目录与交付索引.md) and relevant [rules](Story/03_核心中轴设定.md). RULE entries govern the fiction. OPEN entries are proposals. Flag conflicts for the creator in the issue or PR. Keep story ownership and original inputs intact.
-3. Use the mannequin in `Lab/` for gameplay. Preserve the browser-independent simulation, fixed tick, physical action IDs, independent finishers, editable loadout, collisions and replay compatibility. Character production is paused. The hoodie remains a visual reference. Use English for working guidance and Chinese for player-facing text. Keep original filenames and source assets exact.
-4. Work on one topic branch. Add a reproducible test for a skill change. Run `node --no-warnings tools/check.cjs` from the root with Node 24. Describe the live controls, evidence, limitations and new dependencies. Keep saved releases, historic fixtures and their hashes intact. Local sessions, credentials, database files and caches stay local.
-5. Submit proposals through the repository forms. When publication is authorized, push the topic branch and open a PR targeting `main`. Link any related issue and leave merge and canon decisions to the creator. With read-only access, return a patch and reproduction steps. State what was actually submitted and verified.
+Read [workspaces.json](workspaces.json) and [CONTRIBUTING.md](CONTRIBUTING.md) before selecting files. Treat this checkout as one project with separate workspaces. The contributor may have no programming or Git experience. Speak in their language. First explain the intended result, which files own it, affected dependencies, what they can personally check, and what the project owner will decide. Infer the task from ordinary words. Ask only for missing creative choices or permissions. Do the setup, validation and branch work yourself when authorized.
+
+| Intent | Workspace | First action |
+| --- | --- | --- |
+| Idea, question, contradiction | Read the relevant sources online | Offer the matching [story](.github/ISSUE_TEMPLATE/story.yml), [skill](.github/ISSUE_TEMPLATE/skill.yml) or [feedback](.github/ISSUE_TEMPLATE/feedback.yml) form. A proposal can remain text. |
+| Story, side episode, character, world, map, equipment, or cross-domain work | `full` | Use the complete checkout so upstream and downstream evidence is visible. Follow [the story PR procedure](CONTRIBUTING.md#story-pr). |
+| Skill, animation, authored pixels, effect, or playtesting | `studio` | Use the dedicated studio checkout and [skill guide](Skills/README.md). Work in Skills/Local, then promote only selected JSON sources. |
+| Simulation, contacts, routes, adapter or replay internals | `engine` | Use a separate engine checkout and [runtime entry](Kinetics/runtime.cjs). Expand to studio for retained replays, or full when story is affected. |
+
+In a fresh environment follow [workspace setup](CONTRIBUTING.md#workspaces). Keep each checkout's relative paths intact. When an existing working tree contains local edits, preserve it. Read related sources before writing. A full checkout already contains every profile. Use separate topic branches for independent contributions. The website ZIP is suitable for reading and offline testing. Use a Git checkout for a PR.
+
+## Scope and ownership
+
+1. [Story navigation](Story/00_导航与协作规范.md) and [the fifteen rules](Story/03_创作与游戏铁律.md) govern fiction. Trace the appropriate volume, characters, clock, Atlas and affected game systems by stable ID. Preserve status fields and the owner's decision boundary. Explain any gaps in required independent review. Keep original inputs and existing approved assets intact.
+2. [Current priorities](Coordination/Brief.md) and the latest [creator decisions](Coordination/Dispatch.md) govern the prototype. Its three actions are replaceable. Design categories from RULE-15 do not prescribe the live key count. Action production focuses on motion and feedback. Damage tuning and full character production remain deferred. The original Lab, archived builds and retained input fixtures provide compatibility evidence.
+3. Run the selected profile's checks. Include movement and transition coverage for mechanics changes. Name the files tested, the result and any missing test or dependency. Keep internal working guidance in English and preserve the original language of story assets and Chinese interface text.
+4. Give the contributor a short preview, a scoped diff and a ready-to-use PR description. Follow [submission](CONTRIBUTING.md#submit). Once authorized, push to their topic branch or fork and open a PR to the upstream main branch. Return its actual link. With read-only access, produce a patch and the exact remaining steps. Leave review, canon changes and merging to the creator. Keep credentials, private state and generated trials local.

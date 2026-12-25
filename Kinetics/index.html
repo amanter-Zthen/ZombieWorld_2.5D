@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技能开发区 · 临江街区</title>
+<link rel="stylesheet" href="arena.css">
+</head>
+<body><main>
+<div class="console" id="lab">
+<header>
+<svg class="logo" viewBox="0 0 32 32"><path d="M3 12V3h9M20 3h9v9M3 20v9h9M20 29h9v-9"/><path stroke-width="3" d="M9 22V12l7-5 7 5v10M15 22V12m4 10v-7"/></svg>
+<div><h1>技能开发区</h1><div class="subtitle">临江街区 &nbsp; / &nbsp; CITY 07</div></div>
+<div class="push"></div><span class="live" id="live">运行中</span><span id="fps"></span>
+<button class="icon" title="切换近景" id="zoom" aria-label="近景" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 10h6m-3-3v6"/></svg></button>
+<button class="icon" title="暂停或继续（空格）" id="pause" aria-label="暂停或继续"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button>
+<button class="icon" title="复位素体（R）" id="restart" aria-label="复位素体"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+</header>
+
+<div id="studioBar" class="row">
+  <button id="projectBtn" aria-expanded="false" aria-controls="studioPanel"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 4h5l2 2h7v9H2zM2 8h14"/></svg>技能工程</button>
+  <span id="projectStats" role="status">读取目录中</span>
+  <div class="push"></div><button id="intake" title="载入从 PR 下载的技能文件">导入文件</button>
+  <input type="file" multiple accept=".json" hidden id="looseFiles">
+  <input type="file" multiple webkitdirectory hidden id="localFolder">
+  <button id="sync" class="on" title="读取当前目录，不改变正在试跑的内容">↻ 同步</button>
+</div>
+<div id="workarea" class="folded">
+<aside id="studioPanel" hidden aria-label="技能工程">
+  <div id="browserList">
+    <div class="row paneHeading"><strong>技能树</strong><span id="origin"></span><div class="push"></div></div>
+    <div class="row filters"><input id="findFile" type="search" placeholder="搜索技能、动作或文件" aria-label="筛选技能树"><select id="fileFilter" aria-label="显示范围"><option value="">全部</option><option>待载入</option><option>已载入</option><option>待更新</option><option>错误</option></select></div>
+    <button id="assetMode" hidden>预览试做素材</button>
+    <div id="nodes"></div>
+    <div class="row" id="mountBar"><button id="loadedList">当前载入</button><button id="refreshMounted" title="只替换已载入的同路径文件">更新已载入</button></div>
+  </div>
+  <div id="inspector">
+    <div id="nodeInfo"></div>
+    <p id="fileMsg" role="status"></p>
+    <details id="savedBuilds"><summary>装配寄存与取回 <span id="pinCount"></span></summary>
+      <p>只在寄存时留档。相同文件共用一份，清单记录来源、配招和版本。</p>
+      <div class="row"><input id="buildName" maxlength="48" placeholder="这套装配的名字" aria-label="装配名称"><button id="pin">寄存当前</button></div>
+      <div id="pins"></div>
+      <button id="takeBuild">读取装配清单</button><input type="file" accept=".json" id="buildFile" hidden>
+    </details>
+    <details id="helpFiles"><summary>文件位置和协作说明</summary>
+      <p>共享技能放进 Skills/Packs，试做文件放进 Skills/Local。每个技能一份 JSON。窗口只读，文件改变时会自动提示，点载入后才能配招。</p>
+      <p>单个 PR 文件可用「导入文件」预览。已载入的技能按动作与特效展示来源，首次提交建议先看 Skills/README.md。</p>
+      <p>切换装配会从出生点重试。卸下会保留原文件，对应按键留空。</p>
+      <button id="chooseFolder">选择本机 Skills 文件夹</button>
+    </details>
+  </div>
+</aside>
+<div id="playArea">
+<div id="field">
+  <canvas tabindex="0" aria-label="城市动作测试场，WASD 移动，左下右方向键或数字 1、2、3 出招" id="board" width="800" height="450"></canvas>
+  <div id="mode"></div>
+  <div id="lock"></div>
+  <div id="combo"><b id="route"></b><span id="state"></span><span id="pending"></span><i id="meter"></i></div>
+  <div id="verdict" hidden></div>
+  <div id="curtain" hidden><strong id="message"></strong><button class="on" id="resume">继续</button></div>
+</div>
+<div id="bar"><span id="readout"></span><span id="trail"></span><div class="push"></div><span id="coords"></span><span id="speed"></span><span id="hits"></span></div>
+<div id="trial">
+  <strong id="kind">体术连招</strong>
+  <label title="收尾窗口内放慢动作，计时仍按输入时间"><input id="slow" type="checkbox">凝时衔接</label>
+  <label><input id="cooldown" type="checkbox" checked>连招冷却</label><span id="clock"></span>
+  <div class="push"></div><span id="shortcut">空格 暂停 · R 复位</span>
+</div>
+<div class="tools playbar">
+<div class="group" id="movement"><button class="hotkey" data-key="KeyW"><kbd>W</kbd></button><button class="hotkey" data-key="KeyA"><kbd>A</kbd></button><button class="hotkey" data-key="KeyS"><kbd>S</kbd></button><button class="hotkey" data-key="KeyD"><kbd>D</kbd></button><span>移动</span></div>
+<div class="group" id="attacks"><button class="hotkey" data-key="Digit1"><kbd>←</kbd><small>1</small><span>冲刺</span></button><button class="hotkey" data-key="Digit2"><kbd>↓</kbd><small>2</small><span>攻击</span></button><button class="hotkey" data-key="Digit3"><kbd>→</kbd><small>3</small><span>跳跃</span></button></div>
+<nav class="pages"><button id="tuneBtn" aria-expanded="false">调手感</button><button id="editBtn" aria-expanded="false">编辑街区</button><button id="logBtn" aria-expanded="false">测试记录</button></nav>
+</div>
+
+<div id="compare" class="row"><div class="row" id="demos"></div>
+<div id="feel" hidden><span>调试对象<br><small>可多选</small></span><div id="tuneKeys" class="row"></div></div><div class="push"></div><div id="playTools"><button id="tape">回放本轮</button><button id="mark" title="保存刚才的输入、时机和结果，并填写备注（F9）">记下这次</button></div></div>
+<section id="area" class="pane" hidden>
+<div class="row"><button data-tool="move">拖动</button><button data-tool="crate">＋ 货箱</button><button data-tool="barrier">＋ 路障</button><button data-tool="post">＋ 路桩</button><button data-tool="target">移靶</button><button data-tool="spawn">出生点</button><button id="remove" class="danger">删除</button></div>
+<div class="row" style="margin-top:9px"><button id="undo">撤销</button><button id="empty">清空障碍</button><button id="factory">原始街区</button><div class="push"></div><button id="load">导入</button><button id="save">导出配置</button><input type="file" id="mapFile" accept=".json,application/json" hidden><button id="run" class="on">开始试跑</button></div>
+<div id="stageinfo">拖动摆放，或选一类物件后点地面添加。选中物件按 Delete 删除。</div>
+</section>
+
+<section id="records" class="pane" hidden>
+  <div class="row"><button class="on" id="capture">开始记录 · F8</button><span id="quota"></span><div class="push"></div><button id="download">导出本轮</button><button id="import">载入录像或场地</button><input type="file" id="file" hidden accept=".json,application/json"><button id="original" hidden>恢复街区</button></div>
+  <p class="note" id="note">F8 从出生点重录。F9 随时记下刚才的操作。保留最近 8 条，可加备注并导出。旧版录像仅提取街区场地，本页记录与原版档案分开保存。</p>
+  <div id="entries" hidden>
+    <div class="row"><select id="chooser" aria-label="已保存的测试"></select><button id="watch">观看</button><button id="verify">复算</button><button id="saveRecord">导出记录</button></div>
+    <div class="row"><input id="label" maxlength="56" aria-label="测试备注" placeholder="这轮要比较什么？"><button id="annotate">保存备注</button><button id="deleteRecord">删除此条</button></div>
+    <p class="note" id="meta"></p>
+  </div>
+</section>
+<div class="note" id="msg" role="status" hidden></div>
+</div>
+<aside id="rack" aria-label="当前技能装配">
+  <div class="rackTitle">
+    <div><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h6v6H2zM12 3h6v6h-6zM2 13h6v5H2zM12 15.5h6M15 12.5v6"/></svg><h2 id="rackTitle">技能装配</h2></div>
+    <span id="occupied"></span>
+  </div>
+  <div id="loadout">
+    <label class="groupLabel" for="presetKit">整套预设</label>
+    <select id="presetKit" aria-label="载入预设技能组"></select>
+    <div id="bindings"></div>
+    <div class="railSection"><div class="rackHeading"><strong>可用连招</strong><span id="routeCount"></span></div>
+      <div id="comboOptions"></div>
+    </div>
+    <div class="railSection"><div class="rackHeading"><strong>已载入扩展</strong><span id="installedCount"></span></div>
+      <div id="installed"></div>
+    </div>
+  </div>
+  <div id="tuner" hidden>
+    <div id="tuneCards"></div>
+    <div class="note" id="saved"></div>
+    <details id="advancedTune">
+      <summary>进阶调试 · 时机与场地</summary>
+  <div class="sliders" id="sliders"></div>
+  <div class="switches">
+    <label><input type="checkbox" id="boxes">碰撞范围</label>
+    <label><input type="checkbox" id="tracks">移动轨迹</label>
+    <label><input type="checkbox" id="demo" checked>试验连招</label>
+    <label><input type="checkbox" id="formation" checked>多靶练习</label>
+    <label><input type="checkbox" id="spaceJump">空格跳跃</label>
+    <label>练习速度 <select id="playRate"><option value="1">正常</option><option value="0.5">半速</option></select></label>
+    <button id="resetTune">恢复手感</button>
+  </div>
+  <div class="note">调整动作配比会保留当前进度。换槽会清空待出招的队列。改动手感数值或多靶设置会从出生点重试。半速会同时放慢计时，凝时只放慢场上动作。</div>
+    </details>
+  <details id="editor">
+    <summary>技能试验 · 用一份配置插入新招</summary>
+    <p>这里预填了风压示例。可调整范围、推力、概率和连招。应用后从起点试跑，风压将占用第三槽，保留原配权。可重复替换试验包，刷新后回到常规配置。</p>
+    <textarea id="pack" rows="12" spellcheck="false" aria-label="试验技能 JSON">{
+  "schema": "skill-pack/1",
+  "id": "wind",
+  "name": "风压",
+  "kind": "element",
+  "moves": [
+    {
+      "id": "gust",
+      "name": "推风掌",
+      "from": "punch",
+      "weight": 60,
+      "reach": 96,
+      "push": 29,
+      "tint": "#70efff"
+    },
+    {
+      "id": "arc",
+      "name": "风切",
+      "from": "sweep",
+      "weight": 40,
+      "reach": 80,
+      "push": 21,
+      "tint": "#70efff"
+    },
+    {
+      "id": "squall",
+      "name": "回风震荡",
+      "from": "sweep",
+      "reach": 142,
+      "angle": 112,
+      "push": 62,
+      "lift": 38,
+      "hang": 63,
+      "tint": "#70efff"
+    }
+  ],
+  "routes": [
+    {
+      "id": "windbreak",
+      "path": [
+        "dash",
+        "attack",
+        "wind"
+      ],
+      "move": "squall",
+      "window": 96,
+      "cooldown": 276
+    }
+  ]
+}</textarea>
+    <div class="tools">
+      <button id="probe">独立自测</button><button id="applyPack">应用并试跑</button>
+      <button id="loadPack">导入配置</button><input id="packFile" type="file" hidden accept=".json,application/json">
+      <button id="savePack">导出配置</button><button id="unload">移除试验包</button>
+    </div>
+    <p id="result" role="status">独立自测会逐招试放并复算回放，保留当前进度。命中数取决于距离，零命中也允许通过。</p>
+  </details>
+
+  </div>
+  <div id="rackNote" role="status" hidden></div>
+  <div class="rackFoot"><button id="toggleTune">调整动作概率</button><button id="saveKit" title="将当前按键、动作配比、连招开关和练习参数保存到本机">寄存这套</button></div>
+</aside>
+</div>
+</div>
+</main>
+<script src="../Lab/stage.js"></script>
+<script src="../Lab/core.js"></script>
+<script src="../Lab/layout.js"></script>
+<script src="../Lab/figure.js"></script>
+<script src="registry.js"></script>
+<script src="catalog.js"></script>
+<script src="assembly.js"></script>
+<script src="city-port.js"></script>
+<script src="engine.js"></script>
+<script src="tape.js"></script>
+<script src="poses.js"></script>
+<script src="view.js"></script>
+<script src="street.js"></script>
+<script src="library.js"></script>
+<script src="rack.js"></script>
+<script src="studio.js"></script>
+<script src="arena.js"></script>
+</body>
+</html>

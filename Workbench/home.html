@@ -50,15 +50,24 @@ details input{margin:7px 0 2px;width:100%}.linklist{display:flex;gap:12px;flex-w
 <div id="notice2" hidden></div>
 <section id="play">
 <div class="panel scene">
-<div class="row"><h2>城市街区</h2><span class="chip">素体测试</span><code id="rev"></code><div class="push"></div>
-<button data-game="audio">音效</button><button data-game="pause">暂停</button><button data-game="restart">复位 R</button></div>
+<div class="row wrap"><h2>临江街区</h2><button id="skillsBtn" hidden>技能开发区</button><button id="popSkills" hidden>独立窗口 ↗</button><button id="legacyBtn" hidden>原版</button><code id="rev"></code><div class="push"></div>
+<button data-game="audio">音效</button><button data-game="zoom" hidden>近景</button><button data-game="pause">暂停</button><button data-game="restart">复位 R</button></div>
 <iframe id="game" title="临江街区动作测试"></iframe>
 </div>
 <aside>
-<div class="panel"><div class="row"><h3>当前验收</h3><div class="push"></div><span id="lastOk" class="ok"></span></div>
+<div id="bodyPanel" class="panel" hidden>
+<div class="row"><h3>本轮反馈</h3><div class="push"></div><span id="bodyLive" class="ok"></span></div>
+<p id="bodyState" class="hint"></p><div class="hr"></div>
+<p id="bodyHits" class="mono"></p><p id="bodyResult" style="margin-top:9px;color:var(--amber)">等待出招</p>
+<div class="hr"></div>
+<button class="full alt" data-game="tuneBtn">调手感与配招</button>
+<button class="full alt" data-game="logBtn">本机试跑记录</button>
+<p class="hint">空格暂停，R 复位，F8 开始或结束记录，F9 记下刚才的操作。三槽录像在本机浏览器保存，原版磁盘档案可从顶部「记录」进入。</p>
+</div>
+<div id="legacyAudit" class="panel"><div class="row"><h3>当前验收</h3><div class="push"></div><span id="lastOk" class="ok"></span></div>
 <p id="tested" class="hint"></p><div class="hr"></div><div id="suite"></div><button class="full alt" id="recheck">重新验收</button>
 <div class="hint" id="watch"></div></div>
-<div class="panel"><div class="row"><h3>磁盘档案</h3><div class="push"></div><span id="saved" class="ok"></span></div>
+<div id="legacyStorage" class="panel"><div class="row"><h3>磁盘档案</h3><div class="push"></div><span id="saved" class="ok"></span></div>
 <div class="metrics" id="metrics"></div><div class="hr"></div><div class="hint">F8 开始或结束记录，自动归档当前场地、参数、输入和构建。复位或切换窗口时结束本轮。</div>
 <button class="full alt" data-jump="archive">打开记录</button></div>
 </aside></section>
@@ -67,12 +76,30 @@ details input{margin:7px 0 2px;width:100%}.linklist{display:flex;gap:12px;flex-w
 <section id="audit" class="route sheet" hidden><div class="tools"><h2>自动验收</h2><div class="push"></div><button id="export">导出本次报告</button><button class="em" id="auditBtn">重新验收</button></div>
 <p class="hint">保存源文件后自动检查。失败会保留上次通过版。相同输入覆盖检查时间，以下列出最近六次不同结果。</p><div id="reports"></div></section>
 <section id="library" class="route sheet" hidden>
-<div class="tools"><h2>来源库</h2><select id="filter"><option value="references">本次设计参考</option><option value="modules">本地游戏模块</option><option value="links">全部资料链接</option><option value="hidden">已停用参考</option></select><input id="search" placeholder="按名称、来源、文件或用途搜索"><button id="loadRefs">刷新</button></div>
+<div class="tools"><h2>来源库</h2><select id="filter"><option value="project">项目分区与依赖</option><option value="references">设计参考</option><option value="modules">原版临江模块</option><option value="links">全部资料链接</option><option value="hidden">已停用参考</option></select><input id="search" placeholder="按名称、来源、文件或用途搜索"><button id="loadRefs">刷新</button></div>
 <p class="hint" id="refInfo"></p><div id="items"></div></section>
 </main><footer><span>本机工作区　·　CITY 07</span><div class="push"></div><span id="detail"></span></footer>
 <div hidden id="toast" role="status"></div>
 <script>
 const session='__SESSION__',$=k=>document.getElementById(k),frame=$('game');
+// Existing hosts without the new route keep their working release viewer.
+const skillHost=false;
+let skills=false,resizeWatch,feedbackWatch;
+function mode(next){
+ skills=next;
+ $('bodyPanel').hidden=!skills;$('legacyAudit').hidden=$('legacyStorage').hidden=skills;
+ $('popSkills').hidden=$('skillsBtn').hidden=$('legacyBtn').hidden=!skillHost;
+ $('skillsBtn').classList.toggle('em',skills);$('legacyBtn').classList.toggle('em',!skills);
+ document.querySelector('[data-game="audio"]').hidden=skills;
+ document.querySelector('[data-game="zoom"]').hidden=!skills;
+ document.querySelector('[data-game="pause"]').textContent='暂停';
+}
+function loadSkills(){
+ if(inRun||writing){msg('请先结束本轮并等待写入');return}
+ if(!skillHost||skills)return;
+ mode(true);$('notice').hidden=true;$('bodyResult').textContent='等待出招';
+ $('rev').textContent='三槽';frame.src='/skills';
+}
 let current=null,loaded='',lastSeen=0,active='play',inRun=false,refs=null,timer,writing=0,tail;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KiB':(n/1048576).toFixed(1)+' MiB';
@@ -89,6 +116,7 @@ function download(name,doc){
 }
 function load(id,run=''){
  if(!id||inRun||writing){msg('请先结束本轮并等待写入');return}
+ mode(false);
  loaded=id;$('rev').textContent=id.slice(0,10);frame.src='/play?id='+id+(run?'&run='+encodeURIComponent(run):'');$('notice').hidden=loaded===current.live&&!run;
  $('noticeText').textContent=run?'正在查看历史场地，设置只在本次试跑使用。':'已验证新版本，可在本轮结束后切换。';
 }
@@ -101,9 +129,34 @@ function choose(tab){
   if(tab==='play'){focusBoard();fit()}
 }
 for(const b of document.querySelectorAll('[data-tab],[data-jump]'))b.onclick=()=>choose(b.dataset.tab||b.dataset.jump);
-for(const b of document.querySelectorAll('[data-game]'))b.onclick=()=>{frame.contentDocument?.getElementById(b.dataset.game)?.click();focusBoard()};
+for(const b of document.querySelectorAll('[data-game]')){
+ b.addEventListener('mousedown',event=>event.preventDefault());
+ b.onclick=()=>{frame.contentDocument?.getElementById(b.dataset.game)?.click();focusBoard()};
+}
 function fit(){const main=frame.contentDocument?.querySelector('main');if(main?.offsetHeight)frame.style.height=(Math.ceil(main.getBoundingClientRect().height)+2)+'px'}
-frame.onload=()=>{fit();focusBoard()};
+frame.onload=()=>{
+ resizeWatch?.disconnect();feedbackWatch?.disconnect();
+ const doc=frame.contentDocument;
+ if(skills&&doc?.documentElement.dataset.skills){
+   $('rev').textContent=doc.documentElement.dataset.skills;
+   const get=id=>doc.getElementById(id);
+   const update=()=>{
+     $('bodyLive').textContent=get('live').textContent;
+     $('bodyHits').textContent=get('hits').textContent;
+     $('bodyState').textContent=get('readout').textContent+' · '+get('state').textContent;
+     const v=get('verdict');
+     if(!v.hidden)$('bodyResult').textContent=v.textContent;
+     else if(!get('trail').childElementCount)$('bodyResult').textContent='等待出招';
+     document.querySelector('[data-game="pause"]').textContent=get('pause').dataset.paused==='true'?'继续':'暂停';
+     document.querySelector('[data-game="zoom"]').classList.toggle('em',get('zoom').getAttribute('aria-pressed')==='true');
+   };
+   feedbackWatch=new MutationObserver(update);
+   for(const id of ['live','hits','verdict','state','readout','zoom','pause','trail'])
+     feedbackWatch.observe(get(id),{childList:true,attributes:true});
+   resizeWatch=new ResizeObserver(fit);resizeWatch.observe(doc.querySelector('main'));update();
+ }
+ fit();focusBoard();
+};
 window.addEventListener('resize',fit);
 window.addEventListener('message',e=>{
   if(e.source!==frame.contentWindow||e.origin!==location.origin)return;
@@ -115,11 +168,14 @@ window.addEventListener('message',e=>{
   if(kind==='failure')msg(text);
   if(['write','stored','failure'].includes(kind))$('saved').textContent=text;
 });
+$('skillsBtn').onclick=loadSkills;
+$('popSkills').onclick=()=>window.open('/skills?window=1','citySkillStudio','popup,width=1420,height=930');
+$('legacyBtn').onclick=()=>{if(skills&&current?.live)load(current.live)};
 $('apply').onclick=()=>{load(current.live);choose('play')};
 async function refresh(){
   const s=current=await api('status');lastSeen=s.serial;
-  if(s.live&&!loaded)load(s.live);
-  if(s.live&&s.live!==loaded){$('notice').hidden=false;$('noticeText').textContent='有更新通过验收，当前试跑不受影响。'}
+  if(!skills&&!loaded){if(skillHost)loadSkills();else if(s.live)load(s.live)}
+  if(!skills&&s.live&&s.live!==loaded){$('notice').hidden=false;$('noticeText').textContent='有更新通过验收，当前试跑不受影响。'}
   $('size').textContent='SQLite · '+size(s.size);
   const r=s.last;
   $('notice2').hidden=r.ok;$('notice2').textContent=r.ok?'':'验收未通过，保留上一份可用构建。'+r.error;
@@ -167,12 +223,18 @@ function anchor(url,label){
 function renderRefs(){
  if(!refs)return;
  const mode=$('filter').value,word=$('search').value.trim().toLowerCase();
- const arr=(mode==='modules'?refs.modules:mode==='links'?refs.links:refs.refs.filter(r=>Boolean(r.edit?.hidden)===(mode==='hidden'))).filter(x=>!word||JSON.stringify(x).toLowerCase().includes(word));
- $('refInfo').textContent=arr.length+' 项 · '+(mode==='modules'?'本地实现，列出依赖与受影响模块。':mode==='links'?'从项目原始资料提取。候选线索未逐项复核。':'本次参考均未打包第三方源码或素材。停用只改变参考清单，保留原始出处。')+(refs.warnings.length?' · 待核对 '+refs.warnings.join('、'):'');
+ const arr=(mode==='project'?refs.project||[]:mode==='modules'?refs.modules:mode==='links'?refs.links:refs.refs.filter(r=>Boolean(r.edit?.hidden)===(mode==='hidden'))).filter(x=>!word||JSON.stringify(x).toLowerCase().includes(word));
+ $('refInfo').textContent=arr.length+' 项 · '+(mode==='project'?'按工作目的查找入口、编辑区和依赖。路径从仓库根目录开始。':mode==='modules'?'原版临江实现，列出依赖与受影响模块。':mode==='links'?'从项目原始资料提取。候选线索未逐项复核。':'本次参考均未打包第三方源码或素材。停用只改变参考清单，保留原始出处。')+(refs.warnings.length?' · 待核对 '+refs.warnings.join('、'):'');
  $('items').replaceChildren();
  for(const r of arr){
   const el=document.createElement('article');
-  if(mode==='modules'){
+  if(mode==='project'){
+    const area=({studio:'技能制作区',engine:'引擎区',full:'完整工程'})[r.profile]||r.profile;
+    el.innerHTML='<div class="row"><b>'+esc(r.name)+'</b><span class="chip">'+esc(area)+'</span></div>'+
+      '<div class="meta">从这里读　<code>'+esc(r.entry)+'</code></div>'+
+      '<div class="meta">编辑区　<code>'+esc(r.edit)+'</code></div>'+
+      '<div class="meta">关联文件　'+r.requires.map(f=>'<code>'+esc(f)+'</code>').join(' · ')+'</div>';
+  }else if(mode==='modules'){
     el.innerHTML='<div class="row"><b>'+esc(r.name)+'</b><code>Lab/'+esc(r.file)+'</code><span class="chip">项目自有</span><div class="push"></div><code>'+cut(r.hash)+'</code></div><div class="meta">依赖　'+esc(r.requires.join('、')||'无前置模块')+'　｜　变更影响　'+esc(r.usedBy.join('、')||'工作台宿主')+'</div><div class="meta">设计参考　'+esc(refs.refs.filter(q=>q.usedBy.includes(r.file)&&!q.edit?.hidden).map(q=>q.title).join('、')||'—')+'</div>';
   }else if(mode==='links'){
     el.innerHTML=anchor(r.url,r.label)+'<div class="meta">'+esc(r.url)+'</div><div class="meta">'+esc(r.files.join(' / '))+'</div>';
