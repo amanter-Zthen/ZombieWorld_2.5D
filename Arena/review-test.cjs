@@ -243,10 +243,11 @@ function checkWind(id,cut){
   }
   D.apply(id,null);
 }
-// Follow the creator's registry, including linked performances. A linked
-// preview gets playback coverage without receiving its own approval.
+// Include linked singles even when the gallery keeps them under a parent.
 const approved=new Map(A.artLibrary.map(row=>[row.id,row]));
 assert.equal(approved.size,A.artLibrary.length,'duplicate visual approval');
+assert.deepEqual([...A.skillLibrary.errors],[]);
+assert.deepEqual(Array.from(A.skillLibrary.combos,c=>c.id),[...approved.values()].filter(r=>r.kind==='combo').map(r=>r.id));
 for(const id of Object.keys(studies))assert(approved.has(id),id+' missing from the library');
 const scripts=Array.from(index.matchAll(/<script src="([^"]+)"/g),m=>'Arena/'+m[1]);
 const performances=new Set();
@@ -256,6 +257,11 @@ for(const row of approved.values()){
     assert.equal(scripts.filter(src=>src===file).length,1,row.id+' needs one copy of '+file);
   }
   performances.add(row.id);
+  for(const {id} of row.abilities)assert.equal(A.skillLibrary.ability(id)?.ownerId,row.id,id+' learned source');
+  for(const {single} of A.arts[row.id]?.inputSources||[]){
+    if(single)assert(row.linked?.includes(single),row.id+' missing linked single '+single);
+  }
+  assert.equal(new Set(row.linked).size,row.linked?.length||0,row.id+' duplicate linked study');
   for(const child of row.linked||[]){
     assert.equal(A.arts[child]?.parent,row.id,child+' has the wrong parent');
     performances.add(child);
@@ -263,7 +269,7 @@ for(const row of approved.values()){
 }
 let frameCount=0;
 for(const id of performances){
-  const expected=studies[id];
+  const expected=Object.hasOwn(studies,id)?studies[id]:undefined;
   const cut=A.rehearsal(id),list=D.layers(id),initial=D.read(id);
   assert(cut?.frames.length && list.length,id+' has no playable layers');
   if(expected)checkSequence(id,expected,cut);

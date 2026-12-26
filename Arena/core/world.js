@@ -209,15 +209,19 @@
     const reaction = t.reaction;
     if (!reaction) return;
     const age = ++reaction.age, oldZ = t.z;
+    if (reaction.authored && A.practice.react(state,t,reaction)) return;
     let dx = 0, dy = 0;
-    if (age <= recoil) {
-      const span = reaction.push * (brake(age / recoil) - brake((age - 1) / recoil));
+    if (age <= (reaction.span || recoil)) {
+      const span = reaction.span ? reaction.push *
+        ((1-(age-1)/reaction.span)**3 - (1-age/reaction.span)**3) :
+        reaction.push * (brake(age / recoil) - brake((age - 1) / recoil));
       dx = t.dx * span;
       dy = t.dy * span;
     }
     if (age <= reaction.hang) t.z = arc(reaction.base, reaction.lift, age / reaction.hang);
     t.vz = t.z - oldZ;
     if (t.stun && --t.stun === 0) t.recover = recovery;
+    if (reaction.bind) A.practice.bindStep(t,reaction,age);
     // Re-form the practice line after a quiet interval. Return motion uses the
     // same colliders as recoil, including the player and other mannequins.
     if (age > A.catalog.policy.returnDelay) {
@@ -297,16 +301,27 @@
     t.dy = radial ? y / length : s.dy;
     t.home ??= {x:t.x, y:t.y};
     const hang = h.hang || (t.z ? Math.max(1, t.reaction.hang - t.reaction.age) : 0);
+    if (t.reaction?.authored) { delete t.control; delete t.roll; }
     t.reaction = {age:0, base:t.z, lift:h.lift, hang, push:h.push};
+    if (h.span) t.reaction.span = h.span;
+    if (t.control === 'bound') A.practice.release(t);
     t.flash = 23;
     t.stun = Math.max(recoil, hang);
     t.recover = 0;
+    if (h.bind) {
+      t.reaction.bind = {id:h.bind,castId:a.castId,x:t.x,y:t.y};
+      A.practice.bindStep(t,t.reaction,0);
+    }
+    if (h.authored) {
+      t.reaction.authored={id:h.authored,castId:a.castId,offset:h.offset,travel:0};
+      A.practice.react(state,t,t.reaction);
+    }
     state.hits++;
     state.stop = Math.max(state.stop, h.stop);
     effect(state, 'impact', t, t.dx, t.dy, o.tint, unit(h.stop / 8), 24, t.z + 20, a.routeId);
     emit('resolved_damage_or_control', o.name + ' · 命中' + name, {push:h.push, lift:h.lift, hang});
-    emit('status_applied', name + (h.lift ? ' · 浮空' : ' · 后仰'),
-      {status:h.lift ? 'airborne' : 'recoil', duration:t.stun});
+    emit('status_applied', name + (h.bind ? ' · 缠缚' : t.control ? ' · '+t.control : h.lift ? ' · 浮空' : ' · 后仰'),
+      {status:t.control || (h.lift ? 'airborne' : 'recoil'), duration:t.stun});
     if (fields.masteryEligible) emit('mastery_contribution', o.name + ' · 熟练度资格试算通过', {branchId:o.branchId});
   }
 
@@ -340,11 +355,16 @@
       dx:reach ? x / reach : s.dx, dy:reach ? y / reach : s.dy};
   }
 
-  function advance(state) {
+  function stepScene(state) {
     let live = 0;
     for (const fx of state.fx) if (++fx.age < fx.duration) state.fx[live++] = fx;
     state.fx.length = live;
     for (const target of state.targets) targetStep(state, target);
+    if (state.vines) A.practice.stepVines(state);
+  }
+
+  function advance(state) {
+    stepScene(state);
     const a = state.action, m = a && motionById(a.motionId), o = a && outcomeById(a.outcomeId);
     playerStep(state, a, m);
     const s = state.shape = a ? contactShape(m, o, a.age + 1, state.player, a) : null;
@@ -365,4 +385,5 @@
   }
 
   Object.assign(A, {advance, motionSample, contactShape});
+  A.street = Object.freeze({stepScene,move,contact,blocked,touches,nearest,effect});
 })();

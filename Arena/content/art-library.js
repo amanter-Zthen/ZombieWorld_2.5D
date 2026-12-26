@@ -1,23 +1,77 @@
-// Creator decisions in presentation order. Only the visuals are approved.
-// Street bindings, progression, sample ownership and tape IDs stay independent.
+// One decision list for review, learned abilities and legacy practice.
 (() => {
   'use strict';
   const A=globalThis.Arena;
   A.arts ??= {};
-  const shared=['Arena/core/sequence.js','Arena/samples/performance.js','Arena/core/direction.js','Arena/core/view.js'];
-  function entry(id,title,tier,element,kind,source,extras,linked){
+  const shared=['Arena/core/sequence.js','Arena/samples/performance.js','Arena/core/direction.js','Arena/core/view.js',
+    'Arena/content/skill-library.js','Arena/core/practice.js'];
+  const valid=id=>typeof id==='string' && /^[a-z][a-z0-9-]*$/.test(id) && !Object.hasOwn(Object.prototype,id);
+  const text=value=>typeof value==='string' && !!value.trim();
+  const distinct=ids=>Array.isArray(ids) && Array.from(ids).every(valid) && new Set(ids).size===ids.length;
+  // The desktop reader runs this part in isolation. Resolve actual studies,
+  // contacts and cross-bundle references once all source scripts have loaded.
+  function entry(row,street,declared,report){
+    const {id,title,tier,element,kind,source,extras,linked,path,abilities=[],delivery='strike'}=row;
+    const route=distinct(path) && (kind==='combo' ? path.length>=2 && path.length<=3 :
+      path.length===1 && path[0]===id);
+    if(!route)report(title+' · 请核对按键顺序 path 和各项技能标识');
+    if(!valid(delivery))report(title+' · 请核对街区判定方式 delivery');
+    const basics=[];
+    if(!Array.isArray(abilities))report(title+' · 单招资料应为数组');
+    else for(const def of abilities){
+      const {id:key,name,tier:level,description,finish=false}=def||{};
+      if(!valid(key) || !text(name) || !text(description) ||
+          Object.keys(def).some(k=>!['id','name','tier','description','finish'].includes(k)) ||
+          !Number.isInteger(level) || level<1 || level>parseInt(tier,10) ||
+          typeof finish!=='boolean' || (finish && kind!=='combo') ||
+          kind==='single' && (key!==id || name!==title || level!==parseInt(tier,10))){
+        report(title+' · 单招资料不完整');
+        continue;
+      }
+      // In a partial local load, allow the first *playable* definition to
+      // survive even if a broken earlier entry claimed its ID.
+      if(declared.has(key))report(title+' · 单招标识重复 '+key);
+      declared.add(key);
+      basics.push(Object.freeze({id:key,name,tier:level,description,finish}));
+    }
+    if(kind==='single' && !basics.length)report(title+' · 缺少可装配的单招资料');
     return Object.freeze({id,title,tier,element,kind,source:'Arena/samples/'+source+'.js',
-      status:'approved',scope:'visual',approved:true,
-      ...(linked ? {linked:Object.freeze(linked)} : {}),
+      status:'approved',scope:'visual',approved:true,street:Object.freeze(street.slice()),
+      path:Object.freeze(route?path.slice():[]),abilities:Object.freeze(basics),delivery:valid(delivery)?delivery:'',
+      ...(linked ? {linked:Object.freeze(linked.slice())} : {}),
       dependencies:Object.freeze([...shared,...extras.map(name=>'Arena/samples/'+name+'.js')])});
   }
-  A.artLibrary=Object.freeze([
-    entry('rising','上勾气冲',4,'E-06','combo','lift',['wind','joins','accents']),
-    entry('falling','坠地震击',3,'E-05','combo','dive',['joins','accents']),
-    entry('drive','位移接直拳',3,'E-06','combo','punch',['wind','joins','accents']),
-    entry('orb','掌中孕风','3–4','E-06','single','wind',[]),
-    entry('briar','游藤绞缚',2,'E-02','combo','briar',['catalog'],['briarbind'])
-  ]);
+  // A live desktop refresh requires a complete batch. A newly opened local
+  // draft can still show unaffected records and identify an incomplete one.
+  A.compileLibrary=(rows,report=message=>{throw Error(message);})=>{
+    if(!Array.isArray(rows)){
+      report('缺少入库清单 · Arena/content/library/approved.js');
+      return Object.freeze([]);
+    }
+    const seen=new Set(),declared=new Set();
+    const entries=[];
+    for(const [i,row] of rows.entries()){
+      const {id,title,tier,element,kind,source,extras,linked,street}=row||{};
+      if(!valid(id) || seen.has(id) || !text(title) ||
+        !(Number.isInteger(tier) && tier>=0 && tier<=5 || typeof tier==='string' && /^[0-5]–[0-5]$/.test(tier) && tier[0]<tier[2]) ||
+        typeof element!=='string' || !/^E-\d{2}b?$/.test(element) || !['single','combo'].includes(kind) ||
+        !valid(source) || !distinct(extras) || extras.includes(source) ||
+        (linked!==undefined && (!distinct(linked) || linked.includes(id)))){
+        report('已入库第 '+(i+1)+' 项重复或资料不完整');
+        continue;
+      }
+      const equipped=Array.isArray(street) && street.length===3 && Array.from(street).every(valid);
+      if(!equipped)report(title+' · 请补齐街区试练的三个动作槽');
+      seen.add(id);
+      entries.push(entry(row,equipped?street:[],declared,report));
+    }
+    return Object.freeze(entries);
+  };
+  A.artLibrary=A.compileLibrary(A.approvedSkills,message=>{
+    A.libraryError ||= message;
+    A.routeError ||= message;
+  });
+  delete A.approvedSkills;
 })();
 
 // A study's input marks say when to press. These bindings say what occupies
@@ -29,7 +83,8 @@
   const branches = {
     slide:['dash','BP-DASH','M-0005'], rush:['dash','BP-DASH','M-0004'],
     jump:['jump','BP-JUMP','M-0009'], sweep:['attack','BP-ATK','M-0008'],
-    kick:['attack','BP-ATK','M-0007'], spray:['fire','E-04','M-0010']
+    kick:['attack','BP-ATK','M-0007'], punch:['attack','BP-ATK','M-0006'],
+    spray:['fire','E-04','M-0010']
   };
   // Legacy wording is accepted only on the original, explicitly sourced
   // row. It never selects a branch or supplies a displayed button label.
@@ -89,6 +144,36 @@
   };
   const own = (obj,id) => obj && Object.hasOwn(obj,id) ? obj[id] : undefined;
   const art = id => own(A.arts,id);
+  const validId = id => typeof id==='string' && /^[a-z][a-z0-9-]*$/.test(id) && !Object.hasOwn(Object.prototype,id);
+  // New studies carry their sources in press order. Normalize to the same
+  // slot checks as the original studies, whose pinned contracts take priority.
+  function authored(main) {
+    const {id,element,tier,inputSources}=main || {};
+    if (!validId(id) || main.parent!==undefined || own(linked,id) ||
+        !Number.isInteger(tier) || tier<0 || tier>5 ||
+        !A.tierGuide?.disciplines?.some(d=>d.storyId===element) ||
+        !Array.isArray(inputSources) || !inputSources.length || inputSources.length>3) return;
+    const keys=[], slots=[], singles=Object.create(null);
+    for (const source of inputSources) {
+      const {key,branch,single,ability,detail}=source || {};
+      if (![1,2,3].includes(key) || keys.includes(key) || typeof detail!=='string' || !detail.trim() ||
+          Object.keys(source).some(k=>!['key','branch','single','tier','ability','detail'].includes(k))) return;
+      const story=validId(branch) && own(branches,branch)?.[1];
+      if (ability!==undefined) {
+        if (!validId(ability) || ability===id || branch!==undefined || single!==undefined ||
+            source.tier!==undefined || element==='E-08') return;
+      } else if (single!==undefined) {
+        if (!validId(single) || single===id || singles[single] || own(linked,single) || own(bindings,single) ||
+            element==='E-08' || (branch!==undefined && story!==element) ||
+            !Number.isInteger(source.tier) || source.tier<0 || source.tier>tier) return;
+        singles[single]={parent:id,keys:[key],tier:source.tier,detail};
+      } else if (!story || !story.startsWith('BP-') || source.tier!==undefined) return;
+      keys.push(key);
+      slots[key-1]={branch,single,ability,detail};
+    }
+    return {element,tier,keys,slots,singles};
+  }
+  const parentPress=(main,spec,key)=>main?.study?.inputs?.[spec.keys ? spec.keys.indexOf(key) : key-1];
   function unique(list,id) {
     if (!Array.isArray(list)) return;
     const matches = list.filter(item=>item?.id===id);
@@ -107,7 +192,7 @@
         outcome.branchId!=='branch.'+id || outcome.motionId!==motion.id ||
         motion.code!==code || motion.role!==id ||
         A.outcomeById?.(id)!==outcome || A.motionById?.(motion.id)!==motion) return;
-    return {label:body?ability.name:outcome.name,
+    return {label:body?ability.name:outcome.name,abilityId:family,
       source:[story,family,outcome.branchId,motion.id,code].join(' · ')};
   }
 
@@ -122,9 +207,9 @@
   }
   // Resolve the live registration on every inspection. A removed or
   // replaced single must never leave a previously successful lookup behind.
-  function solo(id,parent,key) {
-    const a=art(id), main=art(parent), ref=own(linked,id);
-    const s=a?.study, input=s?.inputs?.[0], press=main?.study?.inputs?.[key-1];
+  function solo(id,parent,key,spec) {
+    const a=art(id), main=art(parent), ref=own(linked,id) || own(spec.singles,id);
+    const s=a?.study, input=s?.inputs?.[0], press=parentPress(main,spec,key);
     if (ref?.parent!==parent || ref.keys.length!==1 || ref.keys[0]!==key ||
         a?.id!==id || a.kind!=='single' || a.parent!==parent || !playable(a) ||
         main?.id!==parent || main.kind!=='combo' || a.element!==main.element ||
@@ -134,18 +219,19 @@
         input[1]!==press[1] || input[1]!== (ref.label || a.title)) return;
     return a;
   }
-  function inspect(id) {
+  function inspect(id,resolve=key=>A.skillLibrary?.ability(key)) {
     const counts={body:0,element:0,total:0};
-    if (typeof id!=='string') return {status:'invalid',rows:[],issues:['招式标识无效'],counts};
-    const a=art(id), child=own(linked,id), parent=child?.parent || id;
-    const main=art(parent), spec=own(bindings,parent), inputs=a?.study?.inputs;
+    if (!validId(id)) return {status:'invalid',rows:[],issues:['招式标识无效'],counts};
+    const a=art(id), fixed=own(linked,id), parent=fixed?.parent ?? (own(bindings,id) ? id : a?.parent ?? id);
+    const main=validId(parent) && art(parent), spec=main && (own(bindings,parent) || authored(main));
+    const child=fixed || own(spec?.singles,id), inputs=a?.study?.inputs;
     const issues=[], rows=[];
     if (!spec || !a || !Array.isArray(inputs))
       return {status:'invalid',rows,issues:['缺少招式或按键来源登记'],counts};
-    const keys=child?.keys || spec.slots.map((_,i)=>i+1);
+    const keys=child?.keys || spec.keys || spec.slots.map((_,i)=>i+1);
     const kind=keys.length===1?'single':'combo';
     if (!playable(a) || a.id!==id || a.parent!==child?.parent || a.kind!==kind || a.element!==spec.element ||
-        main?.id!==parent || main.parent || main.kind!=='combo' || main.tier!==spec.tier ||
+        main?.id!==parent || main.parent || main.kind!==(spec.keys?.length===1?'single':'combo') || main.tier!==spec.tier ||
         main.element!==spec.element || (child && (a.tier!==child.tier || a.ready!==main.ready ||
           a.study===main.study || a.layers===main.layers))) issues.push('招式、阶位或所属主招不匹配');
     if (inputs.length!==keys.length || inputs.length>3) issues.push('按键数量与来源不符');
@@ -174,7 +260,7 @@
       const inherited=spec.slots[keys[i]-1], override=own(overrides,keys[i]);
       const slot=override || inherited;
       const row={key:Number.isInteger(key)?key:0,label:'未绑定',source:'',detail:slot?.detail || '',
-        kind:slot?.single?'element':'body',status:'complete'};
+        kind:slot?.single || slot?.ability?'element':'body',status:'complete'};
       const fail=message=>{row.status='invalid';issues.push('第'+(i+1)+'步'+message);};
       rows.push(row);
       if (used.has(key)) { fail('按键重复或冲突'); continue; }
@@ -185,7 +271,7 @@
         fail('按键或时机无效'); continue;
       }
       previous=t;
-      const press=main?.study?.inputs?.[key-1];
+      const press=parentPress(main,spec,key);
       const parentLabel=override?branch(inherited?.branch,spec.element)?.label:text;
       if (child && (!Array.isArray(press) || press[0]!==key || !parentLabel || press[1]!==parentLabel))
         fail('按键与主招绑定冲突');
@@ -195,11 +281,22 @@
         if (source) Object.assign(row,source);
         else fail('缺少有效动作分支 '+slot.branch);
       }
+      if (slot.ability) {
+        const basic=resolve(slot.ability);
+        if (!basic || basic.tier>main.tier || basic.ownerId===parent || basic.element!==main.element)
+          fail('缺少同系且阶位相符的已入库单招 '+slot.ability);
+        else {
+          row.label=basic.name;
+          row.abilityId=basic.id;
+          row.source=[basic.storyId,basic.id,'K'+basic.tier,basic.source].join(' · ');
+        }
+      }
       if (slot.single) {
-        const single=solo(slot.single,parent,key);
+        const single=solo(slot.single,parent,key,spec);
         if (!single) fail('缺少匹配的独立单招 '+slot.single);
         else {
-          if (!slot.branch) row.label=linked[slot.single].label || single.title;
+          row.abilityId=slot.single;
+          if (!slot.branch) row.label=own(linked,slot.single)?.label || single.title;
           row.source=[row.source || spec.element,slot.single,'K'+single.tier].join(' · ');
         }
       }

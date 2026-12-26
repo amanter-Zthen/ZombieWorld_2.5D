@@ -11,7 +11,7 @@ const slots={
   thunder:['thunderseed','rush','thunderfall'],metal:['metalform','jump','sweep'],
   cinder:['cindercoat','jump','sweep']
 };
-const physical={slide:'BP-DASH',rush:'BP-DASH',jump:'BP-JUMP',sweep:'BP-ATK',kick:'BP-ATK'};
+const physical={slide:'BP-DASH',rush:'BP-DASH',jump:'BP-JUMP',sweep:'BP-ATK',kick:'BP-ATK',punch:'BP-ATK'};
 const children={
   cinderjump:{parent:'cinder',keys:[1,2]},
   cinderstrike:{parent:'cinder',keys:[1,3]},
@@ -52,15 +52,16 @@ for(const src of scripts){
   }
   const before={...ctx.Arena?.arts};
   vm.runInContext(read(src),ctx,{filename:src,timeout:3000});
-  if(!files.includes(src))continue;
   for(const [id,record] of Object.entries(before))equal(ctx.Arena.arts[id],record,src+' replaced '+id);
-  for(const id of wanted)if(Object.hasOwn(ctx.Arena.arts,id) && !Object.hasOwn(before,id)){
-    equal(src,'samples/'+(children[id]?.parent||id)+'.js',id+' source');
+  for(const id of Object.keys(ctx.Arena?.arts||{}))if(!Object.hasOwn(before,id)){
+    const at=scripts.indexOf(src);
+    ok(src.startsWith('samples/') && at>start && at<scripts.indexOf('samples/performance.js'),id+' registration order');
+    equal(scripts.lastIndexOf(src),at,src+' loaded twice');
     owners.set(id,src);
   }
 }
 const A=ctx.Arena,D=A.direction;
-const decisions=['rising','falling','drive','orb','briar'],approved=Array.from(A.artLibrary,r=>r.id);
+const decisions=['rising','falling','drive','orb','briar','thunder','tide'],approved=Array.from(A.artLibrary,r=>r.id);
 ok(Object.isFrozen(A.artLibrary));
 deepEqual(approved.slice(0,decisions.length),decisions);
 const wood=A.artLibrary[4];
@@ -70,26 +71,39 @@ deepEqual([...wood.linked],['briarbind']);
 equal(A.arts.briarbind.parent,wood.id);
 equal(A.arts.briar.ready,1798312975879);
 ok(!approved.includes('briarbind'),'the linked single has no separate visual approval');
+for(const [index,title,tier,element,linked] of [
+  [5,'紫霄雷庭',5,'E-07',['thunderseed','thunderfall']],
+  [6,'踏浪翻踢',3,'E-03',['tidecall']]
+]){
+  const row=A.artLibrary[index];
+  deepEqual([row.title,row.tier,row.element,...row.linked],[title,tier,element,...linked]);
+  for(const key of linked){
+    equal(A.arts[key].parent,row.id);
+    equal(A.skillLibrary.ability(key)?.ownerId,row.id,key+' missing from the learned singles');
+  }
+}
 equal(new Set(approved).size,approved.length,'duplicate library entry');
 for(const row of A.artLibrary){
   ok(Object.isFrozen(row) && Object.isFrozen(row.dependencies));
   equal(row.scope,'visual');equal(row.status,'approved');equal(row.approved,true);
-  ok(row.title && row.element && row.tier && row.kind);
+  ok(row.title && row.element && (row.tier || !decisions.includes(row.id) && row.tier===0) && row.kind);
+  if(owners.has(row.id))equal('Arena/'+owners.get(row.id),row.source,row.id+' source');
   for(const file of [row.source,...row.dependencies])ok(scripts.includes(path.posix.relative('Arena',file)),row.id+' needs '+file);
   ok(A.sequence.cut(row.id)?.frames.length && D.layers(row.id)?.length,row.id+' unavailable');
 }
-const missing=wanted.filter(id=>!A.arts[id]?.ready);
-for(const id of Object.keys(A.arts))ok(wanted.includes(id) || approved.includes(id),id+' needs an input contract');
+// Keep independent expectations for the original seven. Discover all other
+// performances from their actual scripts, including unapproved studies.
+const installed=Object.keys(A.arts);
+const missing=[...new Set([...wanted,...installed])].filter(id=>!A.arts[id]?.ready);
 if(!partial)deepEqual(missing,[],'Unfinished performances. Use --available during authoring.');
 const queue=Object.values(A.arts).filter(a=>a.ready>0 && !a.parent && !approved.includes(a.id))
   .sort((a,b)=>a.ready-b.ready).map(a=>a.id);
 for(const id of Object.keys(mains))equal(queue.includes(id),A.arts[id]?.ready>0 && !approved.includes(id),id);
 for(const id of Object.keys(children))ok(!queue.includes(id),id+' appeared as a main card');
-const incomplete=new Set(missing.map(id=>children[id]?.parent||id));
+const incomplete=new Set(missing.map(id=>children[id]?.parent||A.arts[id]?.parent||id));
 const inspect=id=>A.artInputs.inspect(id);
 function checkInputs(id){
-  const a=A.arts[id],parent=children[id]?.parent||id;
-  const keys=children[id]?.keys||slots[id].map((_,i)=>i+1);
+  const a=A.arts[id],parent=children[id]?.parent||a.parent||id;
   const report=inspect(id);
   if(partial && incomplete.has(parent) && report.status!=='complete'){
     ok(report.issues.length && !approved.includes(id));
@@ -99,25 +113,36 @@ function checkInputs(id){
   equal(report.status,'complete',id+' '+report.issues.join(' / '));
   equal(report.issues.length,0);
   const {rows,counts}=report;
+  const original=wanted.includes(id);
+  const keys=original ? children[id]?.keys||slots[id].map((_,i)=>i+1) : Array.from(a.study.inputs,step=>step[0]);
   deepEqual(Array.from(rows,r=>r.key),keys);
   equal(counts.total,keys.length);
   equal(counts.total,counts.body+counts.element);
-  const expected=k=>children[id]?.slotOverrides?.[k] ?? slots[parent][k-1];
-  equal(counts.element,keys.filter(k=>!physical[expected(k)]).length);
+  function expected(k){
+    if(!original)return A.arts[parent].inputSources.find(s=>s.key===k);
+    const source=children[id]?.slotOverrides?.[k] ?? slots[parent][k-1];
+    return physical[source]?{branch:source}:{single:source};
+  }
+  equal(counts.element,keys.filter(k=>expected(k).single || expected(k).ability).length);
   for(const [i,row] of rows.entries()){
-    const source=expected(keys[i]);
+    const {branch,single,ability}=expected(keys[i]);
     equal(row.status,'complete');
     equal(row.key,a.study.inputs[i][0]);
     ok(row.detail && row.label && row.source);
-    if(physical[source]){
+    if(ability){
+      const basic=A.skillLibrary.ability(ability);
+      equal(row.kind,'element');
+      equal(row.label,basic.name);
+      ok(row.source.includes(ability) && row.source.includes(basic.source));
+    }else if(!single){
       equal(row.kind,'body');
-      ok(row.source.includes(physical[source]) && row.source.includes('motion.'+source));
-      equal(row.label,A.catalog.abilities.find(b=>b.storyId===physical[source]).name);
+      ok(row.source.includes(physical[branch]) && row.source.includes('motion.'+branch));
+      equal(row.label,A.catalog.abilities.find(b=>b.storyId===physical[branch]).name);
     }else{
       equal(row.kind,'element');
-      ok(row.source.includes(source) && row.source.includes(mains[parent]));
-      equal(row.label,A.arts[source].study.inputs[0][1]);
-      if(source==='cindercoat'){
+      ok(row.source.includes(single) && row.source.includes(original?mains[parent]:a.element));
+      equal(row.label,A.arts[single].study.inputs[0][1]);
+      if(single==='cindercoat'){
         equal(row.label,'火焰附身');
         ok(row.source.includes('K4') && !row.source.includes('motion.spray'));
         equal(A.motionById(A.outcomeById('spray').motionId).code,'M-0010');
@@ -125,7 +150,7 @@ function checkInputs(id){
     }
   }
 }
-for(const id of wanted)if(A.arts[id])checkInputs(id);
+for(const id of installed)checkInputs(id);
 // A readable word or a cached positive lookup must not validate a stale
 // record. All mutations below are confined to this disposable VM.
 function invalidFixtures(){
@@ -205,9 +230,9 @@ function picker(id){
   ok(sheet,'review failed to open '+id);
   if(approved.includes(id))equal(badge.textContent,'已入库');
   if(queue.includes(id))equal(badge.textContent,'待监制');
-  if(id==='briarbind'){
+  if(A.arts[id]?.kind==='single' && approved.includes(A.arts[id].parent) && !approved.includes(id)){
     equal(badge.textContent,'关联单招');
-    ok(sheet.includes('data-parent="briar"'),'missing return to the approved parent');
+    ok(sheet.includes('data-parent="'+A.arts[id].parent+'"'),'missing return to the approved parent');
   }
   deepEqual(Array.from(nav.matchAll(/data-study="([^"]+)"/g),m=>m[1]),queue);
   deepEqual(Array.from(nav.matchAll(/data-library="([^"]+)"/g),m=>m[1]),approved);
@@ -229,7 +254,7 @@ function checkLinks(parent){
   for(const id of [parent,...linked])deepEqual(picker(id).sort(),[...linked].sort());
 }
 checkLinks('rising');
-for(const id of Object.keys(mains))if(A.arts[id]?.ready)checkLinks(id);
+for(const id of installed)if(A.arts[id].ready && !A.arts[id].parent)checkLinks(id);
 
 // Record paint calls and geometry only when comparing frames. The exhaustive
 // pass still rejects bad coordinates, unbalanced state and invisible solos.
@@ -447,16 +472,21 @@ if(!incomplete.has('cinder'))checkCinder();
 
 function check(art){
   const {id,element,kind,tier,study:s,layers}=art;
-  equal(owners.get(id),'samples/'+(art.parent||id)+'.js');
-  equal(element,mains[art.parent||id]);
-  equal(art.parent,children[id]?.parent);
+  const original=wanted.includes(id);
+  if(original){
+    equal(owners.get(id),'samples/'+(art.parent||id)+'.js');
+    equal(element,mains[art.parent||id]);
+    equal(art.parent,children[id]?.parent);
+  }
   if(art.parent){
     const parent=A.arts[art.parent];
-    equal(kind,children[id].keys.length===1?'single':'combo');
+    equal(owners.get(id),owners.get(art.parent),id+' linked source');
+    equal(element,parent.element);
+    if(original)equal(kind,children[id].keys.length===1?'single':'combo');
     equal(art.ready,parent.ready);
     ok(art.tier<=parent.tier && s!==parent.study && layers!==parent.layers);
   }
-  ok(['combo','single'].includes(kind) && Number.isInteger(tier) && tier>=1 && tier<=5,id);
+  ok(['combo','single'].includes(kind) && Number.isInteger(tier) && tier>=(original?1:0) && tier<=5,id);
   ok(Number.isSafeInteger(art.ready) && (art.ready===0 || art.ready>=1e12),id+' readiness');
   for(const field of ['title','idea','scale','poseNote'])ok(art[field]?.trim(),id+' '+field);
   const {join,contact,peak,end,hold}=s;
@@ -466,7 +496,11 @@ function check(art){
     ok(peak>0 && peak<end);
   }else ok(join<=contact && contact<=peak && peak<end,id+' release order');
   if(id==='metalform')equal(contact,-1);
-  ok(!('strike' in s || 'air' in s || 'dash' in s) && !s.dust.length,id+' must own its effects');
+  if(original)ok(!('strike' in s || 'air' in s || 'dash' in s) && !s.dust.length,id+' must own its effects');
+  else if(s.strike){
+    ok(A.outcomeById(s.strike)?.hit,id+' needs a catalog contact');
+    ok(Number.isInteger(s.fade) && contact>=0 && s.fade>contact && s.fade<=end,id+' strike fade');
+  }
   if(s.focus){
     const timing=s.focus.slice(0,4);
     ok(timing.length===4 && timing.every((n,i)=>n>=0 && n<=end && (!i||n>=timing[i-1])),id+' focus');
@@ -495,7 +529,12 @@ function check(art){
   }else deepEqual(timeline,off.timeline);
   equal(timeline.length,frames.length+hold+extra);
   const draw=f=>A.draw(canvas,{state:f,config,reviewId:id});
-  const pose=t=>record(()=>A.performance.draw(c,{x:0,y:0,z:0},frames[t].sequence));
+  function pose(t){
+    const trace=record(()=>A.performance.draw(c,{x:0,y:0,z:0},frames[t].sequence));
+    // Cubic interpolation can round the last guard key by ~1e-15 px.
+    // Preserve exact comparisons for every original choreography.
+    return original?trace:trace.map(call=>call.map(v=>typeof v==='number'?Math.round(v*1e9)/1e9:v));
+  }
   if(id==='metalform')deepEqual(pose(art.followUp.at),pose(end),'single holds its armed guard');
   else deepEqual(pose(0),pose(end),id+' guard recovery');
   notDeepEqual(pose(0),pose(peak),id+' static pose');
@@ -529,7 +568,8 @@ function check(art){
     equal(tier,5);
     ok(frames.some(f=>f.player.z>0 && f.player.vx>0),'forward airborne travel');
   }
-  ok(layers.length>=3 && layers.length<=8);
+  if(original)ok(layers.length>=3 && layers.length<=8);
+  else ok(layers.length,id+' needs an inspectable layer');
   equal(new Set(layers.map(l=>l.id)).size,layers.length);
   deepEqual(D.layers(id),layers);
   const initial=D.read(id);
@@ -554,7 +594,7 @@ function check(art){
   deepEqual(record(()=>draw(frames[peak])),full,id+' seek changed the peak');
   ok(clean===JSON.stringify(cut),id+' mutated a frame');
 }
-for(const id of wanted)if(A.arts[id]){equal(id,A.arts[id].id);check(A.arts[id]);}
+for(const id of installed){equal(id,A.arts[id].id);check(A.arts[id]);}
 ok(catalog===JSON.stringify(A.catalog),'street catalog changed');
 ok(baseline===snapshot(),'street state, configuration or recording changed');
 deepEqual(writes,[]);

@@ -184,7 +184,7 @@
   function wave(c,p,sequence) {
     const t=sequence.t-sequence.contact;
     if (t<0 || t>=18 || p.z>0) return;
-    c.save(); c.translate(sequence.impactX ?? p.x,p.y);
+    c.save(); c.translate(sequence.impactX ?? p.x,sequence.impactY ?? p.y);
     const alpha=c.globalAlpha;
     for (let i=0;i<28;i++) {
       const angle=i*Math.PI/14, u=unit((t+1-(i%4)*.6)/(12+i%6));
@@ -205,7 +205,7 @@
   // coordinate so the rocks stay put when the player pushes back up.
   function foreground(c,p,seq) {
     if (p.z>0 || seq.t<seq.contact) return;
-    c.save(); c.translate(seq.impactX ?? p.x,p.y);
+    c.save(); c.translate(seq.impactX ?? p.x,seq.impactY ?? p.y);
     heave(c,seq.t-seq.contact,true);
     c.restore();
   }
@@ -246,7 +246,7 @@
     const seq=s.sequence, t=seq.t-seq.contact;
     if (p.z>0 || t<0 || t>=41 || !s.action) return;
     const {reach}=globalThis.Arena.outcomeById(s.action.outcomeId).hit;
-    c.save();c.translate(seq.impactX ?? p.x,p.y);
+    c.save();c.translate(seq.impactX ?? p.x,seq.impactY ?? p.y);
     cracks(c,{reach},t,c.globalAlpha*unit((41-t)/15));
     c.restore();
   }
@@ -370,7 +370,7 @@
     const end = guided ? 41 : s.duration - s.wind - 1;
     const alpha = c.globalAlpha * unit((s.duration - s.age) / 5);
     c.save();
-    c.translate(round(s.sequence?.impactX ?? s.x), round(s.y));
+    c.translate(round(s.sequence?.impactX ?? s.x), round(s.sequence?.impactY ?? s.y));
     if (t >= 0 && t < end && !s.z) {
       if (!guided && s.enabled('dive-cracks')) cracks(c, s, t, alpha * unit((end - t) / 15));
       if (s.enabled('dive-dust')) dust(c, s, t, alpha, end);

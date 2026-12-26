@@ -19,6 +19,8 @@ node tools/check-project.cjs full
 
 **Action, effect and skill production** use the studio workspace. It includes Arena, current system rules, sandbox references and archived trial checks. Heavy map imagery and archived character studies stay outside the working tree.
 
+**Quick playtest.** After extracting the repository, open [Arena/index.html](Arena/index.html) with its sibling folders intact. In **创造模式**, choose a tier and discipline under **招式 → 按阶选招**. Equip individual skills on the ordinary three buttons, then follow their actual key order. Try K5 雷 with 贯星雷梭 → 位移 → 凌霄引雷 or K3 水 with 引潮 → 位移 → 跳跃. To hand someone one offline file, run `node tools/export-sandbox.cjs` with Node 24 and share `WorkspaceData/Share/Linjiang.html`. Rebuild it after changes. The recipient needs only a browser. The file contains the built-in street, skills and training targets, with no local recordings, external route JSON or live directory access. Keep the generated copy out of Git. Use [the desktop launcher](Skills/Open.cmd) to test local file changes.
+
 ```sh
 git clone --filter=blob:none --sparse --single-branch --branch main https://github.com/amanter-Zthen/ZombieWorld_2.5D.git ZombieWorld-Studio
 cd ZombieWorld-Studio

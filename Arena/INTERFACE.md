@@ -28,6 +28,7 @@ core/logic.js
 core/world.js
 core/game.js
 core/view.js
+content/library/approved.js
 content/art-library.js
 samples/windstep.js
 samples/strata.js
@@ -41,6 +42,8 @@ samples/performance.js
 samples/wind.js
 core/direction.js
 core/sequence.js
+content/skill-library.js
+core/practice.js
 [UI]
 ```
 
@@ -48,13 +51,25 @@ core/sequence.js
 
 The player opens both profiles with `guided:true` and shared `focus` preference. The left and right selectors use the same live `game.config.tier`. Apply `Arena.guidedRoute(route,config)` to the catalog, then `game.gate(id)` for actual availability. K0 uses singles. From K1, guided `drive` uses `motion.punch` in both modes as a practice control. This bypasses the story and awakening flags for that drill alone. The campaign still requires both flags. Creative includes `rising` and `falling`. The archived route descriptions below apply to unguided use. Optional recipes keep their own gates.
 
-`game.offer()` returns null or `{keys,left,total,rate}` with zero-based eligible inputs. The clock runs at 120 Hz. Focus stretches up to 12 world ticks over the default 72 input ticks. Turning it off keeps the world-frame boundary. Changing tier invalidates the old prefix. Guided recordings use rules v4 in `arena-tape/1`. The v3 reader keeps its original behavior.
+`game.offer()` returns null or `{keys,left,total,rate}` with zero-based eligible inputs. The clock runs at 120 Hz. Focus stretches up to 12 world ticks over the default 72 input ticks. Turning it off keeps the world-frame boundary. Changing tier invalidates the old prefix. An unmodified guided drill can still use rules v4. A normal recording that uses the learned library stores its skill dependencies under rules v6 in `arena-tape/1`. The v3 reader keeps its original behavior.
+
+The street renderer reads the same offer for a player-centered vignette and up to 4% zoom. Reduced motion suppresses the zoom. Committing or missing an input releases the effect. Pause, reset, focus-off and inspection clear it. Camera transforms stay in the renderer and never enter hit tests or recordings. See [camera checks](camera-test.cjs).
+
+### Normal street skills and saved practice takes
+
+[Registry rows](content/library/approved.js) describe each `path` in technique IDs. The [input validator](content/art-library.js) checks sources and the [skill catalog](content/skill-library.js) resolves each single and combination after the study scripts load. Keep each `abilities` definition with its owner, even when multiple paths reuse it. See the [admission contract](content/library/README.md).
+
+`Arena.skillLibrary.ability(id)` and `.combo(id)` retrieve the registered records. For a guided creative game, `game.configure({tier:5,slots:['thunderfall','dash','thunderseed']})` gives **紫霄雷庭** on buttons **3 → 2 → 1**. Check `game.gate('skill.thunder')`, `Arena.learnedCombos(game.config)` and `game.offer()?.keys` for the live route and its next button. `game.configure({learnedRoutes:{thunder:false}})` turns off this combination while keeping the two lightning skills. The street uses `config.slots` throughout. `state.practiceId` stays empty.
+
+The first `game.press(slot)` starts the actor's track on the live map. Enter follow-ups in order before their authored cues or use `game.offer()` during the final 12 world ticks of each decision. Movement uses collision-checked root deltas along the opening heading. `state.practiceCast` tracks commitment and target evidence. `state.sequence.live` identifies the active pose and effects. A completed learned combination emits a `skill.`-prefixed route ID. Its `state.practiceCast.learned` flag distinguishes the ordinary slot path from historical preset recordings. Airborne openings can land without the strike. A gathered orb can leave the palm on its own. Standalone wind punch and ground shock borrow only their respective finishes. The throw and plant commit to one real target at release and recheck cover, height, range and immunity on contact. The plant can hold that target after the player recovers.
+
+For compatibility, [practice](core/practice.js) retains the historical `street` bindings for `game.practice(id)` and v5 takes. The default player uses the normal slot controls. Check these paths separately with `node Arena/slot-test.cjs` and `node Arena/practice-test.cjs`.
 
 ### Whole-move rehearsal
 
 The [motion timing archive](content/motion-curves.json) preserves two reusable curves, `heavyOverhead` and `groundSweep`. It separates observations in seconds from the original pre-revision 120 Hz Arena tracks. Reuse the normalized timing, root offsets and weapon angles with a new rig. The archive is an authoring reference and requires no runtime loader.
 
-**招式 → 招式监制** lists ready main studies awaiting approval in ascending readiness order. Linked singles and shorter combinations play independently in the same review box under their parent. The separate [visual library](content/art-library.js) preserves creator decision order. Each frozen `Arena.artLibrary` record has a stable `id`, Chinese `title`, `element`, `tier`, `kind`, project-relative `source` and `dependencies`. Its `scope:'visual'` approval covers the performance alone. Its optional `linked` array lists dependent study IDs. The fifth decision covers `briar` only. Its linked single `briarbind` remains available as **关联单招** without a separate library entry. The sample shelf, progression gates, physical routes and recordings keep their own identities and status.
+**招式 → 招式监制** lists ready main studies awaiting approval in ascending readiness order. Linked singles and shorter combinations play independently in the same review box under their parent. The [approval registry](content/library/approved.js) preserves creator decision order. Each frozen `Arena.artLibrary` record has a stable `id`, Chinese `title`, `element`, `tier`, `kind`, project-relative `source`, `dependencies` and `street` slots. `scope:'visual'` records what the creator accepted. Confirm street readiness separately through the resolved skills, inputs and live delivery. Its optional `linked` array lists dependent study IDs. The fifth decision covers `briar` only. Its linked single `briarbind` remains available as **关联单招** and through normal loadout selection under its parent approval. The sample shelf, progression gates, physical routes and recordings keep their own identities and status.
 
 Each new classic script registers `Arena.arts[id]` before [performance.js](samples/performance.js). Set `ready:0` while drafting. After validating the work, record the completion time as a literal Unix timestamp in milliseconds. Keep that value stable across reloads. Filter out drafts, children with a `parent` and library IDs when assembling the main review list. Keep the current selection by ID as work arrives. A creator decision places a performance in the library.
 
@@ -62,7 +77,7 @@ Each record provides `title`, `tier`, `element`, `kind` (`combo` or `single`), `
 
 #### Input sources and linked studies
 
-Use at most three active slots. Register each slot in the [input registry](content/art-library.js) and keep `study.inputs` as ordered `[oneBasedKey, ChineseBaseLabel, tick]` triples starting at tick 0. Keep a step, stance, formation or release cue in `study.beats`. A label alone never creates an ability. The four approved pilots retain their earlier input contract.
+Use at most three active slots. On each new main record, supply `inputSources` in press order, one per `study.inputs` triple `[oneBasedKey, ChineseBaseLabel, tick]` starting at tick 0. Use `branch` for a physical action, `ability` for a shared single or `single` and `tier` for a new linked single. Follow the [contribution example](content/library/README.md). The [input validator](content/art-library.js) keeps the earlier studies' pinned sources. Keep a step, stance, formation or release cue in `study.beats`. A label alone never creates an ability.
 
 | Main study | Button 1 | Button 2 | Button 3 |
 | --- | --- | --- | --- |
@@ -146,12 +161,12 @@ The frozen `Arena.routeLimits` in [routes.js](content/routes.js) is also availab
 
 * `const game = Arena.create({seed:7, mapId:'city-07', config:{}})` accepts optional parameters.
 * `game.step(ticks=1)` runs 120 ticks per second. `game.move(x,y)` holds a vector until changed. Release via (0,0). `game.press(index)` takes a zero-based slot on keydown edge only. `game.pause(bool)` affects both clocks. UI owns keyboard, focus, clock scheduling and storage.
-* `game.configure(partial)` merges weights and routes by ID, replaces the complete slots array. Re-read `game.config` after every change. For occupied swaps, swap both slot IDs in the passed array. Empty uses null. The slot array always has length 3. All weights zero disables that family. Use one positive weight for a fixed outcome.
+* `game.configure(partial)` merges weights, routes and learnedRoutes by ID, replaces the complete slots array. Re-read `game.config` after every change. For occupied swaps, swap both slot IDs in the passed array. Empty uses null. The slot array always has length 3. All weights zero disables that family. Use one positive weight for a fixed outcome.
 * `game.reset({mapId,seed})` takes optional overrides, keeps config and starts a new tape. `game.place(x,y,tags={})` returns entity ID or null for invalid position. `game.remove(entityId)` and `game.tag(entityId,tagId,value)` return boolean. `game.resetTargets()` restores current encounter. Tag keys include the prefix, e.g. `tag:metal`, values are numeric 0 or 1.
 * `game.reset({keepTargets:true})` retries the same map with current dummy placements and tags at their original ground positions. A conflict with the starting footprint restores the Field layout and sets `game.state.resetWarning`. An empty layout is valid. Temporary arrangements are session-only unless included in a recording.
 * `game.tape()` returns JSON-ready recording from reset through current clock. `game.replay(tape)` starts timed playback from the beginning, advance using step. `game.stopReplay()` leaves playback at the current frame. `game.state.replaying` is false after the last frame. Pause is available while replaying. UI can keep and restore a separate live session by using a second game.
 * `Arena.draw(canvas,game,{debug:false})` renders to current canvas. Logical coordinates are 800×450. `Arena.preview(canvas,motionId,phase)` displays a single motion at normalized phase 0–1. Resize by CSS for layout.
-* `Arena.loadField(raw)` validates maps, enemies and encounters atomically. It throws on bad input and returns the new map list on success. Use `game.reset({mapId})` to enter a newly loaded field. Invalid startup data uses the local fallback. The desktop polls [sample route files](samples/routes/README.md) and applies them on page load or confirmed reload. An invalid edit reports a warning and preserves the running attempt.
+* `Arena.loadField(raw)` validates maps, enemies and encounters atomically. It throws on bad input and returns the new map list on success. Use `game.reset({mapId})` to enter a newly loaded field. Invalid startup data uses the local fallback. The desktop watches the approved registry, linked scripts and [sample route files](samples/routes/README.md). When the player confirms the displayed revision, a one-use handoff preserves compatible creative slots, tier and learned-route switches in that tab for up to 30 seconds. A new window starts independently. An invalid edit reports a warning and preserves the running attempt.
 * `Arena.validateTape(raw)` validates an `arena-tape/1` object and returns detached data or throws. Records contain rules, seed, map, config, commands and duration. An optional `setup` stores custom starting placements separately from the recorded map. An initial configuration snapshot is followed by sparse changes, including disabled alternatives. Replay supports recordings made against matching rules with up to 200,000 commands. Legacy recording formats stay with their original players. Pause spans consume no recorded ticks.
 * Use `game.tape()` for interchange. The [records panel](ui/records.js) uses `game.localTake()` internally to share the rules and mode defaults across local takes. It reads older histories and restores the complete initial switches on export. Reordering keys inside an optional recipe's `requirements` preserves replay compatibility. Changed gates or route order require the matching catalog.
 

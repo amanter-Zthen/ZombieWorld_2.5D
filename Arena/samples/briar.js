@@ -24,6 +24,7 @@
       poseNote:'沿用 BODY-001 守势。'+(solo?'近身沉肩，压腕贴地放藤，随后抽手。':'下铲分支改为低滑送藤，与单招共用落掌和提腕。'),
       study:{
         join:plant,contact:hit,peak:pulses[0]+2,end,hold:solo?2:3,
+        recoverAt:pulses[0]+16,unbind:release,
         focus:solo?[2,8,13,20,.68]:[16,26,32,41,.78],
         inputs:solo?[[2,'缠藤',0]]:[[1,'位移',0],[2,'缠藤',mark]],
         beats:[...(solo?[[0,'近身起势']]:[[0,'沉胯'],[10,'贴地滑进']]),[mark,'探掌引藤'],
@@ -133,7 +134,7 @@
 
   // Travel is anchored to the palm's planted world coordinate. Advect the
   // crests at different speeds, then follow the lead tip with each tail.
-  function runners(c,t,cfg,shade) {
+  function runners(c,t,cfg,shade,live) {
     const start=cfg.mark+6,x0=cfg.x+14,span=448-x0;
     if(t<=start || t>=cfg.hit+21)return;
     const short=cfg===single;
@@ -150,6 +151,11 @@
         const ripple=sin(phase)+.22*sin(phase*1.8+1.7);
         const y=232+sin(PI*v)*(ripple*(short?2.1:4.2)+[0,2.1,-2.5][i])-v*2;
         const crest=sin(f*PI*.5)*(1-ease(t,arrive,arrive+8));
+        if(live){
+          const {from,to}=live,dx=to.x-from.x,dy=to.y-from.y,len=Math.hypot(dx,dy)||1;
+          const side=y-232+v*2;
+          return [from.x+dx*v-side*dy/len,from.y+dy*v+side*dx/len+(shade?2:-crest*2.3)];
+        }
         return [x0+span*v,y+(shade?2:-crest*2.3)];
       };
       strand(c,at,1,(i===0?3.1:2.1)*(1-tail),false,shade);
@@ -282,13 +288,28 @@
   }
 
   function paint(c,p,s,front,on,cfg) {
-    const q=s.sequence, t=q.t, target=s.targets[0];
+    const q=s.sequence, t=q.t;
     const {hit,mark,pulses,release}=cfg;
     if(t<mark-6 || t>=release+26)return;
+    if(q.live && !q.vine && !q.committed)return;
+    if(front && on('bud') && t<mark+15)cast(c,p,q,cfg);
+    if(!q.live || q.vine){
+      if(!front && on('shade'))runners(c,t,cfg,true,q.vine);
+      if(front && on('hook'))runners(c,t,cfg,false,q.vine);
+    }
+    let target=s.targets[0];
+    if(q.live){
+      target=s.targets.find(actor=>actor.id===q.vine?.targetId);
+      if(!target || target.tags['tag:invulnerable'] ||
+          t<release && target.reaction?.bind?.castId!==q.vine.castId)return;
+      // Plant geometry was authored around the rehearsal ankle. Rebase that
+      // local coordinate system on the actual bound actor for both passes.
+      c.translate(target.x-458,target.y-232);
+      target={x:458+(target.reaction?.bind?.shiver || 0),pulse:target.pulse};
+    }
     const age=t-hit, dt=target.pulse?t-pulses[target.pulse-1]:Infinity;
     const tight=1-ease(dt,1,14), wilt=ease(t,release-11,release);
     if(!front && on('shade')) {
-      runners(c,t,cfg,true);
       if(t>=hit && t<release){
         c.save(); c.translate(458,233); c.scale(34,10); c.globalAlpha*=ease(age,0,12)*(1-wilt);
         const g=c.createRadialGradient(0,0,0,0,0,1);
@@ -296,8 +317,6 @@
         c.fillStyle=g; c.fillRect(-1,-1,2,2); c.restore();
       }
     }
-    if(front && on('bud') && t<mark+15)cast(c,p,q,cfg);
-    if(front && on('hook'))runners(c,t,cfg,false);
     if(!front && on('leaf'))branches(c,t,age,q.worldTick,false,tight,wilt);
     if(front && on('thorn'))branches(c,t,age,q.worldTick,true,tight,wilt);
     if(on('hook'))coil(c,age,front,target,tight,wilt);

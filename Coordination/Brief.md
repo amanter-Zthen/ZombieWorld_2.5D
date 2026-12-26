@@ -2,11 +2,11 @@
 
 **Gameplay entry.** Start with [Arena](../Arena/README.md) and its [interface](../Arena/INTERFACE.md). Test skills with `BODY-001` and stable motion IDs before adding balance. Keep the street, skill controls, motion review, staging and replay in one administrator playtest window. Follow [the latest direction](Dispatch.md). Story ownership remains separate.
 
-**Sample review.** [智能体实验样板](../Arena/samples/README.md) tracks unconfirmed content and its dependencies. Only the creator can confirm an item. Rule-mode use and test results leave its review status unchanged.
+**Sample review.** [智能体实验样板](../Arena/samples/README.md) tracks unconfirmed content and its dependencies. Only the creator can confirm an item. Rule-mode use and test results leave its review status unchanged. One creator decision must reach the normal tier and element selectors, editable ability slots, live combo matching, and **招式监制 → 已入库**. Confirm playable street behavior and a clean offline copy before marking integration complete. See the [current acceptance checks](Dispatch.md).
 
 **Active production order.** Use the mannequin to exercise skills and get the playable game loop working first. The hooded character is provisional. Character production remains paused until the game works end to end. [Current direction and preserved feedback](Dispatch.md) · [Combat design](../Story/GameSystems/战斗与成长体系.md). No ongoing art, skeleton transfer or cloth task is assigned.
 
-**Dispatch settings** — The primary conversation coordinates assignments. Default to xhigh unless the creator requests a different effort. Keep parallel ownership narrow and reuse the current author for follow-up work.
+**Dispatch settings** — The primary conversation coordinates assignments. Default to xhigh unless the creator requests a different effort. Keep parallel ownership narrow and reuse the current author for follow-up work. For skill work, assign production and independent integration checks to separate owners when needed. Keep source investigations with the assignees. The coordinator tracks ownership, current decision, verification and any blocker. Use the [skill intake guide](../Arena/content/library/README.md) before authoring.
 
 **Working entry** — Use the [desktop launcher](../Skills/Open.cmd) or [offline street](../Arena/index.html). Follow the [task manifest](../workspaces.json) and [workspace instructions](../CONTRIBUTING.md#workspaces). [Kinetics](../Kinetics/index.html) and [Workbench](../Workbench/README.md) remain archived with their original formats, builds and regression evidence. Arena has its own simulation and recordings. Evaluate changes by observable behavior.
 

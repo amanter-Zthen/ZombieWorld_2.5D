@@ -2,24 +2,24 @@
 'use strict';
 const {equal,deepEqual,ok,match} = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-for (const file of ['../Lab/stage','./content/tags','./samples/catalog','./samples/builds',
+for (const file of ['../Lab/stage','./content/tags','./samples/catalog','./samples/tiers','./samples/builds',
   './samples/presets','./content/routes','./content/field','./core/logic','./core/world','./core/game'])
   require(file+'.js');
 const A = globalThis.Arena;
-const scripts = ['recipes','skills','records','arena'].map(name => {
+const scripts = ['icons','recipes','tiers','skills','records','arena'].map(name => {
   const filename = path.join(__dirname,'ui',name+'.js');
   return new vm.Script(fs.readFileSync(filename,'utf8'),{filename});
 });
 
-function browser() {
+function browser(storage = new Map()) {
   let now = 100, frame;
-  const nodes = new Map(), storage = new Map();
+  const nodes = new Map();
   const listen = function(type,fn) { this['on'+type] = fn; };
   function element(id) {
     const node = {id,dataset:{},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},
       addEventListener:listen,children:[],append(child){this.children.push(child);},replaceChildren(){this.children=[];},
       querySelector:get,querySelectorAll(){return this.children;},setAttribute(){},insertAdjacentHTML(){},
-      contains:()=>false,matches:()=>false,focus(){},showModal(){this.open=true;},setPointerCapture(){},
+      contains:()=>false,matches:()=>false,focus(){},showModal(){this.open=true;},close(){this.open=false;},setPointerCapture(){},
       clientWidth:800,clientHeight:450,getBoundingClientRect:()=>({width:800,height:450,left:0,top:0}),
       getContext:()=>({drawImage(){}})};
     node.firstElementChild = {parentNode:node,style:{},querySelector:get,querySelectorAll:()=>[]};
@@ -41,8 +41,11 @@ function browser() {
     if (down) window.onkeydown({code,target:get('stage'),preventDefault(){}});
     if (up) window.onkeyup({code});
   }
-  return {ui:window.ArenaUI,window,get,key,wait(ms){now+=ms;},draw(lag=0){frame(now-lag);}};
+  return {ui:window.ArenaUI,window,get,key,storage,wait(ms){now+=ms;},draw(lag=0){frame(now-lag);}};
 }
+
+// Reuse the same real device handlers and deterministic frame clock for street practice.
+if (require.main !== module) { module.exports = browser; return; }
 
 // A 50 ms hold always moves for six ticks. Include a split at a fractional tick,
 // a frame immediately before release and a stale frame delivered after release.

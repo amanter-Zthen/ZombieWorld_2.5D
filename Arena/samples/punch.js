@@ -217,6 +217,7 @@
     // must continue past the target instead of being reeled back to the glove.
     const anchor = globalThis.Arena.performance.hand(p,{...sequence,t:sequence.contact});
     c.save();c.translate(anchor.x,anchor.y);
+    if (sequence.live) c.rotate(Math.atan2(sequence.dy,sequence.dx));
     const alpha = c.globalAlpha;
     if (on('mass')) {
       const load = unit((t+10)/9), release = unit((t+1)/3);
@@ -275,11 +276,13 @@
     const t = sequence.t - sequence.contact;
     if (t < -9 || t >= 29) return;
     const hand = globalThis.Arena.performance.hand(ctx, sequence);
+    function turn(){ if (sequence.live) c.rotate(Math.atan2(sequence.dy,sequence.dx)); }
     const alpha = c.globalAlpha;
     c.save();
     try {
       if (enabled('punch-wake') && t >= -7 && t < 16) {
         c.save();c.translate(ctx.x,ctx.y-ctx.z-15);
+        turn();
         c.globalAlpha=alpha*unit((t+8)/6)*unit((16-t)/12);
         packet(c,wash,t-7,t+1,.68,1);
         sweep(c,wash,t-6,t+3,.22,air,-4);
@@ -288,6 +291,7 @@
       if (enabled('punch-pressure') && t < 8) {
         // A corkscrew runs down the wrist and slides off over the knuckles.
         c.save();c.translate(hand.x,hand.y);
+        turn();
         c.globalAlpha=alpha*unit((t+10)/5)*unit((8-t)/7);
         sweep(c,cuff,t-5,t+5,1.15,green,-.5);
         sweep(c,cuff,t-4,t+4,.62,air);
@@ -295,6 +299,7 @@
       }
       if (enabled('punch-cone') && t >= 0 && t < 12) {
         c.save();c.translate(hand.x,hand.y);
+        turn();
         c.globalAlpha=alpha*unit((12-t)/10);
         sweep(c,bow,t-5,t+4,.75,green);
         sweep(c,bow,t-4,t+3.5,.42,air,-.9);
@@ -305,7 +310,11 @@
           // The dummy slides into the wake. Its recoil must not carry the
           // trailing fragments at the same speed as the leading edge.
           const slipback=1.35*Math.max(0,t-3);
-          c.save();c.translate(target.x+9-slipback,target.y-target.z-21);
+          c.save();
+          if (sequence.live) {
+            c.translate(target.x,target.y-target.z-21);
+            turn(); c.translate(9-slipback,0);
+          } else c.translate(target.x+9-slipback,target.y-target.z-21);
           c.globalAlpha=alpha*unit((18-t)/14);
           sweep(c,crest,t-1,t+2.3,.31,foam,3);
           sweep(c,crest,t-.3,t+2.4,.14,air,4);

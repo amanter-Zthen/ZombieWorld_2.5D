@@ -4,6 +4,43 @@
   'use strict';
   let index;
   const guided = new Map();
+  const A = window.Arena;
+  const ability = id => A.skillLibrary?.ability(id) || A.catalog.abilities.find(a => a.id === id);
+  const discipline = row => A.tierGuide?.disciplines.find(d => d.storyId === row?.element);
+  const label = id => ability(id)?.name || '空位';
+  const symbol = id => discipline(A.skillLibrary?.ability(id))?.id || id || 'empty';
+
+  // Learned moves share the candidate lists and search, but have no legacy
+  // motion, weighted branch or recipe switch. Keep those indexes unchanged.
+  function learnedIndex(config) {
+    const library = config?.guided && A.skillLibrary;
+    const singles = [], combos = [], byId = new Map(), next = new Map(), future = [];
+    function add(source, combo) {
+      const track = discipline(source), path = combo ? source.path : [source.id];
+      const id = combo ? 'skill.' + source.id : source.id;
+      const keys = path.map(label).join(' → ');
+      const row = {id,name:source.name,description:source.description,learned:source,
+        route:combo ? source : null,path,keys,tier:source.tier,key:(combo?'route-':'single-')+id,
+        searchText:[source.name,source.id,id,track?.name,source.element,'K'+source.tier,keys,
+          keys.replaceAll(' → ',''),path.join('/'),source.description].join(' ').toLowerCase()};
+      if (source.tier > config.tier) {
+        future.push(row);
+        const prior = next.get(source.element);
+        if (!prior || prior.tier > row.tier) next.set(source.element,row);
+        return;
+      }
+      (combo ? combos : singles).push(row);
+      byId.set(id,row);
+    }
+    if (library) {
+      for (const a of library.abilities) add(a,false);
+      for (const r of library.combos) add(r,true);
+    }
+    singles.sort((a,b)=>b.tier-a.tier);
+    combos.sort((a,b)=>b.tier-a.tier);
+    future.sort((a,b)=>a.tier-b.tier);
+    return {singles,combos,byId,next,future};
+  }
 
   function search(rows, text) {
     const query = text.trim().toLowerCase();
@@ -51,7 +88,9 @@
     });
     const assigned = new Set(motions.values());
     const visibleMotions = catalog.motions.filter(m => !assigned.has(m.id) || singles.has(m.id) || byMotion.has(m.id));
-    return {routes, rows, builtIns, byId, byMotion, singles, search, pathCount:paths.size,
+    const learned = learnedIndex(config);
+    return {routes, rows, builtIns, byId, byMotion, singles, search, pathCount:paths.size,learned,
+      choices:learned.combos.concat(rows),
       outcomes:outcomes.filter(o => outcomeIds.has(o.id)), motions:visibleMotions};
   }
 
@@ -59,8 +98,9 @@
   // Equipment, weights, rules and winners remain live simulation queries.
   window.ArenaRecipes = config => {
     const A = window.Arena, {routes} = A.catalog;
-    if (index?.routes !== routes) {
+    if (index?.routes !== routes || index.library !== A.skillLibrary) {
       index = createIndex(routes);
+      index.library = A.skillLibrary;
       guided.clear();
     }
     if (!config?.guided) return index;
@@ -73,6 +113,7 @@
     }
     return guided.get(key);
   };
+  Object.assign(window.ArenaRecipes,{ability,discipline,label,symbol});
 
   // Large authored families also appear in secondary dialogs. Keep search
   // mounted when paging, and retain the page through a settings edit.

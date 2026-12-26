@@ -19,12 +19,14 @@
   const gauge = byId('offerGauge'), gaugeBar = gauge.firstElementChild;
   const guidedRoutes = () => window.ArenaRecipes({mode:'free',guided:true,tier:5}).builtIns;
   const seed = () => Math.floor(Math.random()*4294967296);
-  const kit = ({slots,weights,routes}) => ({slots,weights,routes});
+  const kit = ({slots,weights,routes,learnedRoutes}) => ({slots,weights,routes,learnedRoutes});
   const creativeDefaults = A.settings(null,{mode:'free',guided:true});
   // The v1 reader accepts both old full switch maps and sparse overrides.
   // Keep the full in-memory kit for undo and for switching between modes.
   const storedKit = config => JSON.stringify({
-    slots:config.slots, weights:config.weights, routes:A.routeChanges(creativeDefaults,config)
+    slots:config.slots, weights:config.weights, routes:A.routeChanges(creativeDefaults,config),
+    learnedRoutes:config.learnedRoutes && Object.fromEntries(
+      Object.entries(config.learnedRoutes).filter(([,on])=>!on))
   });
   let config, storageOk = true, focusEnabled = true;
   try { focusEnabled = localStorage.getItem(focusKey) !== 'off'; }
@@ -40,8 +42,10 @@
   let panel = '', last = 'skills', frameHook = null, tuning = null, placement = null, drag = null;
   let elapsed = 0, previous = 0, noticeTimer, pendingField, fieldError = A.fieldError || '';
   let lastKit, dock = [], cachedMap, width = 0, height = 0, scale = 1, backdropDirty = true;
-  let highlighted, lastDraw, keyboardNavigation=false;
-  let picking, browsing=false, undo=null;
+  let highlighted, lastDraw, keyboardNavigation=false, lastPractice, dockCombo='';
+  // Only legacy playback may replace the labels on the three live slots.
+  const practiceKit = () => watching && game.state.practiceId ? A.practice?.find(game.state.practiceId) : null;
+  let picking, browsing=false, undo=null, tierSlot;
   let cue=null, routeRevision='', routeSummary='', routeError='';
   const focusStage = () => stage.focus({preventScroll:true});
   const ui = window.ArenaUI = {
@@ -51,6 +55,7 @@
     defaultPick(fn){picking=fn;}, setPlacement,setTools,resetTools,step,tune,closeTune,play,leaveReplay,focusStage,
     openTiers,tierFoot,tryKit,switchMode,setPlayerTier,toggleFocus,configureRules,onBuildChange,previewKit,previewRules,sampleAction,inspectSample,
     get guidedRoutes(){return guidedRoutes();},
+    get tierSlot(){return tierSlot;},
     openReview(id,view){return window.ArenaReview?.(ui,id,view);},
     openRules(){open('cheats');byId('tool-tune').click();},
     openPower(){byId('build-panel').querySelector('[data-build-open="power"]').click();},
@@ -274,8 +279,9 @@
     if(motion && window.ArenaMotionTarget(game,motion.id)) {open('motions');return;}
     notify('此样板目前仅有说明');
   }
-  function openTiers() {
+  function openTiers(slot) {
     if(panel!=='skills' || watching) return;
+    tierSlot=Number.isInteger(slot) && slot>=0 && slot<3 ? slot : undefined;
     releaseAll();
     browsing=true;
     owner.classList.add('tier-open');
@@ -288,6 +294,7 @@
   }
   function closeTiers(skipRefresh) {
     browsing=false;
+    tierSlot=undefined;
     owner.classList.remove('tier-open');
     byId('backTier').hidden=true;
     byId('tierView').hidden=true;
@@ -302,7 +309,8 @@
   }
   function tryKit(patch,name,guide) {
     if(watching) return;
-    if(guide?.routeId && !guidedRoutes().some(r=>r.id===guide.routeId) &&
+    if(guide?.routeId && !window.ArenaRecipes(game.config).learned.byId.has(guide.routeId) &&
+       !guidedRoutes().some(r=>r.id===guide.routeId) &&
        !A.routeById(guide.routeId)?.extension) {notify('此连招仅供旧版回放');return;}
     // Configs are immutable snapshots. Replacing a kit leaves the live clock,
     // deliberate pause state and the current encounter untouched.
@@ -446,12 +454,13 @@
   }
   function infoForSlots(before,after) {
     if(before.every((id,i)=>id===after[i])) return '';
-    const name=id=>A.catalog.abilities.find(a=>a.id===id)?.name || '空';
+    const name=id=>window.ArenaRecipes.ability(id)?.name || '空';
     return '按规则调整 · '+after.map((id,i)=>before[i]===id ? '' :
       (i+1)+' '+name(before[i])+'→'+name(id)).filter(Boolean).join('，');
   }
   function switchMode(mode) {
-    if(watching || !Object.hasOwn(profiles,mode) || live.config.mode===mode) return;
+    if(watching || !Object.hasOwn(profiles,mode)) return;
+    if(live.config.mode===mode) {refresh();return;}
     releaseAll();
     setPlacement(null);
     const before=profiles[mode];
@@ -636,27 +645,37 @@
   }
 
   function renderDock() {
-    if(game.config===lastKit) return;
-    const {slots}=lastKit=game.config;
+    const practice=practiceKit();
+    if(game.config===lastKit && lastPractice===practice) return;
+    lastPractice=practice;
+    lastKit=game.config;
+    const slots=practice?.icons || lastKit.slots;
+    const combos=practice ? [] : A.learnedCombos?.(lastKit) || [];
+    dockCombo=combos.slice(0,2).map(row=>row.name+' · '+row.path.map(id=>slots.indexOf(id)+1).join(' → ')).join('　');
     const wrap=byId('dock');
     const focus=rememberFocus(wrap);
     wrap.replaceChildren();
     let hasSkill=false;
     dock = slots.map((id,i) => {
-      const ability=A.catalog.abilities.find(a=>a.id===id);
-      const name=ability?.name || '空位';
-      const reasons=ability?.kind==='element' ? game.gate(id).reasons : [];
-      const blocked=reasons[0] || (ability && !A.weightTotal(game.config,id) ? '此键招式全部停用' : '');
-      if(ability && !blocked) hasSkill=true;
+      const ability=window.ArenaRecipes.ability(id);
+      const learned=!practice && A.skillLibrary?.ability(id);
+      const symbol=window.ArenaRecipes.symbol(id);
+      const name=practice?.slots[i] || ability?.name || '空位';
+      const reasons=!practice && ability?.kind==='element' ? game.gate(id).reasons : [];
+      const blocked=reasons[0] || (!practice && !learned && ability && !A.weightTotal(game.config,id) ? '此键招式全部停用' : '');
+      if(practice || (ability && !blocked)) hasSkill=true;
       const el=document.createElement('button');
       el.type='button';el.className='skill';el.dataset.skill=id || 'empty';el.dataset.slot=i;
+      if (practice) el.dataset.practiceSlot=practice.street[i];
+      if (learned) el.dataset.element=symbol;
+      if (name.length>3) el.classList.add('long-name');
       el.dataset.focus='dock-'+i;
       el.disabled=watching;
       if(blocked) el.classList.add('blocked');
-      const suffix=blocked ? ' · '+blocked : '';
+      const suffix=(learned ? ' · K'+learned.tier : '') + (blocked ? ' · '+blocked : '');
       el.title=(i+1)+' / '+arrows[i]+' · '+name+suffix;
       el.setAttribute('aria-label',(i+1)+'号键 · '+name+suffix);
-      el.innerHTML='<span class="skill-figure">'+icon(id || 'empty')+'</span>'+
+      el.innerHTML='<span class="skill-figure">'+icon(symbol)+'</span>'+
         '<span class="skill-info"><span class="keyset"><kbd>'+(i+1)+'</kbd><em>'+arrows[i]+'</em></span>'+
         '<b>'+escape(name)+'</b></span><span class="timing"></span>';
       el.onpointerdown=e=>{
@@ -675,7 +694,7 @@
   function activate(index,token) {
     if(watching || tuning || bindings.has(token)) return;
     if(ui.paused) {
-      if(!game.config.slots[index]) open('skills');
+      if(!practiceKit() && !game.config.slots[index]) open('skills');
       else notify('按空格继续试炼');
       return;
     }
@@ -684,7 +703,7 @@
     stamps[index]=performance.now()+110;
     if(!game.press(index)) {
       // The engine records the rejected edge and invalidates a guided prefix.
-      if(!game.config.slots[index]) {open('skills');return;}
+      if(!practiceKit() && !game.config.slots[index]) {open('skills');return;}
       const event=game.state.events.at(-1);
       if(event?.type==='rejected') notify(event.text);
     }
@@ -836,10 +855,18 @@
       button.querySelector('.timing').style.transform='scaleX('+(next?fraction:0)+')';
     }
     const hint=byId('pathHint');
-    let label='';
-    if(latest && (s.action?.inputId===latest.inputId || s.clock-latest.clock<110)) {
-      const route=latest.routeId && window.ArenaRecipes(game.config).byId.get(latest.routeId);
-      label=route ? '连招 · '+route.name : A.outcomeById(latest.outcomeId)?.name || '';
+    let label=dockCombo;
+    const preset=practiceKit();
+    if(preset) {
+      const cast=s.practiceCast;
+      const order=preset.keys.map(i=>i+1).join(' → ');
+      label=cast && cast.next===A.sequence.studyFor(cast.id).inputs.length && !cast.landing ?
+        cast.name : preset.title+' · '+order;
+    } else if(latest && (s.action?.inputId===latest.inputId || s.clock-latest.clock<110)) {
+      const book=window.ArenaRecipes(game.config);
+      const route=latest.routeId && (book.learned.byId.get(latest.routeId) || book.byId.get(latest.routeId));
+      label=route ? '连招 · '+route.name : latest.name || latest.practiceName ||
+        A.skillLibrary?.ability(latest.abilityId)?.name || A.outcomeById(latest.outcomeId)?.name || '';
     }
     if(hint.textContent!==label) hint.textContent=label;
     hint.hidden=ready || !!cue || !label;
@@ -919,7 +946,7 @@
       byId('backdrop').getContext('2d').drawImage(stage,0,0,200,112);
       backdropDirty=false;
     }
-    if(watching && lastKit!==game.config) {
+    if(watching && (lastKit!==game.config || lastPractice!==practiceKit())) {
       if(panel==='skills' || panel==='cheats') refresh();
       else updateHud();
     }
@@ -932,7 +959,7 @@
   function confirmRoutes(host) {
     const revision=routeRevision;
     host.innerHTML='<p id="routeSummary"></p>'+
-      '<p>重新载入页面会结束本轮，清空临时布置、规则试验值和未记住的加点。已保存的记录会保留，旧回放可能与新招式不兼容。</p>'+
+      '<p>确认同步会结束本轮，保留兼容的创造模式招式键位。临时布置、规则试验值和未记住的加点会清空。已保存的记录仍在，旧回放可能需要原版招式。</p>'+
       '<div class="route-actions"><button type="button" class="minor" id="cancelRoutes">暂不载入</button>'+
       '<button type="button" class="primary" id="confirmRoutes">重新载入</button></div>';
     byId('routeSummary').textContent=routeSummary;

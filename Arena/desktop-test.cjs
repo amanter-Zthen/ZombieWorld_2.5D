@@ -22,13 +22,25 @@ const boot = /<script id="arena-bootstrap" type="application\/json">(.*?)<\/scri
 const data = response => JSON.parse(boot.exec(response.body)[1]);
 const sources = html => Array.from(html.matchAll(/<script(?: nonce="([^"]+)")?>([\s\S]*?)<\/script>/g));
 
-function client(serve, page, pathname = '/') {
-  let tick, hide, removed = false;
+function manifest(root, scripts) {
+  const requires=scripts.map(name=>'Arena/'+name);
+  fs.writeFileSync(path.join(root,'workspaces.json'), JSON.stringify({
+    schema:'zombie-workspaces/1',tasks:{engine:{requires}}
+  }));
+}
+
+function client(serve, page, pathname = '/', {storage, setup} = {}) {
+  let tick, hide, ready, removed = false;
   const calls = [], events = [];
   const sandbox = {
+    sessionStorage: storage,
     location: {search:new URL(pathname, origin).search, replace(url) { this.next = url; }},
     history: {replaceState(a,b,url) { sandbox.location.search = new URL(url, origin).search; }},
-    document: {getElementById: () => ({
+    document: {addEventListener(type, fn, options) {
+      assert.equal(type,'DOMContentLoaded');
+      assert.equal(options.once,true);
+      ready = fn;
+    }, getElementById: () => ({
       textContent: boot.exec(page.body)[1],
       remove() { removed = true; }
     })},
@@ -53,8 +65,195 @@ function client(serve, page, pathname = '/') {
     vm.runInContext(js, context);
   }
   assert(removed);
+  setup?.(sandbox);
+  ready?.();
   sandbox.ArenaDesktop.listen(event => events.push(event));
   return {sandbox, calls, events, tick: () => tick(), hide: persisted => hide({persisted}), ended: () => !tick};
+}
+
+// A confirmed visual registration and its street bindings travel in the
+// same revision. No authors' code runs in the poller or a live attempt.
+async function checkLibrary(root) {
+  const write=(name,source)=>{
+    const file=path.join(root,'Arena',name);
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,source);
+  };
+  const location='content/library/approved.js';
+  const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+  const scripts=['content/tags.js','samples/catalog.js','content/routes.js',location,
+    'content/art-library.js','samples/wind.js','samples/lift.js','samples/joins.js','samples/accents.js',
+    'samples/performance.js','core/logic.js','core/game.js','core/view.js','core/direction.js','core/sequence.js',
+    'content/skill-library.js','core/practice.js','ui/test.js'];
+  for(const name of ['desktop-client.js',...scripts.slice(0,5)])write(name,read(name));
+  for(const name of scripts.slice(5))write(name,'');
+  write('core/logic.js',read('core/logic.js'));
+  write('ui/test.css','body{}');
+  manifest(root,scripts);
+  const render=list=>'<link rel="stylesheet" href="ui/test.css">'+list.map(src=>'<script src="'+src+'"></script>').join('');
+  write('index.html',render(scripts));
+  for(const folder of ['Maps','Enemies','Encounters'])fs.mkdirSync(path.join(root,'Field',folder),{recursive:true});
+  const source=read(location),rows=JSON.parse(source.slice(source.indexOf('['),source.lastIndexOf(']')+1));
+  const byId=id=>rows.find(r=>r.id===id);
+  const submit=(...items)=>write(location,'globalThis.Arena.approvedSkills = '+JSON.stringify(items)+';');
+  submit(byId('orb'));
+  const serve=handler(null,root),page=call(serve,'/'),session=client(serve,page);
+  const {sandbox,events}=session;
+  assert.deepEqual(Array.from(sandbox.Arena.artLibrary,r=>r.id),['orb']);
+  submit(byId('orb'),byId('rising'));
+  await session.tick();
+  const next=events.at(-1);
+  assert(next.changed);
+  assert.match(next.summary,/入库招式 1 → 2[\s\S]*上勾气冲/);
+  assert.equal(sandbox.Arena.artLibrary.length,1,'poll changed the current attempt');
+  assert.equal(await sandbox.ArenaDesktop.refresh(),true);
+  assert(sandbox.ArenaDesktop.apply(next.revision));
+  const replacement=call(serve,sandbox.location.next);
+  assert.equal(replacement.status,200);
+  const updated=client(serve,replacement);
+  assert.deepEqual(Array.from(updated.sandbox.Arena.artLibrary,r=>r.id),['orb','rising']);
+  updated.hide(false);
+  write('samples/lift.js','// revised effect');
+  assert.equal(call(serve,sandbox.location.next).status,204,'stale library revision');
+  submit(byId('orb'),{...byId('rising'),source:'missing'});
+  await session.tick();
+  assert.match(events.at(-1).message,/missing\.js/);
+  submit(byId('orb'),{...byId('rising'),street:[]});
+  await session.tick();
+  assert.match(events.at(-1).message,/上勾气冲.*三个动作槽/);
+  write(location,'globalThis.Arena.approvedSkills = []; throw Error("draft");');
+  await session.tick();
+  assert.match(events.at(-1).message,/清单格式/);
+  submit(byId('orb'));
+  await session.tick();
+  assert(!events.at(-1).changed && !events.at(-1).message);
+  session.hide(false);
+
+  submit(byId('orb'),byId('rising'));
+  const scan=routeMonitor(root), valid=scan();
+  assert(!valid.routeError,valid.routeError);
+  for(const file of ['content/skill-library.js','content/art-library.js','core/logic.js','ui/test.js','samples/wind.js']){
+    const original=fs.readFileSync(path.join(root,'Arena',file),'utf8');
+    write(file,original+'\nthrow Error("the host must not run this");');
+    const update=scan();
+    assert(!update.routeError,update.routeError);
+    assert.notEqual(update.routeTag,valid.routeTag,file+' must invalidate the revision');
+    assert.equal(call(serve,'/?routes='+valid.routeTag).status,204);
+    write(file,original);
+    assert.equal(scan().routeTag,valid.routeTag);
+  }
+  submit(byId('orb'),{...byId('rising'),path:['dash','unknown','jump']});
+  assert.match(scan().routeError,/unknown/);
+  submit(byId('orb'),{...byId('rising'),path:['jump','orb','dash']});
+  assert.notEqual(scan().routeTag,valid.routeTag);
+  submit(byId('orb'),byId('rising'));
+  const swapped=scripts.slice(), at=swapped.indexOf('content/skill-library.js');
+  [swapped[at],swapped[at+1]]=[swapped[at+1],swapped[at]];
+  write('index.html',render(swapped));
+  assert.throws(()=>bundle(root),/skill library order/);
+  const guest='samples/guest-arc.js';
+  write(guest,'// independently registered study');
+  write('index.html',render(scripts.toSpliced(scripts.indexOf('samples/performance.js'),0,guest)));
+  assert.throws(()=>bundle(root),/Unexpected Arena script/);
+  manifest(root,[...scripts,guest]);
+  submit(byId('orb'),{...byId('rising'),source:'guest-arc'});
+  assert(scan().library.hashes.has(guest));
+  assert.equal(call(serve,'/').status,200);
+  write('index.html',render(scripts));
+  manifest(root,scripts);
+  submit(byId('orb'),byId('rising'));
+  await checkLoadout(serve,write,submit);
+}
+
+// Exercise the real configuration merger with a small registry and a
+// DOMContentLoaded shell. Each storage object represents a separate tab.
+async function checkLoadout(serve,write,submit) {
+  const storage = (raw=null) => ({
+    raw, getItem(){return this.raw;}, setItem(_,value){this.raw=value;}, removeItem(){this.raw=null;}
+  });
+  const tab=storage();
+  function open(url='/',store=tab){
+    return client(serve,call(serve,url),url,{storage:store,setup(w){
+      const A=w.Arena, abilities=A.artLibrary.flatMap(row=>row.abilities);
+      const combos=A.artLibrary.filter(row=>row.kind==='combo');
+      A.skillLibrary={combos, ability:id=>abilities.find(a=>a.id===id), combo:id=>combos.find(c=>c.id===id),
+        matches:(slots,tier)=>combos.filter(c=>c.tier<=tier && c.path.every(id=>slots.includes(id)))};
+      const game={state:{},config:A.settings(null,{guided:true})};
+      w.ArenaUI={game,watching:false,notes:[],notify(text){this.notes.push(text);},
+        configure(patch){game.config=A.settings(game.config,patch);},
+        switchMode(mode){game.config=A.settings(null,{mode,guided:true});}};
+    }});
+  }
+  async function apply(session){
+    await session.tick();
+    const {sandbox:w,events}=session, next=events.at(-1);
+    assert(next.changed,next.message);
+    assert.equal(tab.raw,null,'Polling never transfers a loadout');
+    assert(await w.ArenaDesktop.refresh());
+    assert(w.ArenaDesktop.apply(next.revision));
+    assert(tab.raw);
+    return w.location.next;
+  }
+  const session=open(), ui=session.sandbox.ArenaUI;
+  const blocked=open('/',{...storage(),setItem(){throw Error('storage disabled');}});
+  const watching=open('/',storage());
+  watching.sandbox.ArenaUI.watching=true;
+  ui.configure({tier:4,slots:['jump','orb','dash'],learnedRoutes:{rising:false},story:true});
+  write('samples/wind.js','// change a linked effect');
+  for(const other of [blocked,watching]){
+    await other.tick();
+    const revision=other.events.at(-1).revision;
+    assert(await other.sandbox.ArenaDesktop.refresh());
+    assert.equal(other.sandbox.ArenaDesktop.apply(revision),false);
+    assert.equal(other.sandbox.location.next,undefined);
+    other.hide(false);
+  }
+  assert.match(blocked.events.at(-1).message,/会话存储/);
+  const url=await apply(session), transfer=JSON.parse(tab.raw);
+  assert(!Object.hasOwn(transfer,'story'));
+  for(const [address,raw] of [['/',tab.raw],[url,null],[url,'{'],[url,JSON.stringify({...transfer,time:0})],
+    [url,JSON.stringify({...transfer,hostSession:'other'})],[url,JSON.stringify({...transfer,revision:'other'})]]){
+    const unrelated=storage(raw), other=open(address,unrelated);
+    assert.equal(other.sandbox.ArenaUI.game.config.tier,1);
+    assert.equal(unrelated.raw,null);
+    other.hide(false);
+  }
+  session.hide(false);
+  const restored=open(url), live=restored.sandbox.ArenaUI;
+  assert.equal(tab.raw,null);
+  assert.equal(live.game.config.tier,4);
+  assert.deepEqual([...live.game.config.slots],['jump','orb','dash']);
+  assert.equal(live.game.config.learnedRoutes.rising,false);
+  assert.equal(live.game.config.story,false);
+  assert.equal(live.notes.length,0);
+  const lower=open(url,storage(JSON.stringify({...transfer,tier:2})));
+  assert.deepEqual([...lower.sandbox.ArenaUI.game.config.slots],['jump',null,'dash']);
+  assert.match(lower.sandbox.ArenaUI.notes.at(-1),/第 2 键/);
+  lower.hide(false);
+  const repeated=open(url);
+  assert.equal(repeated.sandbox.ArenaUI.game.config.tier,1);
+  repeated.hide(false);
+  live.configure({learnedRoutes:{rising:true}});
+  write('samples/wind.js','// earlier change');
+  const obsolete=await apply(restored);
+  write('samples/wind.js','// later change');
+  assert.equal(call(serve,obsolete).status,204);
+  await restored.tick();
+  assert.equal(tab.raw,null);
+  assert.equal(live.game.config.slots[1],'orb');
+  submit();
+  const removed=open(await apply(restored));
+  restored.hide(false);
+  assert.deepEqual([...removed.sandbox.ArenaUI.game.config.slots],['jump',null,'dash']);
+  assert.match(removed.sandbox.ArenaUI.notes.at(-1),/第 2 键.*rising/);
+  removed.sandbox.ArenaUI.switchMode('growth');
+  write('content/skill-library.js','// edit the binding reader');
+  const next=await apply(removed);
+  assert(!Object.hasOwn(JSON.parse(tab.raw),'slots'));
+  const rules=open(next);
+  assert.equal(rules.sandbox.ArenaUI.game.config.mode,'growth');
+  removed.hide(false);
+  rules.hide(false);
 }
 
 async function checkFixtures(root) {
@@ -64,6 +263,7 @@ async function checkFixtures(root) {
       .map(name => '<script src="' + name + '.js"></script>').join('');
   for (const dir of ['Arena/ui', 'Arena/content', 'Arena/samples/routes', 'Arena/core', 'Field/Maps', 'Field/Enemies', 'Field/Encounters'])
     fs.mkdirSync(path.join(root, dir), {recursive: true});
+  manifest(root,['samples/catalog.js']);
   write('Arena/index.html', html);
   write('Arena/ui/test.css', 'body { margin: 0 }');
   write('Arena/ui/test.js', 'window.paused = true;');
@@ -548,6 +748,7 @@ async function launchChecks() {
 async function run() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-host-'));
   try {
+    await checkLibrary(path.join(root,'library'));
     await checkFixtures(root);
     await launchChecks();
   } finally {

@@ -4,7 +4,7 @@
   'use strict';
   const A = window.Arena, C = A.catalog, guide = A.tierGuide;
   const views = new WeakMap();
-  const ability = id => C.abilities.find(a => a.id === id);
+  const ability = id => window.ArenaRecipes.ability(id);
   const outcome = id => A.outcomeById(id);
   const name = id => ability(id)?.name || '空';
   const elemental = id => ability(id)?.kind === 'element';
@@ -15,11 +15,11 @@
   // A two-element bridge is discoverable from either parent. A physical pillar
   // in an elemental recipe does not put that recipe into the pure-body list.
   function entries(track, tier, trial, c) {
-    const book = window.ArenaRecipes(c), key = filterKey(tier,track.id,trial);
+    const book = window.ArenaRecipes(c), key = filterKey(tier,track?.id || '*',trial);
     if (!entryCache.has(book)) entryCache.set(book,new Map());
     const cache = entryCache.get(book);
     if (cache.has(key)) return cache.get(key);
-    const matches = id => (track.bindings || [track.storyId]).includes(ability(id)?.storyId);
+    const matches = id => !track || (track.bindings || [track.storyId]).includes(ability(id)?.storyId);
     const singles = trial ? [] : C.abilities.filter(a => matches(a.id) && (tier || a.kind === 'body'))
       .flatMap(a => a.outcomes.map(id => {
         const move = outcome(id);
@@ -27,7 +27,8 @@
           key:'single-' + id, path:[a.id], tier:a.kind === 'body' ? 0 : 1,
           searchText:[id,move.name,move.branchId,move.motionId].join(' ').toLowerCase()};
       }));
-    const family = book.rows.filter(r => track.id === 'body' ? r.path.every(matches) : r.path.some(matches));
+    if (!trial) singles.unshift(...book.learned.singles.filter(row => matches(row.id)));
+    const family = book.choices.filter(r => track?.id === 'body' ? r.path.every(matches) : r.path.some(matches));
     const routes = family.filter(r => (c.guided || r.trial === trial) && r.tier <= tier)
       .sort((a,b) => b.tier - a.tier);
     const value = {routes, singles, hasTrials:family.some(r => r.trial)};
@@ -40,12 +41,12 @@
     const id = item.path[0], reasons = [];
     if (elemental(id)) reasons.push(...A.gate(c,id).reasons);
     if (!c.slots.includes(id)) reasons.push('未装备' + name(id));
-    if (!c.weights[item.id]) reasons.push('单招已停用');
+    if (!item.learned && !c.weights[item.id]) reasons.push('单招已停用');
     return {ok:!reasons.length, reasons};
   }
 
   function superseding(c, item) {
-    if (!item.route) return;
+    if (!item.route || item.learned) return;
     return A.activeRoutes(c).find(r => r.id !== item.id && !r.trial && r.requirements.tier > item.tier &&
       r.path.length === item.path.length &&
       r.path.every((id,i) => id === item.path[i]));
@@ -58,11 +59,26 @@
     return spare.find(i => !slots[i]) ?? spare[0];
   }
 
+  // For a new single, prefer a free key or a replacement that completes one
+  // of its combos. A deliberate key choice always takes precedence.
+  function learnedPosition(c,item) {
+    const id = item.path[0];
+    if (item.route || c.slots.includes(id)) return preferred(c.slots,item.path);
+    const combos = window.ArenaRecipes(c).learned.combos.filter(row =>
+      row.path.includes(id) && c.learnedRoutes?.[row.learned.id] !== false);
+    const score = i => {
+      const slots = c.slots.with(i,id);
+      return (c.slots[i] ? 0 : combos.length + 1) +
+        combos.filter(row => row.path.every(k => slots.includes(k))).length;
+    };
+    return [2,1,0].sort((a,b) => score(b) - score(a))[0];
+  }
+
   // Keep every input that is already bound. If a displaced key is part of the
   // requested sequence, give it another position before the final gate check.
   function equip(c, item, chosen) {
     const slots = c.slots.slice(), {path} = item, weights = {}, routes = {}, notes = [];
-    const pos = chosen ?? preferred(slots, path);
+    const pos = chosen ?? (item.learned ? learnedPosition(c,item) : preferred(slots,path));
     const previous = slots.indexOf(path[0]);
     if (previous >= 0) slots[previous] = slots[pos];
     slots[pos] = path[0];
@@ -71,30 +87,36 @@
     }
     const lost = c.slots.filter(id => id && !slots.includes(id));
     if (lost.length) notes.push('换下' + lost.map(name).join('、'));
+    const patch = {};
     if (item.route) {
-      if (!A.routeEnabled(c,item.id)) { routes[item.id] = true; notes.push('开启此连招'); }
+      if (item.learned) {
+        if (c.learnedRoutes?.[item.learned.id] === false) {
+          patch.learnedRoutes = {[item.learned.id]:true};
+          notes.push('开启此连招');
+        }
+      } else if (!A.routeEnabled(c,item.id)) { routes[item.id] = true; notes.push('开启此连招'); }
       for (const id of path) {
+        if (A.skillLibrary?.ability(id)) continue;
         const family = ability(id);
         if (!family.outcomes.some(k => c.weights[k])) {
           for (const key of family.outcomes) weights[key] = C.policy.weights[key];
           notes.push('恢复' + name(id) + '概率');
         }
       }
-    } else {
+    } else if (!item.learned) {
       const pool = ability(path[0]).outcomes;
       if (!c.weights[item.id] || pool.some(k => k !== item.id && c.weights[k])) {
         for (const key of pool) weights[key] = key === item.id ? 100 : 0;
         notes.push(name(path[0]) + '固定为' + item.name);
       }
     }
-    const patch = {};
     if (slots.some((id,i) => id !== c.slots[i])) patch.slots = slots;
     if (Object.keys(routes).length) patch.routes = routes;
     if (Object.keys(weights).length) patch.weights = weights;
     let next = Object.keys(patch).length ? A.settings(c,patch) : c;
     // Earlier two-key recipes can consume a three-key sequence. Only propose
     // disabling the actual competing winners and disclose each in the diff.
-    while (item.route && !A.gate(next,item.id).ok) {
+    while (item.route && !item.learned && !A.gate(next,item.id).ok) {
       const blocker = superseding(next,item) || (path.length === 3 && A.activeRoutes(next).find(r =>
         r.path.length === 2 && r.path.every((id,i) => id === path[i])));
       if (!blocker || Object.hasOwn(routes,blocker.id)) break;
@@ -105,6 +127,8 @@
     }
     return {pos, patch, next, notes, gate:check(next,item)};
   }
+  // Skills and tiers use one preview, including the same slot-preserving edits.
+  window.ArenaRecipes.equip = equip;
 
   // Candidate details never call equip(), even when a proposed name is also
   // reused by a separately authored prototype.
@@ -124,6 +148,13 @@
   const practiceHint = 'K1 起，装备位移和攻击即可在两种模式练习位移接直拳。练习无需觉醒或剧情进度，不计入战役解锁。';
   function hints(track, tier, items, item, c, esc) {
     const extra = [];
+    if (item?.learned) {
+      const conditions = ['K'+item.tier+' 起 · '+item.keys,
+        '创造模式中，每个单招占一个键。按招式顺序输入，键位可互换。'];
+      if (c.mode === 'growth') conditions.push('战役获取条件尚未接入，规则模式仅供查看。');
+      else conditions.push(...check(c,item).reasons);
+      return conditions.map(text => `<p>${esc(text)}</p>`).join('');
+    }
     if (c.guided && track.id === 'body') {
       const lines = [tier ? 'K1–K5 沿用基础体术单招。' : 'K0 仅限位移、攻击、跳跃的单招。',
         practiceHint,
@@ -289,20 +320,30 @@
     const filter = filterKey(tier,discipline,trial);
     if (view.referenceFilter !== filter) view.reference = null;
     const reference = view.reference;
-    const all = entries(track,tier,trial,c);
-    const searchable = all.routes.length > pageSize || all.singles.length > singleSize;
+    const book = window.ArenaRecipes(c), library = c.guided && A.skillLibrary;
+    const local = entries(track,tier,trial,c);
+    const searchable = library || local.routes.length > pageSize || local.singles.length > singleSize;
     const query = searchable ? view.searches.get(filter) || '' : '';
     const term = query.trim().toLowerCase();
-    const {search} = window.ArenaRecipes(c);
+    const wide = !!(library && term);
+    const all = wide ? entries(null,tier,false,c) : local;
+    const {search} = book;
     const routes = search(all.routes,term), singles = search(all.singles,term), items = [...routes,...singles];
-    const item = reference ? null : items.find(row => row.key === view.choices.get(filter)) || items[0];
-    const slotKey = item && filter + ':' + item.key;
+    // A single's name can also occur in the input text of a longer combo.
+    // Keep an exact match first so a search for one key previews just that key.
+    const exact = wide && items.find(row => row.id === term || row.name.toLowerCase() === term);
+    const item = reference ? null : items.find(row => row.key === view.choices.get(filter)) ||
+      exact || (ui.tierSlot != null && singles[0]) || items[0];
+    const slotKey = item && filter + ':' + item.key + ':' + (ui.tierSlot ?? 'auto');
     const on = (v, key) => `aria-pressed="${v}" data-focus="tier-${esc(key)}"`;
     const icon = id => `<span class="icon" aria-hidden="true">${ui.icon(id)}</span>`;
     const proposed = term || trial || reference ? [] : proposals(track,tier,new Set(items.map(row => row.name)));
     // Art direction is indexed by the full visual study. It never enters the
     // equipped move count, recipe selection, eligibility or progression.
-    const artwork = c.guided && !term && !reference && A.designs ? A.designs.atTier(track.storyId,tier) : [];
+    const artwork = c.guided && !term && !reference && A.designs ?
+      A.designs.atTier(track.storyId,tier).filter(art=>!A.skillLibrary?.combo(art.id)) : [];
+    const upcoming = reference ? null : wide ? (!items.length && search(book.learned.future,term)[0]) :
+      book.learned.next.get(track.storyId);
     const page = Math.floor(Math.max(0,routes.indexOf(item)) / pageSize);
     const singlePage = Math.floor(Math.max(0,singles.indexOf(item)) / singleSize);
     const stageNames = ['常人','一阶','二阶','三阶','四阶','五阶'];
@@ -310,11 +351,13 @@
     const nav = guide.stages.map((_,i) => `<button type="button" data-tier="${i}" aria-label="${c.guided ? '玩家阶位 ' : ''}K${i} ${stageNames[i]}"
       ${c.guided && !interactive ? 'disabled' : ''}
       ${on(tier === i,'stage-' + i)}><i aria-hidden="true"></i>K${i}</button>`).join('');
+    const learnedTracks = new Set(book.learned.singles.map(row => row.learned.element));
     const groups = guide.disciplines.map(d => `<button type="button" data-discipline="${d.id}"
-      ${on(d.id === discipline,'group-' + d.id)}>${sigil(d)}${esc(d.name)}</button>`).join('');
+      ${learnedTracks.has(d.storyId) ? 'data-learned-track title="本阶有已入库招式"' : ''}
+      ${on(!wide && d.id === discipline,'group-' + d.id)}>${sigil(d)}${esc(d.name)}</button>`).join('');
     function sigil(d) {
       if (['fire','wind','thunder','body'].includes(d.id)) return icon(d.id === 'body' ? 'attack' : d.id);
-      // Small pixel-stroke signs for the read-only tracks. Accessible name is the text.
+      // Compact pixel-stroke signs. The text supplies the accessible name.
       const paths = {
         metal:'M8 1l6 7-6 7-6-7zM4 8h8M8 2v12',
         wood:'M8 14V7M8 10Q1 11 2 4Q8 4 8 10M8 8Q8 2 14 2Q14 8 8 8',
@@ -326,14 +369,17 @@
       return `<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${paths[d.id]}"/></svg>`;
     }
 
-    const study = row => c.guided && discipline === 'body' && row?.route && A.designs?.describe(row.route)?.brief;
+    const study = row => c.guided && !row?.learned && row?.route && A.designs?.describe(row.route)?.brief;
     function option(row) {
       const gate = check(c,row), replacement = !gate.ok && superseding(c,row);
-      const status = gate.ok ? (row.route ? '可触发' : '可用') : replacement ? '已替代'
-        : row.route && !A.routeEnabled(c,row.id) ? (creative ? '待启用' : '未启用')
+      const enabled = row.learned ? c.learnedRoutes?.[row.learned.id] !== false : A.routeEnabled(c,row.id);
+      const status = row.learned && !creative ? '创造模式' :
+        gate.ok ? (row.route ? '可触发' : '可用') : replacement ? '已替代'
+        : row.route && !enabled ? (creative ? '待启用' : '未启用')
         : !row.path.every(id => c.slots.includes(id)) ? '未装配'
         : !row.route && !c.weights[row.id] ? '停用' : '缺条件';
-      const stamp = c.guided && row.route ? (row.path.length === 2 ? '两键' : '三键') :
+      const stamp = row.learned ? 'K'+row.tier+' · '+window.ArenaRecipes.discipline(row.learned)?.name :
+        c.guided && row.route ? (row.path.length === 2 ? '两键' : '三键') :
         row.trial ? '创造' : row.tier === tier ? 'K' + tier : '沿用 K' + row.tier;
       const art = study(row);
       const title = [row.name,stamp,status,...gate.reasons];
@@ -342,8 +388,8 @@
       const label = esc(title.join(' · '));
       return `<button type="button" data-technique="${esc(row.id)}" data-entry="${esc(row.key)}"
         ${on(row === item,row.key)} title="${label}" aria-label="${label}">
-        ${row.route ? `<small>${stamp}${art?' · '+art.elements.map(A.designs.label).join('＋')+'系特效':''}</small>` : icon(row.path[0])}
-        <b>${esc(row.name)}${row.route?.extension ? `<small class="tg-id">${esc(row.id)}</small>` : ''}</b>${!row.route && gate.ok ? `<kbd>${numbered(row.path,c.slots)}</kbd>` :
+        ${row.route || row.learned ? `<small>${esc(stamp)}${art?' · 体术试招':''}</small>` : icon(row.path[0])}
+        <b>${esc(row.name)}${row.route?.extension ? `<small class="tg-id">${esc(row.id)}</small>` : ''}</b>${(!row.route || row.learned) && gate.ok ? `<kbd>${numbered(row.path,c.slots)}</kbd>` :
           `<small class="${gate.ok ? 'tg-ok' : ''}">${status}</small>`}
       </button>`;
     }
@@ -357,6 +403,9 @@
 
     let apply = null, longDiff;
     function rulesPreview() {
+      if (item.learned) return `<section class="tg tg-plan">
+        <div class="tg-lead"><b>${esc(item.name)} · K${item.tier}</b><span>规则模式 · 只读</span></div>
+        <p class="tg-info">战役获取条件尚未接入。可在创造模式装配练习。</p></section>`;
       const gate = check(c,item);
       const family = ability(item.path[0]);
       const weighted = !item.route && family.outcomes.filter(id => c.weights[id]).length > 1;
@@ -383,7 +432,7 @@
     function preview() {
       if (!item) return '';
       if (!creative) return rulesPreview();
-      const chosen = view.slots.get(slotKey);
+      const chosen = view.slots.get(slotKey) ?? (!item.route ? ui.tierSlot : undefined);
       const {next,gate,pos,notes,patch:changes} = equip(c,item,chosen);
       const dirty = Object.keys(changes).length > 0;
       const allowed = gate.ok && interactive;
@@ -396,6 +445,8 @@
         <kbd>${i+1}</kbd><span>${id === c.slots[i] ? esc(name(id)) :
           `<s>${esc(short(c.slots[i]))}</s>→${esc(short(id))}`}</span></button>`).join('');
       const loss = A.activeRoutes(c).filter(r => !A.gate(next,r.id).ok);
+      for (const combo of A.learnedCombos?.(c) || [])
+        if (!A.gate(next,'skill.'+combo.id).ok) loss.push(combo);
       const action = !gate.ok ? '条件不足' : dirty ? '装配并试招' : '直接试招';
       const status = [c.guided && !gate.ok ? gate.reasons[0] : '创造模式'];
       if (loss.length) status.push(loss.length + ' 个连招暂不可用');
@@ -429,35 +480,38 @@
     const carry = items.length && items.every(row => row.tier < tier);
     function counts() {
       const active = new Set(A.activeRoutes(c).map(route => route.id));
-      const n = all.routes.filter(row => active.has(row.id)).length;
-      const m = all.singles.filter(row => check(c,row).ok).length;
-      return `可用单招 ${m}/${all.singles.length} · 连招 ${n}/${all.routes.length}`;
+      for (const combo of A.learnedCombos?.(c) || []) active.add('skill.'+combo.id);
+      const n = routes.filter(row => active.has(row.id)).length;
+      const m = singles.filter(row => check(c,row).ok).length;
+      return `可用单招 ${m}/${singles.length} · 连招 ${n}/${routes.length}`;
     }
     const unavailable = term ? '没有匹配的招式' : tier === 0 ? 'K0 仅有基础体术单招' : discipline === 'space' ? '空间为独立轨道，首部仅有被动'
       : discipline === 'mind' && tier < 3 ? 'K3 起才有主动扫波' : '本阶尚无可装配招式';
     host.innerHTML = `<div class="tg${c.guided ? ' tg-guided' : ''}">
-      ${c.guided ? `<div class="tg-live"><b>玩家阶位 K${tier}</b><span role="status">${counts()}</span></div>` : ''}
+      ${c.guided ? `<div class="tg-live"><b>玩家阶位 K${tier}${ui.tierSlot == null ? '' : ' · 第 '+(ui.tierSlot+1)+' 键'}</b><span role="status">${counts()}</span></div>` : ''}
       <div class="tg-stages" role="group" aria-label="${c.guided ? '更改玩家阶位' : '浏览阶位'}">${nav}</div>
       <div class="tg-groups" role="group" aria-label="选择流派">${groups}</div>
-      <div class="tg-sub"><strong>${trial ? '创造专用' : 'K' + tier} · ${esc(track.name)}</strong>
+      <div class="tg-sub"><strong>${trial ? '创造专用' : 'K' + tier} · ${wide ? '全部流派' : esc(track.name)}</strong>
         <span>${reference ? '候选样板' : term ? items.length + ' 条匹配' :
           c.guided && !tier ? '仅基础体术单招' : c.guided && all.hasTrials ? '含创造模式专用试招' :
-          trial ? '不计阶位' : carry ? '沿用低阶 · 本阶待做' : items.length ? '试炼招式' : '未实装'}</span>
+          trial ? '不计阶位' : carry ? '沿用低阶' : items.length ? '试炼招式' : '未实装'}</span>
         ${!c.guided && (creative || trial) && all.hasTrials && (tier > 0 || discipline === 'body') ? `<button type="button" class="minor tg-trials"
           data-tier-trials ${on(trial,'trials')}>${trial ? '按阶查看' : '三键试招'}</button>` : ''}${pager(routes,pageSize,page,'turn','连招')}</div>
       ${reference ? `<div class="tg-draft" data-tier-reference><span>提案 · 仅供查看</span><b>${esc(reference)}</b></div>` : ''}
       ${searchable ? `<input type="search" maxlength="256" data-tier-find data-focus="tier-find" aria-label="搜索本阶招式"
-        placeholder="搜索招式、元素、用途、顺序或编号" value="${esc(query)}">` : ''}
+        placeholder="${library ? '搜索本阶全部流派、单招或连招' : '搜索招式、元素、用途、顺序或编号'}" value="${esc(query)}">` : ''}
       ${routes.length ? `<div class="tg-routes">${routes.slice(page*pageSize,(page+1)*pageSize).map(option).join('')}</div>` : ''}
       ${singles.length > singleSize ? `<div class="tg-sub">单招${pager(singles,singleSize,singlePage,'single-turn','单招')}</div>` : ''}
-      ${singles.length ? `<div class="tg-singles" data-track="${discipline}">${singles.slice(singlePage*singleSize,(singlePage+1)*singleSize).map(option).join('')}</div>` : ''}
+      ${singles.length ? `<div class="tg-singles" data-track="${wide ? 'all' : discipline}">${singles.slice(singlePage*singleSize,(singlePage+1)*singleSize).map(option).join('')}</div>` : ''}
+      ${item?.learned ? `<div class="tg-inputs">${item.path.map(id => `<span><kbd>${c.slots.includes(id) ? c.slots.indexOf(id)+1 : '缺'}</kbd>${esc(name(id))}</span>`).join(' → ')}</div>` : ''}
+      ${upcoming ? `<p class="tg-next">K${upcoming.tier} 起 · ${esc(upcoming.name)}${creative ? '' : '（创造模式）'}</p>` : ''}
       ${item ? `<p class="tg-description">${esc(item.description)}${study(item) ? '借用体术键试招，不会解锁或施放元素技能。' : ''}</p>` : reference ? '' : `<div class="tg-empty">${unavailable}</div>`}
       ${artwork.length ? `<div class="tg-studies"><small>特效样板 · 观感约 K${tier} · 借用体术</small>
         ${artwork.map(art=>`<button type="button" class="minor" data-art="${art.id}" data-focus="art-${art.id}">${esc(A.joins.byId(art.id).to)} · ${art.family}　看设计</button>`).join('')}</div>` : ''}
       ${proposed.length ? `<div class="tg-draft"><span>候选 · 未实装</span>${proposed.map(label=>`<b>${esc(label)}</b>`).join('')}</div>` : ''}
-      ${fold('trail',discipline === 'body' ? (c.guided ? 'K0–K5 · 体术与连招' : '进阶路线 · 滑步突刺 → 腾跃震击') : '进阶路线 · 设计提案',
+      ${wide ? '' : fold('trail',discipline === 'body' ? (c.guided ? 'K0–K5 · 体术与连招' : '进阶路线 · 滑步突刺 → 腾跃震击') : '进阶路线 · 设计提案',
         `<div class="tg-trail">${trail(track,esc,c)}</div>`)}
-      ${trial ? '' : fold('gaps',tier >= 1 && tier <= 3 ? '本阶手感 · 还缺什么' : '本阶还缺什么',hints(track,tier,items,item,c,esc))}
+      ${trial || wide && !item?.learned ? '' : fold('gaps',item?.learned ? '装配条件' : tier >= 1 && tier <= 3 ? '本阶手感 · 还缺什么' : '本阶还缺什么',hints(track,tier,items,item,c,esc))}
     </div>`;
     const footer = ui.tierFoot;
     footer.innerHTML = preview();
@@ -471,6 +525,7 @@
       if (isComposing || !('tierFind' in target.dataset)) return;
       const {selectionStart,selectionEnd} = target;
       view.reference = null;
+      if (library) view.choices.delete(filter);
       view.searches.set(filter,target.value);
       ui.refresh();
       if (Number.isInteger(selectionStart)) host.querySelector('[data-tier-find]')?.setSelectionRange(selectionStart,selectionEnd);
@@ -505,7 +560,7 @@
           // Resolve keys from the final bindings in the shell, after any swap.
           ui.tryKit(apply, item.name, {
             path:item.path.slice(), routeId:item.route ? item.id : null,
-            outcomeId:item.route ? item.outcome : item.id
+            outcomeId:item.learned?.id || (item.route ? item.outcome : item.id)
           });
         }
         return;
@@ -518,7 +573,10 @@
         return;
       }
       if ('tier' in d) view.tier = +d.tier;
-      else if ('discipline' in d) view.discipline = d.discipline;
+      else if ('discipline' in d) {
+        view.discipline = d.discipline;
+        if (library) view.searches.delete(filterKey(tier,d.discipline,false));
+      }
       else if ('entry' in d) view.choices.set(filter,d.entry);
       else if ('turn' in d) view.choices.set(filter,routes[(page + +d.turn) * pageSize].key);
       else if ('singleTurn' in d) view.choices.set(filter,singles[(singlePage + +d.singleTurn) * singleSize].key);

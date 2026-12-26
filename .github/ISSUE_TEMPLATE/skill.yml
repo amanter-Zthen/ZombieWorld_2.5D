@@ -4,6 +4,11 @@ title: "[技能] "
 assignees:
   - amanter-Zthen
 body:
+  - type: markdown
+    attributes:
+      value: |
+        有想法只填「玩家按什么，应该发生什么」就可以。准备制作时，先看[招式制作与入库清单](https://github.com/amanter-Zthen/ZombieWorld_2.5D/blob/main/Arena/content/library/README.md)。
+        主创确认后，同一条入库记录用于「已入库」和「大招试练」。战役解锁、平衡和发布另行决定。
   - type: dropdown
     id: kind
     attributes:
@@ -26,9 +31,14 @@ body:
     id: interaction
     attributes:
       label: 衔接与限制（选填）
-      description: 起手和后续能接什么？遇墙、打空、命中、冷却、换槽时怎么办？涉及哪条世界观规则？
+      description: 三个键各装什么、按什么顺序？哪里能打中？遇墙、打空、转身、漏按或迟按时怎么收招？冷却、换槽或世界观有什么限制？
+  - type: textarea
+    id: sources
+    attributes:
+      label: 想沿用或新增什么（选填）
+      description: 可以写体术分支、动作编号或元素单招，注明参考来源。哪些动作、特效图层和时机可复用？哪些需要新的动作或引擎判定？
   - type: textarea
     id: evidence
     attributes:
       label: 原型或参考（选填）
-      description: 可以附分支、PR、截图、回放文件或操作步骤。
+      description: 可以附分支、PR、截图、回放或操作步骤。已有原型可写排练与街区的差别，以及全新解压、离线单文件和桌面更新的实测结果。

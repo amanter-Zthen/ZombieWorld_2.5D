@@ -19,7 +19,7 @@ For a new effect or revision, follow the [effect production order](#effect-produ
 
 Open **招式 → 招式监制**. Play the whole move against the rehearsal dummy, then try its numbered inputs. The rehearsal accepts the sequence at any pace. Only the street has an input window. Delay the final press and check that the full buildup, strike and recovery still play. Compare **子弹时间** on and off at the brace and release, keeping the playback speed fixed. See the [timing contract](../INTERFACE.md). Scrub the same beat with all effects, the main effect alone and the bare body. Save a local draft for comparison.
 
-See the [approved visual library](../README.md#approved-visual-library) for inputs, source files and shared dependencies. The [registry](../content/art-library.js) sets the order. The table below covers the first three studies. Approval covers the visuals. Inputs and tier estimates remain proposals.
+See the [approved visual library](../README.md#approved-visual-library) for inputs, source files and shared dependencies. The [registry](../content/library/approved.js) sets the order and defines the singles and combinations for normal street play. The table below covers the first three studies. Follow the [admission contract](../content/library/README.md) when the creator approves a new study.
 
 | Study | First decision | Local files | Viewing references |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ For target ignition, isolate `cinder-break` in 焰凰掠地. Check the frame bef
 **Applies to every tier, including single actions.** The coordinator names the approved anchor and the intended change. The author traces the sources, builds the effect and supplies a playable cut. The creator decides which visual enters the library. Keep evidence beside the existing study or in its handoff, with one current entry per technique.
 
 1. **Define the action.** Name the element, tier, actual button sources and the separate outcome of each standalone skill. Describe what moves, in which direction and why. Identify the action, timing or artwork the creator already likes. Preserve those parts across revisions. A slot change belongs in the input registry, rehearsal and matching checks.
-2. **Examine an approved example first.** Play or inspect the closest entry in the [library](../content/art-library.js). Identify the exact layer, function or beat responsible for its effect. If this element has no approved sample, use a related motion and name the material question still open. Treat other studies as proposals.
+2. **Examine an approved example first.** Play or inspect the closest entry in the [library](../content/library/approved.js). Identify the exact layer, function or beat responsible for its effect. If this element has no approved sample, use a related motion and name the material question still open. Treat other studies as proposals.
 3. **Find a stronger source for that question.** Use the references below, then follow an original artist demonstration and a technical breakdown or studio account. Record a useful timestamp, named step or source function and the motion it explains. Label what was actually seen, read or run. A search hit, title or video description supports discovery only. When a clip cannot be viewed, use accessible breakdowns or another source. Keep original assets and new runtime dependencies out of a reference-only pass.
 4. **Design the full effect before reducing it.** Map the origin on the body, how energy gathers, the release, moving front, target response and exit. Sketch the richest useful version as beats and separable layers in the same study. Use the actual viewing angle. Show how the leading edge changes direction, what follows late and where mass goes after contact. An individual skill needs a complete action of its own.
 5. **Build the continuous main movement first.** In the native 290 × 188 rehearsal, follow one identifiable current, edge or mass from source through release and decay. At a handoff preserve position, direction and momentum. Keep the performer visible. Then add material-specific secondary motion, rim light, environmental response and optional accents. Let nearby motion reveal the shared slow-time choice. Keep target reaction aligned with the arriving front.
@@ -102,6 +102,22 @@ For each comparison record the retained cue, what was removed, and whether direc
 | [Shelf](../content/shelf.js) | Read-only index of qualified IDs, sources and dependencies. [Field](../../Field/README.md) owns scene files and [tags.js](../content/tags.js) owns the expandable trait table. |
 
 ## Move acceptance
+
+### Physical controls in elemental loadouts
+
+Test in the playable street before describing a skill as ready. Start with the physical kit, then equip the elemental kit on the same map. Use the same heading, obstacles, target positions and input timing. Play without entering the combo, let the prompt expire, commit it, miss it, then move again.
+
+| Physical family | What still has to work | Compare before and after equipping |
+| --- | --- | --- |
+| 位移 · dash | Travel and reposition on its own, including repeated use with no target | Travel distance, response to direction, recovery and unwanted slowdowns |
+| 攻击 · attack | Deliver a useful standalone strike and move or continue after recovery | Reach, wind-up, contact, miss recovery and the next controllable moment |
+| 跳跃 · jump | Jump and continue moving forward in the air, steer and land | Apex, airborne travel, steering, landing and the next action |
+
+A combo can take over movement after a deliberate commitment. Check that a short branch keeps the player's decision time without repeatedly interrupting ordinary travel. Use clustered and scattered targets to compare what the effect suggests with actual contact, displacement and control time. Check a distant miss through the end of its visual trail. Include one brief before-and-after observation with the submission.
+
+When both actions work alone, try changing the handoff timing or shared pose first. When the recipe depends on a useless key, reduced movement or a forced interruption, reconsider the input order or the skill itself. Record why the chosen approach preserves the three physical families. The current wind and wood playtests motivate these checks. Their tuning is still pending.
+
+### Tier and interaction checks
 
 Follow [combat design §§1.2 and 6.2](../../Story/GameSystems/战斗与成长体系.md). In the campaign trial, one K1 two-pillar chain requires awakening and story progress. The guided street offers 位移接直拳 as a separate K1 practice control even before either condition is set. K2 allows short branches and a small handoff between compatible elements. K3 introduces order-sensitive three-step chains including aerial branches in the campaign design. True F2 combinations start at K4. Arena's creative trials grant no campaign unlocks. The [fire examples in §§3.3–3.4](../../Story/Sandbox/技能元素与制作提案.md), including a fan wave versus a piercing shot, are proposals.
 

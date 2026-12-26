@@ -9,6 +9,11 @@
     return id => index.get(id);
   };
   const ability = lookup(A.catalog.abilities);
+  // The approved projection loads after the optional art scripts. Historical
+  // engine-only consumers retain the original catalog and config shape.
+  const learned = id => A.skillLibrary?.ability(id);
+  const learnedPlans = new WeakMap();
+  const learnedDefaults = () => Object.fromEntries(A.skillLibrary.combos.map(r=>[r.id,true]));
   A.motionById = lookup(A.catalog.motions);
   A.outcomeById = lookup(A.catalog.outcomes);
   const isElement = id => ability(id)?.kind === 'element';
@@ -116,6 +121,7 @@
       window:policy.window, cooldown:policy.cooldown, guided:false, focus:true
     };
     switches.set(config,routeTable()[config.mode]);
+    if (A.skillLibrary) config.learnedRoutes = learnedDefaults();
     return config;
   }
   // Keep public drafts editable. Detach only on first access or assignment
@@ -141,7 +147,7 @@
   function bindings(old, slots) {
     if (!Array.isArray(slots) || slots.length !== 3) return old;
     const next = Array.from(slots);
-    if (next.some(id => id !== null && !ability(id))) return old;
+    if (next.some(id => id !== null && !ability(id) && !learned(id))) return old;
     // A single occupied-slot edit is a swap. Full kits can also contain several empty slots.
     const changes = [0, 1, 2].filter(i => old[i] !== next[i]);
     if (changes.length === 1) {
@@ -249,6 +255,11 @@
       if ((edit.mode === 'free' || edit.mode === 'growth') && edit.mode !== config.mode) {
         config.mode = edit.mode;
         state = state.table[edit.mode];
+        if (A.skillLibrary) config.learnedRoutes = learnedDefaults();
+      }
+      if (config.learnedRoutes && edit.learnedRoutes) {
+        for (const [id,on] of Object.entries(edit.learnedRoutes))
+          if (Object.hasOwn(config.learnedRoutes,id) && typeof on==='boolean') config.learnedRoutes[id]=on;
       }
       for (const key of ['awakened', 'story', 'guided', 'focus']) {
         if (typeof edit[key] === 'boolean') config[key] = edit[key];
@@ -267,6 +278,7 @@
       if (config.guided) state = updateRoutes(state,{routes:retired});
     }
     switches.set(config,state);
+    if (config.learnedRoutes) Object.freeze(config.learnedRoutes);
     plans.set(config,null); // Only normalized snapshots can cache their dispatch plan.
     return config;
   };
@@ -294,7 +306,33 @@
   }
   A.weightTotal = (config,id) => {
     const family = ability(id);
-    return family ? pool(config,family).sum : 0;
+    return family ? pool(config,family).sum : learned(id) ? 1 : 0;
+  };
+
+  function learnedGate(config,item,combo) {
+    const reasons=[];
+    if (!config.guided || config.mode!=='free') reasons.push('当前仅供创造模式试招');
+    if (config.tier<item.tier) reasons.push('需要达到 K'+item.tier);
+    if (combo) {
+      if (config.learnedRoutes?.[item.id]===false) reasons.push('路线已关闭');
+      for (const id of item.path) {
+        const skill=learned(id) || ability(id);
+        if (!skill) reasons.push('缺少技能定义');
+        else if (!config.slots.includes(id)) reasons.push('未装备'+skill.name);
+        else if (config.tier<skill.tier) reasons.push(skill.name+'需要达到 K'+skill.tier);
+        else if (!A.weightTotal(config,id)) reasons.push(skill.name+'的招式权重全为零');
+      }
+    }
+    return {ok:!reasons.length,reasons};
+  }
+  A.learnedCombos = config => {
+    if (!A.skillLibrary || !config.guided || config.mode!=='free') return [];
+    const cached=learnedPlans.get(config);
+    if (cached) return cached;
+    const rows=A.skillLibrary.matches(config.slots,config.tier).filter(row=>learnedGate(config,row,true).ok);
+    const selected=Object.freeze(rows);
+    if (plans.has(config)) learnedPlans.set(config,selected);
+    return selected;
   };
 
   // The same checks serve dispatch and inspection. A missing reasons list
@@ -406,6 +444,11 @@
   A.activeRoutes = config => plan(config).active;
   const gateName = (config,entry) => control(config,entry.route) ? '位移接直拳' : entry.route.name;
   A.gate = (config,id) => {
+    if (A.skillLibrary && typeof id==='string') {
+      const combo=id.startsWith('skill.');
+      const item=combo ? A.skillLibrary.combo(id.slice(6)) : learned(id);
+      if (item) return learnedGate(config,item,combo);
+    }
     const reasons = [];
     const entry = routeTable().byId.get(id);
     if (entry) {
@@ -528,6 +571,7 @@
   // A single read-only decision feeds the HUD, clock and keydown handler.
   // Never infer a final press from a queue entry when it eventually plays.
   A.guidedWindow = (state,config) => {
+    if (state.practiceId || state.practiceCast) return A.practice.offer(state,config);
     const a = state.action;
     if (!config.guided || !a || a.routeId || state.stop || state.queue.length ||
         state.history.at(-1)?.inputId !== a.inputId) return null;
@@ -552,11 +596,21 @@
       routes[slot] = route;
       keys.push(slot);
     }
+    // An ordinary physical opener can offer both physical and learned
+    // branches. The displayed keys are positions in this player's loadout.
+    if (a.learnedPaths && !state.archivedInput) {
+      for (const row of A.learnedCombos(config)) {
+        if (!a.learnedPaths.includes(row.id) || state.clock<(state.cooldowns['skill.'+row.id] || 0)) continue;
+        const slot=config.slots.indexOf(row.path[1]);
+        if (!keys.includes(slot)) keys.push(slot);
+      }
+    }
     if (!keys.length) return null;
     // If this cue is near landing, even its last offered frame must still
     // be airborne. Both clocks cover the same physical frames.
     const flight = state.player.flight;
-    if (state.jumpId !== null && flight && keys.every(i => routes[i].path.slice(0,-1).includes('jump'))) {
+    if (state.jumpId !== null && flight && keys.every(i => (routes[i]?.path[0] ?? a.abilityId)==='jump' ||
+        routes[i]?.path.slice(0,-1).includes('jump'))) {
       const launch = A.motionById(flight.motionId);
       const air = elapsed + launch.wind + launch.active - flight.age;
       if (elapsed >= air) return null;
@@ -594,6 +648,10 @@
 
   A.input = (state, config, slot) => {
     if (state.paused || !Number.isInteger(slot) || slot < 0 || slot > 2) return false;
+    if (A.skillLibrary && A.practice && !state.practiceId && !state.archivedInput) {
+      const result = A.practice.input(state,config,slot);
+      if (result!==undefined) return result;
+    }
     const abilityId = config.slots[slot];
     const family = ability(abilityId);
     function reject(text) {
@@ -621,11 +679,17 @@
     const edge = {
       inputId:++state.inputSeq, clock:state.clock, slot, abilityId,
       outcomeId:move.id, routeId:route?.id ?? null, motionId:move.motionId,
-      masteryOpen:config.mode === 'free' || (config.tier >= 1 && config.awakened),
+      masteryOpen:!state.practiceId && (config.mode === 'free' || (config.tier >= 1 && config.awakened)),
       directed:length > 0,
       dx:length ? state.move.x / length : state.player.fx,
       dy:length ? state.move.y / length : state.player.fy
     };
+    // Snapshot the eligible learned continuations of this physical press.
+    // Editing a different switch cannot erase it or add a new branch to it.
+    if (!route && !state.archivedInput && !state.practiceId && A.skillLibrary) {
+      const paths=A.learnedCombos(config).filter(r=>r.path[0]===abilityId).map(r=>r.id);
+      if (paths.length) edge.learnedPaths=paths;
+    }
     if (route) state.cooldowns[route.id] = state.clock + config.cooldown;
     queue.push(edge);
     history.push({...edge});

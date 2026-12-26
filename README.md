@@ -27,7 +27,9 @@ https://github.com/amanter-Zthen/ZombieWorld_2.5D
 
 ## 先试玩，再决定怎么改
 
-保留完整目录。Windows 上有 Node 24 时，双击 [Skills/Open.cmd](Skills/Open.cmd) 进入试炼场。也可以用浏览器直接打开 [Arena/index.html](Arena/index.html) 试玩内置内容。桌面入口还可读取本机的场地文件和扩展配方。
+完整解压工程 ZIP，保留相邻目录，用浏览器打开 [Arena/index.html](Arena/index.html)。在**创造模式**下选择阶位，打开 **招式 → 按阶选招**，按元素查找招式。把基础技能装到平时用的三个按钮上，按实际键位衔接。第一次打开就有内置招式和训练人偶，无需导入存档或安装 Node。
+
+如果你拿到的是单文件试玩版 `Linjiang.html`，直接用浏览器打开就行。Windows 上要同步编辑中的场地文件和扩展配方，安装 Node 24 后双击 [Skills/Open.cmd](Skills/Open.cmd)。
 
 用 **WASD** 移动，基础体术默认 **1 位移、2 攻击、3 跳跃**。按 **Q / E** 切换面板，**Esc** 收起，**空格** 暂停，**R** 重试。
 
@@ -38,7 +40,11 @@ https://github.com/amanter-Zthen/ZombieWorld_2.5D
 
 进入「招式 → 按阶选招」查看 K0–K5 的体术、单系与混合路线。规则模式会列出缺少的条件。创造模式下，先看键位和「详情」，再点 **装配并试招**。想恢复原来的配招，在下一次调配前点 **撤销**。标有「候选 · 未实装」的招式仍需制作。
 
-在「招式 → 招式监制 → 已入库」里可以直接播放[已确认的招式演出](Arena/README.md#approved-visual-library)。这些演出独立于街区配招。旧版的滑步突刺、腾跃震击、风雷折击保留在[历史回归用例](Arena/JOURNEY.md#archived-regression-cases)中。
+例如，选**五阶 · 雷**，把「贯星雷梭」「位移」「凌霄引雷」分别放在 1、2、3 键上，依次按键触发「紫霄雷庭」。换成**三阶 · 水**，用「引潮 → 位移 → 跳跃」触发「踏浪翻踢」。换过键位后按招式顺序操作。雷系演出有密集闪光。
+
+「招式 → 招式监制 → 已入库」保留[逐帧查看演出](Arena/README.md#approved-visual-library)的功能。旧版的滑步突刺、腾跃震击、风雷折击保留在[历史回归用例](Arena/JOURNEY.md#archived-regression-cases)中。
+
+桌面版会读取同一份[入库清单](Arena/content/library/approved.js)。看到「招式有更新」后可以先打完本轮，再确认重新载入。离线文件保留打包时的版本。
 
 在「动作」中检查衔接，打开「场景」后直接点选人偶来调配标签。按 **F9** 保存本轮并写备注，在「记录」里回放或导出。
 

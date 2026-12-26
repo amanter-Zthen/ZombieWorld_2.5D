@@ -25,6 +25,10 @@
   for(const art of Object.values(A.arts || {}))
     rows.set(art.id,Object.freeze(art.layers.map(layer=>Object.freeze({...layer}))));
   for(const [id,list] of rows)enabled.set(id,new Set(list.map(f=>f.id)));
+  // A saved inspection mask can hide every effect in the viewer. Street
+  // practice always uses the complete registered art without editing that mask.
+  const complete = new Map(enabled);
+  const maskFor = (id,sequence) => (sequence?.live ? complete : enabled).get(id);
   function read(id) {
     if(!rows.has(id)) return;
     return {blend:kits.has(id)?A.joins.read(id).blend:0,effects:[...enabled.get(id)]};
@@ -40,7 +44,7 @@
   function studyPass(c,p,s,front) {
     const art=A.arts?.[s.sequence?.id];
     if(!art)return;
-    const mask=enabled.get(art.id);
+    const mask=maskFor(art.id,s.sequence);
     if(!mask?.size)return;
     c.save();
     try { art.draw(c,p,s,front,key=>mask.has(key)); }
@@ -48,7 +52,7 @@
   }
   const nudge=[2,2,1,0,-1,-1];
   function camera(c,p,a,sequence) {
-    if(!enabled.get(a?.routeId)?.has('camera') || !a.confirmedTargets?.length || reduce?.matches)return;
+    if(!maskFor(a?.routeId,sequence)?.has('camera') || !a.confirmedTargets?.length || reduce?.matches)return;
     const t=sequence?sequence.t-sequence.contact:a.age-A.motionById(a.motionId).wind-1;
     // One short offset in the line of force, with a one-pixel return.
     // Draw the exposed street edge explicitly to keep seeks independent.
@@ -63,7 +67,7 @@
     c.translate(dx,dy);
   }
   function echo(c,p,a,tick,figure,join,sequence) {
-    if(!enabled.get(a?.routeId)?.has('echo'))return;
+    if(!maskFor(a?.routeId,sequence)?.has('echo'))return;
     if(sequence){
       // Rewind both the pose and its root. Only the impulse gets a second
       // silhouette. The planted gather and the recovery stay single.
@@ -90,7 +94,7 @@
   function draw(c,p,s,project) {
     const a=s.action,kit=kits.get(a?.routeId);
     if(!kit)return;
-    const on=enabled.get(a.routeId);
+    const on=maskFor(a.routeId,s.sequence);
     if(!kit.layers.some(f=>on.has(f.id)))return;
     const m=A.motionById(a.motionId), o=A.outcomeById(a.outcomeId);
     const targets=s.targets.filter(t=>a.confirmedTargets.includes(t.id)).map(project);
@@ -106,7 +110,7 @@
     c.restore();
   }
   function accents(c,p,a,sequence){
-    const on=enabled.get(a?.routeId);
+    const on=maskFor(a?.routeId,sequence);
     if(!on)return;
     if(sequence?.id==='rising'){
       // The original broad curl opens on contact, clears the knuckles, then
@@ -121,6 +125,6 @@
         A.accents.paint(c,p,{...a,age:start+15+1.25*beat},key=>key==='sparks',sequence);
     }else A.accents.paint(c,p,a,key=>on.has(key),sequence);
   }
-  A.direction=Object.freeze({layers:id=>rows.get(id),has:(id,key)=>enabled.get(id)?.has(key),
+  A.direction=Object.freeze({layers:id=>rows.get(id),has:(id,key,sequence)=>maskFor(id,sequence)?.has(key),
     reviewFrame,read,apply,studyPass,accents,camera,echo,draw});
 })();

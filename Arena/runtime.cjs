@@ -209,23 +209,131 @@ function routeIndex(rows, sources) {
   return index;
 }
 
+// Only direct sample scripts registered by the engine can join a page.
+// Keep paths exact on Windows too. The manifest never authorizes traversal.
+const legacy = new Set(['../Lab/stage.js', '../Lab/figure.js', '../Kinetics/poses.js']);
+function registeredModules(root) {
+  const file = path.join(root, 'workspaces.json');
+  try {
+    directory(root);
+    if (!fs.lstatSync(file).isFile()) throw Error();
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    const paths = manifest.tasks.engine.requires;
+    if (manifest.schema !== 'zombie-workspaces/1' || !Array.isArray(paths)) throw Error();
+    const relative = entries => entries.map(p => p.slice('Arena/'.length));
+    const samples = relative(paths.filter(p => typeof p === 'string' &&
+      /^Arena\/samples\/[a-z][a-z0-9_-]*\.js$/.test(p)));
+    const shared = relative([...paths, ...(manifest.tasks.play?.requires || [])].filter(p =>
+      typeof p === 'string' && /^Arena\/(?:(?:core|ui)\/[\w-]+|samples\/(?:tiers|designs|builds))\.js$/.test(p)));
+    for (const name of legacy) if (paths.includes(name.slice(3))) shared.push(name);
+    return {samples:new Set(samples), shared};
+  } catch { throw Error('请检查 workspaces.json 中的引擎脚本登记'); }
+}
+
+// Read the same data assignment that file:// loads. Only the trusted reader
+// from startup runs in Node. Edited skill code is never executed by polling.
+const libraryFile='content/library/approved.js';
+const artReader='content/art-library.js', skillReader='content/skill-library.js';
+const libraryReader=vm.createContext({Arena:{approvedSkills:[]}}, {codeGeneration:{strings:false,wasm:false}});
+vm.runInContext(fs.readFileSync(path.join(__dirname,artReader),'utf8'),libraryReader,
+  {filename:artReader,timeout:1000});
+
+function libraryMonitor(root) {
+  const app=path.join(root,'Arena'), cache=new Map();
+  let previous;
+  return verify=>{
+    // Minimal host test pages with no visual registry have no library.
+    if(!previous && !fs.existsSync(path.join(app,artReader)))return;
+    const hashes=new Map(), {samples,shared}=registeredModules(root);
+    function read(name){
+      if(name.startsWith('samples/') && !samples.has(name))
+        throw Error('请先在 workspaces.json 登记 Arena/'+name);
+      const file=path.join(app,name);
+      try {
+        directory(path.dirname(file));
+        const stat=fs.lstatSync(file,{bigint:true});
+        if(!stat.isFile())throw Error();
+        const stamp=fileStamp(stat);
+        let record=cache.get(name);
+        if(verify || record?.stamp!==stamp){
+          const text=fs.readFileSync(file,'utf8');
+          if(/<\/script/i.test(text))throw Error();
+          if(name!==libraryFile)new vm.Script(text,{filename:name});
+          record={stamp,digest:hash(text),text};
+          cache.set(name,record);
+        }
+        hashes.set(name,record.digest);
+        return record.text;
+      }catch{
+        throw Error('入库招式缺少文件或脚本有误 · Arena/'+name);
+      }
+    }
+    const text=read(libraryFile);
+    const match=/^\s*globalThis\.Arena\.approvedSkills\s*=\s*(\[[\s\S]*\])\s*;\s*$/.exec(text);
+    let raw;
+    try{raw=JSON.parse(match[1]);}
+    catch{throw Error('入库清单格式有误 · Arena/'+libraryFile);}
+    const rows=libraryReader.Arena.compileLibrary(raw);
+    // Changes to bindings, dispatch or the picker are significant even when
+    // the approval list is unchanged. Draft samples remain outside this set.
+    for(const name of new Set([artReader,skillReader,...shared]))read(name);
+    const bodies=new Set(catalog.catalog.abilities.filter(a=>a.kind==='body').map(a=>a.id));
+    const abilities=new Map();
+    for(const row of rows)for(const def of row.abilities){
+      if(catalog.catalog.abilities.some(a=>a.id===def.id) ||
+         (def.finish ? row.delivery!=='strike' || row.path.at(-1)!==def.id || row.linked?.includes(def.id)
+           : row.kind==='combo' && !row.linked?.includes(def.id)))
+        throw Error(row.title+' · 请核对单招绑定 '+def.id);
+      abilities.set(def.id,{row,tier:def.tier});
+    }
+    const paths=new Set();
+    const index=new Map();
+    for(const row of rows){
+      const files=new Set([row.source,...row.dependencies].map(f=>f.slice('Arena/'.length)));
+      files.add(artReader);
+      files.add(skillReader);
+      if(row.kind==='combo'){
+        const key=row.path.join('/');
+        if(paths.has(key))throw Error(row.title+' · 连招按键顺序重复');
+        paths.add(key);
+        for(const id of row.path){
+          if(bodies.has(id))continue;
+          const owner=abilities.get(id);
+          if(!owner || owner.row.element!==row.element || owner.tier>parseInt(row.tier,10))
+            throw Error(row.title+' · 请核对单招来源和阶位 '+id);
+          files.add(owner.row.source.slice('Arena/'.length));
+        }
+      }
+      for(const name of files)if(!hashes.has(name))read(name);
+      index.set(row.id,{source:row.title,digest:hash(JSON.stringify([row,Array.from(files,f=>hashes.get(f))]))});
+    }
+    const revision=hash(JSON.stringify([...hashes]));
+    if(previous?.revision===revision)return previous;
+    for(const name of cache.keys())if(!hashes.has(name))cache.delete(name);
+    previous={revision,hashes,index};
+    return previous;
+  };
+}
+
 function routeMonitor(root = project) {
   const stamps = new Map();
+  const inspectLibrary=libraryMonitor(root);
   let previous, cached, retry;
   return (verify = false) => {
     let files;
     try {
       files = routeFiles(root, previous);
       checkCatalog(root, stamps, verify);
-      if (!verify && !retry && previous?.size === files.length &&
+      const library=inspectLibrary(verify);
+      if (!verify && !retry && cached?.library===library && previous?.size === files.length &&
           files.every(f => previous.get(f.source) === f)) return cached;
       retry = false;
       previous = new Map(files.map(f => [f.source, f]));
       const {routes, sources} = parseRoutes(files, verify);
-      if (cached?.routes?.length === routes.length &&
+      if (cached?.library===library && cached?.routes?.length === routes.length &&
           routes.every((row,i) => row === cached.routes[i] && sources[i] === cached.sources[i])) return cached;
       const index = routeIndex(routes, sources);
-      cached = {routes, sources, index, routeTag:hash(JSON.stringify([...index]))};
+      cached = {routes, sources, index, library, routeTag:hash(JSON.stringify([...index])+(library?.revision||''))};
     } catch (error) {
       // Retry filesystem faults. Syntax and catalog errors wait for the next edit.
       retry = !files || error.code || error.retry;
@@ -237,8 +345,8 @@ function routeMonitor(root = project) {
   };
 }
 
-function bootstrap(root, token, routeSnapshot, confirmed) {
-  const data = {token};
+function bootstrap(root, token, routeSnapshot, confirmed, hostSession) {
+  const data = {token, hostSession, confirmed};
   try {
     data.field = readField(root);
     data.tag = etag(data.field);
@@ -253,7 +361,7 @@ function bootstrap(root, token, routeSnapshot, confirmed) {
   return JSON.stringify(data).replaceAll('<', '\\u003c');
 }
 
-function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, confirmed = false} = {}) {
+function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, confirmed = false, hostSession} = {}) {
   if (desktop && (!token || !/^[a-zA-Z0-9_-]{22,}$/.test(nonce || '')))
     throw Error('Missing desktop session');
   if (desktop) routeSnapshot ??= routeMonitor(root)();
@@ -270,8 +378,8 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
     return fs.readFileSync(file, 'utf8');
   };
   const scripts = new Set();
+  const {samples} = registeredModules(root);
   const modules = catalogSources.keys();
-  const legacy = new Set(['../Lab/stage.js', '../Lab/figure.js', '../Kinetics/poses.js']);
   const script = source => {
     if (/<\/script/i.test(source)) throw Error('Unexpected script terminator');
     if (confirmed) new vm.Script(source);
@@ -290,17 +398,19 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
       const name = /^\s+src="([^"]+)"\s*$/.exec(attrs)?.[1];
       if (!name || body.trim() || scripts.has(name) ||
           !(legacy.has(name) || /^(core|ui)\/[\w-]+\.js$/.test(name) ||
-            /^content\/(tags|routes|field|shelf|art-library)\.js$/.test(name) ||
-            /^samples\/(catalog|tiers|builds|presets|absorption|joins|designs|lift|dive|punch|accents|performance|wind|windstep|strata|metal|briar|thunder|tide|fire|cinder)\.js$/.test(name)))
+            name===libraryFile || /^content\/(tags|routes|field|shelf|art-library|skill-library)\.js$/.test(name) ||
+            samples.has(name)))
         throw Error('Unexpected Arena script');
       scripts.add(name);
       let before = '';
       if (desktop && !injected && name.startsWith('content/')) {
         before = '<script id="arena-bootstrap" type="application/json">' +
-          bootstrap(root, token, routeSnapshot, confirmed) + '</script>\n' + script(read('desktop-client.js')) + '\n';
+          bootstrap(root, token, routeSnapshot, confirmed, hostSession) + '</script>\n' + script(read('desktop-client.js')) + '\n';
         injected = true;
       }
       const source = read(name);
+      const expected=desktop && routeSnapshot.library?.hashes.get(name);
+      if(expected && hash(source)!==expected)throw Error('Library changed during assembly');
       // Verify the exact strings being sent, even if a save landed after the
       // scan. A fresh launch with rejected JSON still gets the built-in page.
       if (desktop && catalogSources.has(name) && (modules.next().value !== name ||
@@ -311,6 +421,18 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
   if (!styles || !scripts.has('core/game.js') || !scripts.has('samples/catalog.js') ||
       ![...scripts].some(name => name.startsWith('ui/')) || (desktop && (!injected || !modules.next().done)))
     throw Error('Incomplete Arena page');
+  if(scripts.has(libraryFile) || scripts.has(skillReader)){
+    const order=[...scripts], i=order.indexOf(skillReader);
+    if(i<1 || order[i-1]!=='core/sequence.js' || order[i+1]!=='core/practice.js' ||
+       !scripts.has(libraryFile) || !scripts.has(artReader) ||
+       order.indexOf(libraryFile)>order.indexOf(artReader) || order.indexOf(artReader)>=i)
+      throw Error('Unexpected Arena skill library order');
+  }
+  if(desktop && routeSnapshot.library){
+    for(const name of routeSnapshot.library.hashes.keys()){
+      if(!scripts.has(name))throw Error('Missing library dependency: '+name);
+    }
+  }
   return {html, revision: hash(html).slice(0, 16)};
 }
 

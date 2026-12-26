@@ -194,9 +194,13 @@
     return {pelvis,chest,head,right,front,yaw:q[5],rh:arm(1,9),lh:arm(-1,12),rf:leg(1,15),lf:leg(-1,18)};
   }
 
-  const project = v => [v[1], .53*v[0]-v[2]];
+  // Turn in the ground plane before projecting height. The review defaults
+  // keep its original right-facing rig, including the reach-limited palm.
+  function projection({dx=1,dy=0}) {
+    return v => [dx*v[1]-dy*v[0], .53*(dx*v[0]+dy*v[1])-v[2]];
+  }
   function hand(p,sequence) {
-    const [x,y] = project(body(sequence).rh.end);
+    const [x,y] = projection(sequence)(body(sequence).rh.end);
     return {x:p.x+x, y:p.y-(p.z||0)+y};
   }
 
@@ -204,7 +208,8 @@
   const near = [slate,light], far = ['#617887','#a6bdc0'];
   function draw(c,p,sequence) {
     const {pelvis,chest,head,right,front,yaw,rh,lh,rf,lf} = body(sequence);
-    const parts = [], depth = a => a[0]*.83+a[2]*.55;
+    const {dx=1,dy=0} = sequence, project = projection(sequence);
+    const parts = [], depth = a => (dx*a[0]+dy*a[1])*.83+a[2]*.55;
     const put = (a,b,paint) => parts.push({depth:(depth(a)+depth(b))/2,paint});
     function oval([x,y],w,h,color,dx=0,dy=0) {
       c.fillStyle=color; c.beginPath(); c.ellipse(x+dx,y+dy,w,h,0,0,Math.PI*2); c.fill();
@@ -218,7 +223,7 @@
     }
     for (const segment of [lf,rf,lh,rh]) {
       const {root,mid,end,toe} = segment;
-      const tone = segment===lf || segment===lh ? far : near;
+      const tone = (segment===lf || segment===lh) === (dx>=0) ? far : near;
       const a = project(root), b = project(mid), e = project(end);
       put(root,mid,() => {
         bone(a,b,toe?5.3:4.6,tone);
@@ -239,17 +244,17 @@
       const l = project(add(chest,right,-5)), r = project(add(chest,right,5));
       line(a,b,13.5,ink); line(l,r,8.6,ink); oval(b,7.8,6.8,ink);
       line(a,b,9.6,slate); line(l,r,5.6,slate,0,-.4); oval(b,6.7,5.5,light,0,-.8);
-      const dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy)||1;
-      line([a[0]+dy*5/n,a[1]-dx*5/n],[a[0]-dy*5/n,a[1]+dx*5/n],3.4,ink);
-      if (front[0]>-.3) {
+      const torsoX=b[0]-a[0], torsoY=b[1]-a[1], n=Math.hypot(torsoX,torsoY)||1;
+      line([a[0]+torsoY*5/n,a[1]-torsoX*5/n],[a[0]-torsoY*5/n,a[1]+torsoX*5/n],3.4,ink);
+      if (front[0]*dx+front[1]*dy>-.3) {
         const mark = add(chest,front,3.6);
         line(project(add(mark,right,-2.6)),project(add(mark,right,2.6)),2.2,'#387477',0,1);
       } else line(b,[(a[0]+b[0])/2,(a[1]+b[1])/2],1.8,slate);
     });
     put(head,head,() => {
-      const h = project(head), x=h[0]+2.5*Math.cos(yaw*.3), y=h[1]+2.7*Math.sin(yaw*.3)+.5;
+      const h = project(head), x=h[0]+2.5*dx*Math.cos(yaw*.3), y=h[1]+2.7*Math.sin(yaw*.3)+.5+dy*1.6;
       oval(h,7.2,7.9,ink,0,.4); oval(h,6,6.6,slate,0,-.4); oval(h,5.1,5.3,ivory,-1,-1.5);
-      oval([x,y],4.5,2.7,ink); line([x-2,y-.5],[x+2,y-.5],1.3,mint);
+      if (dy>-.8) { oval([x,y],4.5,2.7,ink); line([x-2,y-.5],[x+2,y-.5],1.3,mint); }
     });
     c.save();
     c.translate(p.x,p.y-(p.z||0));

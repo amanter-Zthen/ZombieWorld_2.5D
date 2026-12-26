@@ -347,7 +347,8 @@
         if (rules()) {
           ui.onBuildChange(currentBuild());
           showWeights();
-          const slots = ui.game.config.slots.map(id => A.catalog.abilities.find(a => a.id===id)?.name || '空位');
+          const slots = ui.game.config.slots.map(id => A.skillLibrary?.ability(id)?.name ||
+            A.catalog.abilities.find(a => a.id===id)?.name || '空位');
           notify('自动配招 · '+slots.join(' / '));
         } else notify('仅在本页试算，记住本阶可保留。');
         render();

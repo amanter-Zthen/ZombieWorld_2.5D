@@ -26,7 +26,7 @@
 
   function elementHint(game, ability) {
     if (ability?.kind !== 'element') return '';
-    if (game.config.guided && !game.config.tier) return 'K1 起可选元素单招';
+    if (game.config.guided && !game.config.tier && !ability.tier) return 'K1 起可选元素单招';
     const gate = game.gate(ability.id);
     return gate.ok ? '' : game.config.guided ? gate.reasons[0] : gate.reasons.join(' · ');
   }
@@ -43,12 +43,12 @@
       expanded.clear();
     }
     const compatible = [], other = [], preferred = [];
-    for (const row of book.rows) {
+    for (const row of book.choices) {
       const standard = !row.route.alternative || A.routeEnabled(config,row.id);
       if (!config.guided && mode === 'growth' && (row.trial || !standard)) continue;
       // The three guided examples stay in sight when a key is missing. Their
       // own rows can then say which skill would restore the combination.
-      if (!fits(row,slots) && !(config.guided && !row.route.extension)) other.push(row);
+      if (!fits(row,slots) && !(config.guided && !row.route.extension && !row.learned)) other.push(row);
       else {
         compatible.push(row);
         if (standard) preferred.push(row);
@@ -56,26 +56,36 @@
     }
     const quick = preferred.length <= 5 ? preferred : [];
     if (preferred.length > 5) {
-      const pinned = config.guided ? preferred.filter(row => !row.route.extension) : [];
-      const winners = available.slice(0,5).map(route => book.byId.get(route.id));
+      const pinned = config.guided ? preferred.filter(row => !row.route.extension && !row.learned) : [];
+      const winners = available.slice(0,5).map(route => book.learned.byId.get(route.id) || book.byId.get(route.id));
       for (const rows of [pinned,winners,preferred]) for (const row of rows) {
         if (quick.length >= 5) break;
         if (!quick.includes(row)) quick.push(row);
       }
     }
     const more = compatible.filter(row => !quick.includes(row));
-    return groups = {book, signature, config, quick, more, other};
+    // Offer a small number of missing recipes directly in the existing list.
+    // Prefer the selected tier, then the fewest missing keys.
+    if (mode==='free' && quick.length<5) {
+      const rank = row => (row.tier===config.tier ? 0 : 4) + row.path.filter(k=>!slots.includes(k)).length;
+      const picks=other.filter(row=>row.learned).sort((a,b)=>rank(a)-rank(b)).slice(0,5-quick.length);
+      quick.push(...picks);
+    }
+    return groups = {book, signature, config, quick, more, other:other.filter(row=>!quick.includes(row))};
   }
 
   panels.skills = function skills(host, ui) {
     const game = ui.game, config = game.config;
     const { slots, weights, guided, tier } = config;
     const catalog = A.catalog, esc = ui.escape;
-    const abilities = new Map(catalog.abilities.map(a => [a.id, a]));
+    const library = guided && A.skillLibrary;
+    const abilities = new Map(catalog.abilities.concat(library?.abilities || []).map(a => [a.id,a]));
     const creative = config.mode === 'free';
     const modeName = creative ? '创造模式' : '规则模式';
     const defaults = catalog.policy;
-    const book = window.ArenaRecipes(config), available = A.activeRoutes(config);
+    const book = window.ArenaRecipes(config);
+    const available = (A.learnedCombos?.(config) || []).map(r => book.learned.byId.get('skill.'+r.id))
+      .concat(A.activeRoutes(config));
     const {quick,more,other} = skillGroups(book,config,available);
     const baseline = guided && creative ? A.settings(null,{guided:true,mode:config.mode,tier}) : null;
     const changed = creative ? Object.keys(A.routeChanges(baseline,config)) : [];
@@ -95,38 +105,76 @@
         aria-pressed="${matches}" title="装配${kit.name}，${hint}">${kit.name}</button>`;
     }
 
+    // Keep native menus small. The overflow opens the same paged tier drawer
+    // with the requested destination key. Always retain equipped swap targets.
+    const menuLimit = 18;
+    const menu = creative ? book.learned.singles.slice(0,menuLimit).map(row=>row.learned) : [];
+    const overflow = creative && book.learned.singles.length>menuLimit;
+    for (const id of slots) {
+      const a=library?.ability?.(id);
+      if (a && a.tier<=tier && !menu.includes(a)) menu.push(a);
+    }
     function slot(id, i) {
       const n = i + 1;
       function option(a) {
         const pos = slots.indexOf(a.id);
         const swap = pos !== -1 && pos !== i ? ' · 与 ' + (pos + 1) + ' 换位' : '';
-        return `<option value="${esc(a.id)}" ${a.id === id ? 'selected' : ''}>${name(a.id)}${swap}</option>`;
+        const track = a.tier && window.ArenaRecipes.discipline(a);
+        const header = track ? 'K'+a.tier+' '+esc(track.name)+' · ' : '';
+        return `<option value="${esc(a.id)}" ${a.id === id ? 'selected' : ''} ${a.tier>tier ? 'disabled' : ''}>${header}${name(a.id)}${swap}</option>`;
       }
       const choices = guided && !creative ? catalog.abilities.filter(a => slots.includes(a.id)) : catalog.abilities;
       const elements = choices.filter(a => a.kind === 'element' && (tier || a.id === id));
+      const current = library?.ability?.(id);
+      const learned = menu.slice();
+      if (current && !learned.includes(current)) learned.unshift(current);
       const options = !guided ? choices.map(option).join('') :
         choices.filter(a => a.kind === 'body').map(option).join('') +
+        (learned.length ? `<optgroup label="已入库单招">${learned.map(option).join('')}</optgroup>` : '') +
+        (overflow ? '<option value=":browse">按阶搜索全部单招…</option>' : '') +
         (elements.length ? `<optgroup label="元素单招样板" ${tier ? '' : 'disabled'}>${elements.map(option).join('')}</optgroup>` : '');
       const count = id ? A.weightTotal(config,id) : 0;
       const locked = !id || (guided && !tier && abilities.get(id).kind === 'element');
-      const action = creative ? '调配' : '查看';
+      const action = current ? '详情' : creative ? '调配' : '查看';
+      const glyph = window.ArenaRecipes.symbol(id);
       return `<div class="sk-slot">
         <label class="sk-pick">
-          <span class="sk-glyph" data-ability="${id || 'empty'}">${icon(id || 'empty')}</span>
-          <span class="sk-key"><kbd>${n}</kbd><span>${name(id)}${icon('down')}</span></span>
+          <span class="sk-glyph" data-ability="${esc(glyph)}">${icon(glyph)}</span>
+          <span class="sk-key"><kbd>${n}</kbd><span><b>${name(id)}</b>${icon('down')}</span></span>
           <select data-slot="${i}" ${focus('slot-' + i)} aria-label="第 ${n} 键技能"
             ${blocked[i] ? `aria-describedby="sk-gate-${i}"` : ''}>
             ${guided && !creative && id ? '' : `<option value="" ${id ? '' : 'selected'}>空</option>`}${options}
           </select>
         </label>
         <button type="button" class="sk-tune" data-tune="${i}" ${focus('tune-' + i)} aria-haspopup="dialog"
-          aria-label="${action}第 ${n} 键${name(id)}的出招概率" ${locked ? 'disabled' : ''}>
+          aria-label="第 ${n} 键${name(id)}${current ? '详情' : action+'出招概率'}" ${locked && !current ? 'disabled' : ''}>
+          ${current ? 'K'+current.tier+' · ' : ''}
           ${id && !count ? '<span class="sk-warn">停用</span>' : ''}${action}${icon('right')}
         </button>
       </div>`;
     }
 
-    function routeRow({route,tier:minimum}) {
+    function routeRow(row) {
+      const {route,tier:minimum,learned}=row;
+      if (learned) {
+        const {id,path}=row, bound=fits(row,slots), gate=game.gate(id);
+        const on=config.learnedRoutes?.[learned.id] !== false;
+        const keys=path.map(key=>slots.indexOf(key)+1);
+        const order=keys.map((n,j)=>n || name(path[j])).join(' → ');
+        const gap=path.filter(key=>!slots.includes(key)).map(name).join('、');
+        const detail=!creative ? '战役获取待定 · 仅供创造模式练习' :
+          gap ? '缺少'+gap : !gate.ok ? gate.reasons.join(' · ') : '可触发';
+        const badge='K'+minimum+' '+esc(window.ArenaRecipes.discipline(learned)?.name)+' · '+esc(row.keys);
+        const info=`${bound ? `<span class="sk-path">${keys.map(k=>'<kbd>'+k+'</kbd>').join('<i></i>')}</span>` : ''}
+          <span class="sk-description"><b>${esc(row.name)}</b><small>${badge}</small>
+            <span class="hint ${gate.ok ? 'sk-ready' : ''}">${esc(detail)}</span></span>`;
+        if (!creative) return `<div class="sk-route" data-route="${esc(id)}">${info}</div>`;
+        if (!bound) return `<button type="button" class="sk-route" data-equip="${esc(id)}" ${focus('equip-'+esc(id))}
+          aria-label="装配${esc(row.name)}，${esc(row.keys)}，${esc(detail)}">${info}<span class="sk-ready">装配</span></button>`;
+        return `<button type="button" class="sk-route" role="switch" aria-checked="${on}"
+          data-route="${esc(id)}" ${focus('route-'+esc(id))} aria-label="${esc(row.name)}，${order}，${esc(detail)}">
+          ${info}<span class="sk-toggle" aria-hidden="true"></span></button>`;
+      }
       const { id, path, trial, requirements } = route, gate = game.gate(id);
       const bound = fits(route, slots), on = A.routeEnabled(config,id);
       const keys = path.map(key => slots.indexOf(key) + 1);
@@ -134,13 +182,13 @@
       const keycaps = keys.map(key => `<kbd>${key}</kbd>`).join('<i></i>');
       const composition = guided && A.designs?.describe(route);
       const badge = guided ? (path.length === 2 ? '两键' : '三键') + ' · 试炼 K' + minimum +
-        (composition?.brief?' · '+esc(composition.names.join('＋'))+'系特效':'') :
+        (composition?.brief?' · 体术试招':'') :
         trial ? '三键' : 'K' + requirements.tier;
       const reasons = esc(gate.reasons.join(' · '));
       const detail = guided && !gate.ok ? esc(gate.reasons.find(r => r.startsWith('未装备')) || gate.reasons[0]) :
         !bound ? pathText : (!creative || on) && !gate.ok ? reasons : '';
-      const title = esc(route.description) + (composition ? ' · ' + esc(composition.names.join('＋')) : '') +
-        (composition?.brief ? ' · 全开观感约 K' + composition.brief.visualTier : '') + (reasons ? ' · ' + reasons : '') +
+      const title = esc(route.description) + (composition?.brief ? ' · 旧版体术，使用体术键' :
+        composition ? ' · ' + esc(composition.names.join('＋')) : '') + (reasons ? ' · ' + reasons : '') +
         (route.extension ? ' · ' + esc(id) + ' · ' + esc(route.sourcePath || '临时载入') : '');
       const body = `${bound ? `<span class="sk-path" aria-label="${pathText}">${keycaps}</span>` : ''}
         <span class="sk-description"><b>${esc(route.name)}</b> <small>${badge}</small>
@@ -187,9 +235,14 @@
 
     const warnings = blocked.map((reason, i) => reason ?
       `<div id="sk-gate-${i}" class="hint sk-warn">${name(slots[i])} · ${esc(reason)}</div>` : '').join('');
-    const singles = slots.flatMap((id,i) => (abilities.get(id)?.outcomes || []).map(key => !blocked[i] && weights[key] > 0));
+    const singles = slots.flatMap((id,i) => library?.ability?.(id) ? [!blocked[i]] :
+      (abilities.get(id)?.outcomes || []).map(key => !blocked[i] && weights[key] > 0));
     const total = quick.length + more.length + other.length;
     const tierHint = !tier ? 'K0 仅限基础体术单招，K1 起可连招。' :
+      creative && library ? (book.learned.singles.length ?
+        '点下方键位换单招。凑齐后自动识别连招，按提示顺序出招。' :
+        (book.learned.future.length ? '点键位换招。入库单招从 K'+book.learned.future[0].tier+' 起可选，可在左侧更改阶位。' :
+          '点下方键位换单招，按顺序输入连招。')) :
       '内置三键仅供创造模式试招。K3 起，规则模式可用达标的三键扩展。';
     host.innerHTML = `<div class="sk-panel${guided ? ' sk-guided' : ''}">
       ${guided ? `<div class="sk-summary" role="status">
@@ -206,6 +259,7 @@
         creative ? '' : '<div class="hint sk-mode-note">按当前数值自动配招，已装备的技能可换位。</div>'}
       <div class="sk-slots">${slots.map(slot).join('')}</div>
       ${warnings}
+      ${A.libraryError ? `<div role="alert" class="hint sk-warn">${esc(A.libraryError)}</div>` : ''}
       <section class="section">
         <div class="row spread">
           <span class="row"><span class="label">连招</span>
@@ -257,12 +311,28 @@
           weights: entries(members, id => defaults.weights[id]),
           routes: entries(matching, id => baseline ? baseline.routes[id] : A.routeDefaults(config.mode)[id])
         }, '已装配' + kit.name);
+      } else if (creative && d.equip) {
+        const row=book.learned.byId.get(d.equip);
+        if (!row?.route) return;
+        const {patch,gate}=window.ArenaRecipes.equip(config,row);
+        if (gate.ok) ui.tryKit(patch,row.name,{path:row.path,routeId:row.id,outcomeId:row.learned.id});
+        else ui.notify(gate.reasons.join(' · '));
       } else if ('review' in d) {
         window.ArenaReview(ui);
       } else if ('tiers' in d) {
         ui.openTiers();
       } else if ('tune' in d) {
         const family = abilities.get(slots[d.tune]);
+        if (library?.ability?.(family?.id)) {
+          ui.tune(family.name,body => {
+            const related=book.learned.combos.filter(r=>r.path.includes(family.id));
+            const reason=blocked[d.tune] || '第 '+(+d.tune+1)+' 键可用';
+            body.innerHTML=`<section class="section"><b>K${family.tier} · ${esc(window.ArenaRecipes.discipline(family)?.name)} · ${esc(reason)}</b>
+              <p>${esc(family.description)}</p><p class="hint">${related.length ?
+                related.slice(0,4).map(r=>esc(r.name+' · '+r.keys)).join('<br>') : '本阶可单独出招。'}</p></section>`;
+          });
+          return;
+        }
         const state = {};
         ui.tune(family.name + (creative ? ' · 调配' : ' · 出招概率'), (body, live) => tuneFamily(body, live, family, state));
       } else if ('timing' in d) {
@@ -275,6 +345,9 @@
         const buttons = [...results.querySelectorAll('[data-page]:enabled')];
         const target = buttons.find(el => el.dataset.focus === d.focus) || buttons[0];
         target?.focus({preventScroll:true});
+      } else if (creative && book.learned.byId.get(d.route)?.route) {
+        const id=book.learned.byId.get(d.route).learned.id;
+        ui.configure({learnedRoutes:{[id]:config.learnedRoutes?.[id]===false}});
       } else if (creative && book.byId.has(d.route)) {
         const fold = button.closest('details');
         if (fold?.open) expanded.add(fold.dataset.fold);
@@ -285,6 +358,12 @@
       const { slot } = target.dataset;
       if (slot === undefined || game.config !== config || ui.watching) return;
       const next = [...slots], chosen = target.value || null;
+      if (chosen === ':browse' && overflow) {
+        target.value=slots[slot] || '';
+        ui.openTiers(Number(slot));
+        return;
+      }
+      if (chosen && (!abilities.has(chosen) || abilities.get(chosen).tier > tier)) return;
       if (guided && ((!tier && abilities.get(chosen)?.kind === 'element') ||
         (!creative && !slots.includes(chosen)))) return;
       const pos = chosen ? slots.indexOf(chosen) : -1;

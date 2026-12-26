@@ -166,9 +166,13 @@ function checkArena(){
   console.log('Arena catalog:',abilities.length,'abilities,',singles.size,'single moves,',
     menu.builtIns.length,'built-in recipes,',routes.length+'/'+api.routeLimits.maxRoutes,'optional recipes,',
     motions.length,'motion slots,',tags.length,'tags');
+  audit('Offline sandbox',()=>execFileSync(process.execPath,['tools/export-sandbox.cjs','--check'],
+    {cwd:root,stdio:'inherit',windowsHide:true,timeout:30000}));
   // Each suite owns its globals and runs without starting a desktop host.
   for(const file of ['Arena/core-test.cjs','Arena/guided-test.cjs','Arena/joins-test.cjs','Arena/review-test.cjs',
-    'Arena/focus-test.cjs','Arena/input-test.cjs','Arena/seven-test.cjs','Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
+    'Arena/focus-test.cjs','Arena/input-test.cjs','Arena/practice-test.cjs','Arena/seven-test.cjs',
+    'Arena/library-test.cjs','Arena/slot-test.cjs','Arena/slot-ui-test.cjs','Arena/live-vfx-test.cjs','Arena/camera-test.cjs',
+    'Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
     'Arena/builds-test.cjs','Arena/capacity-test.cjs','Arena/recording-test.cjs','Arena/desktop-test.cjs']){
     audit(file,()=>execFileSync(process.execPath,[file],{cwd:root,stdio:'inherit',windowsHide:true,timeout:60000}));
   }

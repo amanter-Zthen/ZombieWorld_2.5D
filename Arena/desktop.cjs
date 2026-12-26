@@ -13,7 +13,7 @@ const origin = 'http://' + host + ':' + port;
 const timeout = 180000;
 const digest = data => createHash('sha256').update(data).digest('hex').slice(0, 24);
 const implementation = ['desktop.cjs', 'runtime.cjs', 'desktop-client.js', '../Kinetics/field-files.cjs',
-  'content/tags.js', 'samples/catalog.js', 'content/routes.js']
+  'content/tags.js', 'samples/catalog.js', 'content/routes.js', 'content/art-library.js']
   .map(name => digest(fs.readFileSync(path.join(__dirname, name)))).join('.');
 
 // Include the running host implementation as well as the current page.
@@ -25,7 +25,7 @@ function identity(root = project) {
 }
 
 // Compare with this window's live catalog, even after several skipped edits.
-function routeSummary(before, after) {
+function routeSummary(before, after, label='扩展配方') {
   const changes = new Map();
   function note(kind, id, source) {
     if (!changes.has(kind)) changes.set(kind, {count:0, example:id + ' · ' + source});
@@ -44,7 +44,7 @@ function routeSummary(before, after) {
     const prior = before.keys();
     for (const [id, row] of after) if (prior.next().value !== id) note('调整顺序', id, row.source);
   }
-  const lines = ['扩展配方 ' + before.size + ' → ' + after.size + ' 条'];
+  const lines = [label + ' ' + before.size + ' → ' + after.size + ' 条'];
   for (const [kind, {count, example}] of changes)
     lines.push(kind + ' ' + count + ' 条 · ' + example + (count > 1 ? ' 等' : ''));
   return lines.join('\n').slice(0, 760).toWellFormed();
@@ -52,6 +52,7 @@ function routeSummary(before, after) {
 
 function handler(onIdle, root = project) {
   const clients = new Map();
+  const hostSession = randomUUID();
   const inspectRoutes = routeMonitor(root);
   // Share a polling round across windows. The same window's next poll,
   // an explicit check, or a fresh launch always gets a new scan.
@@ -105,8 +106,8 @@ function handler(onIdle, root = project) {
         // A 204 navigation leaves the previous document and its attempt alive.
         if (requested && (routes.routeError || routes.routeTag !== requested)) return send(204, '');
         const token = randomUUID(), nonce = randomBytes(24).toString('base64url');
-        const {html} = bundle(root, {desktop: true, token, nonce, routeSnapshot: routes, confirmed: !!requested});
-        clients.set(token, {expires:now + timeout, index:routes.index, tag:routes.routeTag});
+        const {html} = bundle(root, {desktop: true, token, nonce, routeSnapshot: routes, confirmed: !!requested, hostSession});
+        clients.set(token, {expires:now + timeout, index:routes.index, library:routes.library, tag:routes.routeTag});
         touch();
         return send(200, html, {
           'Content-Type': 'text/html; charset=utf-8',
@@ -133,7 +134,12 @@ function handler(onIdle, root = project) {
       if (!routes.routeError && routes.routeTag !== client.tag) {
         if (client.pending !== routes.routeTag) {
           client.pending = routes.routeTag;
-          client.summary = encodeURIComponent(routeSummary(client.index, routes.index));
+          const lines=[];
+          if(client.library?.revision!==routes.library?.revision)
+            lines.push(routeSummary(client.library?.index||new Map(),routes.library?.index||new Map(),'入库招式'));
+          const extension=routeSummary(client.index, routes.index);
+          if(!lines.length || extension.includes('\n'))lines.push(extension);
+          client.summary = encodeURIComponent(lines.join('\n'));
         }
         notices['X-Arena-Route-Summary'] = client.summary;
       }

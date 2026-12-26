@@ -1,4 +1,4 @@
-// E-03 water, visual rehearsal only. Two studies share one tide: `tidecall`
+// E-03 water. Two studies share one tide: `tidecall`
 // releases it down the street, `tide` rides the same water.
 //
 // Provisional water convention. It stays local to this file until the creator
@@ -295,10 +295,15 @@
   // every pass, so a seek never sees an earlier frame.
   const W=290,H=152,X=290,Y=122,S=W*H,road=232;
   const BODYPX=1,FOAMPX=2,DAMPPX=3;
-  const kind=new Uint8Array(S),tone=new Float32Array(S),deep=new Float32Array(S),cast=new Float32Array(S);
-  const ink=new Uint32Array(S),mask=new Uint32Array(S);
-  let lens,paint;
-  function put(x,y,k,t,b,c=0){
+  function raster(W,H,X,Y){
+    const S=W*H;
+    return {W,H,S,X,Y,kind:new Uint8Array(S),tone:new Float32Array(S),deep:new Float32Array(S),
+      cast:new Float32Array(S),ink:new Uint32Array(S),mask:new Uint32Array(S)};
+  }
+  const sheet=raster(W,H,X,Y),{kind,tone,deep,cast}=sheet;
+  let street,live;
+  function put(x,y,k,t,b,c=0,base=y){
+    if(live)return live.plot(x,base,base-y,k,t,b,c);
     const i=floor(x)-X,j=floor(y)-Y;
     if(i<0||i>=W||j<0||j>=H)return;
     const n=j*W+i;
@@ -306,10 +311,10 @@
   }
   const pack=(c,a)=>(floor(a*255)<<24|c[2]<<16|c[1]<<8|c[0])>>>0;
   const tint=[0,0,0];
-  function resolve(w){
+  function resolve({W,S,kind,tone,deep,cast,ink,mask},start,stop){
     let any=false;
     ink.fill(0);mask.fill(0);
-    for(let n=0;n<S;n++){
+    for(let n=start;n<stop;n++){
       const k=kind[n];
       if(!k)continue;
       any=true;
@@ -344,17 +349,19 @@
     }
     return any;
   }
-  function canvasOf(){
+  function canvasOf(W,H){
     if(!globalThis.OffscreenCanvas)return;
     const canvas=new OffscreenCanvas(W,H),ctx=canvas.getContext('2d'),data=ctx.createImageData(W,H);
     return {canvas,ctx,data,words:new Uint32Array(data.data.buffer)};
   }
   function present(c,w){
-    if(!resolve(w))return;
-    paint??=canvasOf();
+    const pixels=live?street:sheet,{W,H,X,Y,ink,mask}=pixels;
+    const top=live?live.top:0,bottom=live?min(H,live.bottom+2):H;
+    if(top>=bottom || !resolve(pixels,top*W,bottom*W))return;
+    const paint=pixels.paint??=canvasOf(W,H);
     if(!paint){
       // No raster surface, as in Node. Emit the same pixels as short runs.
-      for(let n=0;n<S;){
+      for(let n=top*W,S=bottom*W;n<S;){
         const v=ink[n];let e=n+1;
         while(e<S && e%W && ink[e]===v)e++;
         if(v){
@@ -367,26 +374,38 @@
     }
     c.save();c.imageSmoothingEnabled=false;
     const canvas=c.canvas;
+    const left=live?live.left:0,width=live?live.right-left+1:W;
+    const putRaster=src=>{
+      if(live)src.ctx.putImageData(src.data,0,0,left,top,width,bottom-top);
+      else src.ctx.putImageData(src.data,0,0);
+    };
+    const drawRaster=src=>{
+      if(live)c.drawImage(src.canvas,left,top,width,bottom-top,left,top,width,bottom-top);
+      else c.drawImage(src.canvas,X,Y);
+    };
     if(canvas?.width){
       // Bend whatever this pass covers: the road behind the wave, or the
       // rider's shins behind its near half.
-      lens??=canvasOf();
-      const g=lens.ctx,sx=canvas.width/800,sy=canvas.height/450;
+      const lens=pixels.lens??=canvasOf(W,H);
+      const transform=live?c.getTransform?.():null;
+      const g=lens.ctx,sx=transform?.a??canvas.width/800,sy=transform?.d??canvas.height/450;
+      const tx=transform?.e??0,ty=transform?.f??0;
       lens.words.set(mask);
-      g.globalCompositeOperation='copy';g.putImageData(lens.data,0,0);
+      g.globalCompositeOperation='copy';putRaster(lens);
       g.globalCompositeOperation='source-in';
       paint.ctx.globalCompositeOperation='source-over';
-      paint.ctx.clearRect(0,0,W,H);
-      for(let j=0;j<H;j+=2){
+      paint.ctx.clearRect(left,top,width,bottom-top);
+      for(let j=top;j<bottom;j+=2){
         const d=1.3*sin(j*.31+w*.11)+.9*sin(j*.13-w*.07);
-        paint.ctx.drawImage(canvas,(X+d)*sx,(Y+j)*sy,W*sx,2*sy,0,j,W,2);
+        paint.ctx.drawImage(canvas,(X+left+d)*sx+tx,(Y+j)*sy+ty,width*sx,2*sy,left,j,width,2);
       }
-      g.drawImage(paint.canvas,0,0);
-      c.drawImage(lens.canvas,X,Y);
+      if(live)g.drawImage(paint.canvas,left,top,width,bottom-top,left,top,width,bottom-top);
+      else g.drawImage(paint.canvas,0,0);
+      drawRaster(lens);
     }
     paint.words.set(ink);
-    paint.ctx.putImageData(paint.data,0,0);
-    c.drawImage(paint.canvas,X,Y);
+    putRaster(paint);
+    drawRaster(paint);
     c.restore();
   }
 
@@ -402,7 +421,7 @@
         1.5*(at(grain,(x-flow)*.21+40,y*1.1)-.42));
     }else if(damp>0){
       const i=floor(x)-X,j=floor(y)-Y;
-      if(i<0||i>=W||j<0||j>=H||kind[j*W+i])return;
+      if(i<0||i>=W||j<0||j>=H||!live && kind[j*W+i])return;
       const s=at(grain,(x-flow*.15)*.6,y*2.7+60);
       put(x,y,DAMPPX,s>.85 && at(grain,x*1.3,y*3)>.45?2:min(1,damp*2.6),0);
     }
@@ -431,6 +450,7 @@
   function ground(o,t,world,w,half,front){
     for(let i=0;i<W;i++){
       if(o.came[i]>t)continue;
+      live?.anchor(o.came[i]);
       const x=i+X,a=w-world(o.came[i]),r=o.left[i]<t?w-world(o.left[i]):0;
       const grow=1-exp(-a/7),ends=sqrt(ramp(x,293,319)*(1-ramp(x,440,474))),soak=1.5*ramp(r,2,66),dry=1.5*ramp(r,44,142);
       if(dry>=1.5)continue;
@@ -480,6 +500,7 @@
   function hook(q,w,{dx=0,dy=0,k=1,dim=0,seed=0,water=true,froth=true}={}){
     const h=q.h*k;
     if(h<1.6)return;
+    live?.shoulder(q.x+dx,road+dy);
     const b=q.back*(.5+.5*k),l=q.lip*k**.7,g=q.plunge,t=q.toe,hx=t-.2*h*(1-.5*g);
     const f=q.face||0,r=(q.reach||0)*k**.7;
     curve(outline(h,b,l,g,f,r),ox,oy);
@@ -565,7 +586,7 @@
   const tables=new Map();
   function clock(s,seq){
     // A decision span slows the body and the water together.
-    if(s.decisionSpan)return t=>max(0,min(s.end,t));
+    if(seq.live===true || s.decisionSpan)return t=>max(0,min(s.end,t));
     let sum=tables.get(s);
     if(!sum){
       const [a,b,c,d]=s.focus;
@@ -586,6 +607,7 @@
       if(o.at>t || (o.y>=0)!==front)continue;
       const age=now-world(o.at),z=o.z+o.vz*age-.5*gravity*age*age;
       if(age>o.life)continue;
+      live?.anchor(o.at);
       const x=o.x+o.vx*age,y=road+o.y+o.vy*age;
       if(z<=0){
         // A landed drop leaves a short, flat ring.
@@ -597,12 +619,12 @@
         continue;
       }
       const vz=o.vz-gravity*age,n=hypot(o.vx,vz)||1,tail=min(4,n*1.7);
-      for(let i=1;i<=tail;i++)put(x-o.vx/n*i,y-z+vz/n*i,BODYPX,.62,.25);
+      for(let i=1;i<=tail;i++)put(x-o.vx/n*i,y-z+vz/n*i,BODYPX,.62,.25,0,y);
       if(o.size>2){
-        put(x-1,y-z,FOAMPX,.5,1);put(x,y-z+1,FOAMPX,.2,1);put(x-1,y-z+1,FOAMPX,.2,1);
+        put(x-1,y-z,FOAMPX,.5,1,0,y);put(x,y-z+1,FOAMPX,.2,1,0,y);put(x-1,y-z+1,FOAMPX,.2,1,0,y);
       }
-      if(o.size>1)put(x,y-z-1,FOAMPX,.9,1);
-      put(x,y-z,FOAMPX,o.size>1?.9:.5,1);
+      if(o.size>1)put(x,y-z-1,FOAMPX,.9,1,0,y);
+      put(x,y-z,FOAMPX,o.size>1?.9:.5,1,0,y);
     }
   }
   // Thrown sheets: thick at the root, one drop wide at the tip. They tear
@@ -613,6 +635,7 @@
       if(o.at>t || (o.y>=0)!==front)continue;
       const age=now-world(o.at),u=age/o.life;
       if(u>=1)continue;
+      live?.anchor(o.at);
       const steps=ceil(26+10*o.wide);
       for(let i=0;i<=steps;i++){
         const v=i/steps,a=age*(.16+.84*v),torn=ramp(u,.34,1);
@@ -624,7 +647,7 @@
         if(n<torn*(1.15-.6*v))continue;
         for(let j=-width;j<=width;j+=.8){
           const rim=j<-width+1.4||v>.72;
-          put(x+j*.72,y+j*.5,rim||n>.7?FOAMPX:BODYPX,rim?.8:.42+.3*n,.7);
+          put(x+j*.72,y+j*.5,rim||n>.7?FOAMPX:BODYPX,rim?.8:.42+.3*n,.7,0,y+z);
         }
       }
     }
@@ -702,6 +725,14 @@
     return {...q,x:q.x+6,h:q.h*ramp(t,contact+1,contact+9)};
   }
 
+  // The last point of outline() travels from the full shoulder to the lip.
+  // Measure from the first stance, before either skill steps back to launch.
+  function frontReach(q){
+    return q.h<1.6?0:max(0,q.x+mix(q.lip,q.reach??q.lip,q.face||0)-gatherX[0][1]);
+  }
+  arts.tidecall.frontAt=t=>t>46?frontReach(runner(t)):0;
+  arts.tide.frontAt=t=>t>46?max(frontReach(swell(t)),t>contact?frontReach(rebound(t)):0):0;
+
   // Where the wet nose and the trailing edge are, per study.
   const soloTrack=()=>track(soloStudy,t=>min(474,along(alone,t)+19),t=>along(alone,t)-.4*runner(t).back,hit+26);
   const mainTrack=()=>track(study,t=>min(446+28*ramp(t,contact-14,contact+8),max(along(study.x,t)+18,along(crestX,t)+16)),
@@ -751,40 +782,114 @@
     return loose={spin,drip,bow,carve,stamp,stampFans:fans(contact,461,1),spit,smack,smackFans:fans(hit,452,.82)};
   }
 
-  function pass(c,seq,s,layers){
-    kind.fill(0);
+  // Keep the pigment and texture coordinates in the authored raster. Only
+  // the last placement of a sample changes. A trail column or a loose drop
+  // keeps the collision offset at birth. The wave uses the rider's real root.
+  function streetSpace(p,seq,s){
+    const {dx,dy,originX,originY,corrections=[]}=seq,start=s.x[0][1],d=along(s.x,seq.t)-start;
+    const sign=dx<0?-1:1,turn=sign*dy,shear=turn/(1+abs(dx));
+    const height=along(s.z,seq.t),lift=height>0?min(1,p.z/height):1;
+    const {W,H,kind,tone,deep,cast}=street;
+    let ox,oy,crest,base,locked=false;
+    const space={top:H,bottom:-1,left:W,right:-1,
+      anchor(at){
+        crest=null;
+        if(locked)return;
+        if(at>=seq.t){ox=p.x-d*dx;oy=p.y-d*dy;return;}
+        const shift=corrections.findLast(step=>step.at<=at);
+        ox=originX+(shift?.x??0);oy=originY+(shift?.y??0);
+      },
+      impact(){
+        locked=true;
+        crest=null;
+        ox=seq.impactX-dx*(458-start);oy=seq.impactY-dy*(458-start);
+      },
+      follow(){locked=false;space.anchor(seq.t);},
+      shoulder(x,y){crest=x;base=y;},
+      plot(x,y,z,k,t,b,c){
+        let i,j;
+        if(crest!=null){
+          // Each of the four slices rises vertically above its own road
+          // line. Seen end-on, the transverse width keeps the curl visible.
+          const forward=x-start,across=base-road;
+          const spread=sign*max(0,.36-abs(dx))*(x-crest);
+          i=floor(ox+dx*forward-turn*across+spread);
+          j=floor(oy+dy*forward+abs(dx)*across-(base-y)*lift);
+        }else{
+          // Three integer shears rotate the pavement without dropping pixels.
+          const u=sign*(floor(x)-start),v=floor(y)-road;
+          const a=u-Math.round(shear*v),r=v+Math.round(turn*a);
+          i=floor(ox)+a-Math.round(shear*r);
+          j=floor(oy+r+(y-floor(y))-z);
+        }
+        if(i<0||i>=W||j<0||j>=H)return;
+        const n=j*W+i;
+        if(k===DAMPPX && kind[n])return;
+        kind[n]=k;tone[n]=t;deep[n]=b;cast[n]=c;
+        space.top=min(space.top,j);space.bottom=max(space.bottom,j);
+        space.left=min(space.left,i);space.right=max(space.right,i);
+      }
+    };
+    return space;
+  }
+  function pass(c,p,seq,s,layers){
+    if(seq.live===true){
+      street??=raster(800,450,0,0);
+      street.kind.fill(0);
+      live=streetSpace(p,seq,s);
+    }else kind.fill(0);
     const world=clock(s,seq),w=world(seq.t);
-    layers(w,world,schedule());
-    present(c,w);
+    try{
+      layers(w,world,schedule());
+      present(c,w);
+    }finally{live=null;}
   }
   function drawCall(c,p,s,front,on){
     const seq=s.sequence,t=seq.t;
     if(t<=0||t>=soloEnd-1)return;
-    pass(c,seq,soloStudy,(w,world,o)=>{
+    pass(c,p,seq,soloStudy,(w,world,o)=>{
+      const impact=seq.impactAt??hit,contact=!live || seq.impactX!=null;
       if(on('tide-wake'))ground(soloTrack(),t,world,w,11,front);
+      live?.anchor(min(t,46));
       if(on('tide-scoop'))pools(t,w,front);
-      if(on('tide-bind'))wash(w-world(hit),w,456,26,92,18,.8,front);
+      if(on('tide-bind') && contact){
+        live?.impact();
+        wash(w-world(impact),w,456,26,92,18,.8,front);
+      }
+      live?.follow();
       if(on('tide-current') && t>46)wave(runner(t),w,front);
       if(on('tide-jet')){
         drops(o.spit,t,world,front);
-        crown(o.smackFans,t,world,front);
-        drops(o.smack,t,world,front);
+        if(contact){
+          live?.impact();
+          const when=t-impact+hit;
+          crown(o.smackFans,when,world,front);
+          drops(o.smack,when,world,front);
+        }
       }
     });
   }
   function draw(c,p,s,front,on){
     const seq=s.sequence,t=seq.t;
     if(t<=0||t>=end-1)return;
-    pass(c,seq,study,(w,world,o)=>{
+    pass(c,p,seq,study,(w,world,o)=>{
       const water=on('tide-breaker'),froth=on('tide-foam');
       if(on('tide-wake'))ground(mainTrack(),t,world,w,14,front);
+      live?.anchor(min(t,46));
       if(on('tide-scoop'))pools(t,w,front);
-      if(on('tide-splash'))wash(w-world(contact),w,458,34,102,23,1,front);
+      if(on('tide-splash') && (!live || seq.impactX!=null)){
+        live?.impact();
+        wash(w-world(seq.impactAt??contact),w,458,34,102,23,1,front);
+      }
+      live?.follow();
       if((water||froth) && t>46)wave(swell(t),w,front,{water,froth,phase:phased(t)});
       if(on('tide-splash') && t>contact)wave(rebound(t),w,front);
       if(on('tide-foam')){drops(o.spin,t,world,front);drops(o.drip,t,world,front);}
       if(on('tide-wake'))drops(o.bow,t,world,front);
-      if(on('tide-heel')){drops(o.carve,t,world,front);crown(o.stampFans,t,world,front);drops(o.stamp,t,world,front);}
+      if(on('tide-heel')){
+        drops(o.carve,t,world,front);
+        crown(o.stampFans,t,world,front);drops(o.stamp,t,world,front);
+      }
     });
   }
 })();

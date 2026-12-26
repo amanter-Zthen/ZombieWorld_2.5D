@@ -28,10 +28,10 @@
   study('falling','空中位移','坠地震击',[jump,...dash,body('slam')],8,'砸地冲击圈',true);
   study('drive','地面位移','直拳',[...dash,body('punch')],4,'直拳光迹',false);
 
-  function read(id) {
+  function read(id,complete=false) {
     const row = samples.get(id);
     if (!row) return;
-    const trial = trials.get(id);
+    const trial = !complete && trials.get(id);
     return {blend:trial?.blend ?? row.blend, effects:trial ? trial.effects.slice() : row.fx.map(f => f.id)};
   }
   function preview(id, patch) {

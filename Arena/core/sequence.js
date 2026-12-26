@@ -83,18 +83,21 @@
       return {...hand,release,phase:t===release?'flight':'held',trail:[]};
     }
     const origin=frames[release].sequence.projectile;
-    const u=Math.min(1,(t-release)/(contact-release)),age=t-contact;
-    // A flat, fast leading gust followed by the pressure catching up. The
-    // little deflection stays below half a pixel over the whole flight.
-    const progress=u+.32*u*(1-u)*(1-1.6*u);
-    const x=origin.x+(dummy.x-dummy.r-origin.x)*progress+dummy.r*Math.min(1,Math.max(0,age)/3);
-    const y=origin.y+(dummy.y-21-origin.y)*progress-.4*Math.sin(Math.PI*u);
-    const phase=age<0?'flight':age<42?'impact':'spent';
     const trail=[];
-    if(age<12)for(let i=t-1;i>=Math.max(release,t-12);i--){
+    if(t-contact<12)for(let i=t-1;i>=Math.max(release,t-12);i--){
       const p=frames[i].sequence.projectile;
       trail.push([p.x,p.y]);
     }
+    return projectileAt(study,t,origin,{x:dummy.x-dummy.r,y:dummy.y-21},dummy.r,0,trail);
+  }
+
+  // Keep the same acceleration and slight deflection for a free street throw.
+  function projectileAt({release,contact},t,origin,end,throughX,throughY,trail) {
+    const u=Math.min(1,(t-release)/(contact-release)),age=t-contact;
+    const progress=u+.32*u*(1-u)*(1-1.6*u), carry=Math.min(1,Math.max(0,age)/3);
+    const x=origin.x+(end.x-origin.x)*progress+throughX*carry;
+    const y=origin.y+(end.y-origin.y)*progress-.4*Math.sin(Math.PI*u)+throughY*carry;
+    const phase=age<0?'flight':age<42?'impact':'spent';
     return {x,y,release,phase,trail};
   }
 
@@ -116,20 +119,27 @@
 
   // Only the drawing clock is retimed. The first active sample is exactly
   // wind + 1 and the last footprint stays fixed in world space as it fades.
-  function actionAt(id, study, t, frames, target) {
+  function actionAt(id, study, t, startZ, confirmedTargets) {
     const {dash, join, contact, fade, strike} = study;
     if (dash && t >= dash[0] && t < dash[1]) {
       const m = A.motionById('motion.rush');
       return {castId:1, routeId:null, motionId:m.id, outcomeId:'rush', duration:m.duration,
-        dx:1, dy:0, age:t - dash[0] + 1, startZ:frames[dash[0] - 1].player.z, confirmedTargets:[]};
+        dx:1, dy:0, age:t - dash[0] + 1, startZ:startZ(dash[0]), confirmedTargets:[]};
     }
     if (!strike || t < join || t >= fade) return null;
     const m = A.motionById(A.outcomeById(strike).motionId);
     const age = t < contact ? 1 + Math.floor(m.wind * (t - join) / (contact - join))
       : m.wind + 1 + Math.floor((m.duration - m.wind - 1) * (t - contact) / (fade - contact));
     return {castId:2, routeId:id, motionId:m.id, outcomeId:strike, duration:m.duration,
-      age, dx:1, dy:0, startZ:frames[join - 1].player.z, confirmedTargets:t < contact ? [] : [target.id]};
+      age, dx:1, dy:0, startZ:startZ(join), confirmedTargets:t < contact ? [] : confirmedTargets};
   }
+
+  // The street samples the authored root deltas and drawing clock directly.
+  // Only the rehearsal below constructs a stage, fixed mark and dummy.
+  const studyFor = id => Object.hasOwn(A.arts || {},id) ? A.arts[id].study :
+    Object.hasOwn(studies,id) ? studies[id] : undefined;
+  const rootAt = (study,t) => ({x:travel(study.x,t),
+    z:study.z ? Math.max(0,travel(study.z,t)) : study.air ? flight(t,...study.air) : 0});
 
   // In a background-only envelope the actor, pose and attack
   // schedule stay on their own 120 Hz track. New moves inherit a short
@@ -177,7 +187,7 @@
 
   function cut(id, {focus = true, window = A.catalog.policy.window} = {}) {
     const art = A.arts && Object.hasOwn(A.arts, id) ? A.arts[id] : null;
-    const study = art ? art.study : Object.hasOwn(studies, id) && studies[id];
+    const study = studyFor(id);
     if (!study) return;
     const {join, contact, peak, air, tint} = study;
     const {state, config} = A.create({mapId:'city-07', seed:7, config:{mode:'free', guided:true, focus, window}});
@@ -202,8 +212,8 @@
       // distinct pose still advances the scenery by one complete tick.
       const worldStep = decision ? 1 : worldRate;
       const worldTick = previous ? previous.sequence.worldTick + worldStep : 0;
-      const z = art ? Math.max(0, travel(study.z,t)) : air ? flight(t,...air) : 0;
-      const player = position(base, previous?.player || base, travel(study.x,t), z);
+      const {x,z} = rootAt(study,t);
+      const player = position(base, previous?.player || base, x, z);
       if (air && t >= air[2]) player.recover = Math.max(0, 10 - (t - air[2]));
       const sinceHit = contact < 0 ? -1 : t > contact ? worldTick - frames[contact].sequence.worldTick : t - contact;
       const prior = previous?.targets[0] || dummy;
@@ -220,7 +230,7 @@
       }
       // Standalone art owns its two draw passes. Only the original pilots
       // borrow street actions, contact footprints and generic cue sprites.
-      const action = art ? null : actionAt(id, study, t, frames, target);
+      const action = art ? null : actionAt(id, study, t, start=>frames[start-1].player.z, [target.id]);
       let shape = null;
       if (action && t >= contact) {
         shape = A.contactShape(A.motionById(action.motionId), A.outcomeById(action.outcomeId), action.age, player, action);
@@ -253,5 +263,5 @@
     }
     return {frames, timeline, join, contact, peak, config, beats, inputs};
   }
-  A.sequence = Object.freeze({cut, remapCursor});
+  A.sequence = Object.freeze({cut, remapCursor, studyFor, rootAt, actionAt, projectileAt});
 })();

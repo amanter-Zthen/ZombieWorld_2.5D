@@ -132,6 +132,7 @@
 }
 
 .sk-key > span {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -143,6 +144,17 @@
   background: var(--shade);
   font-size: 14px;
   font-weight: 700;
+}
+.sk-key b {overflow-wrap:anywhere;line-height:1.25}
+.sk-key .icon {flex:none}
+.sk-panel .sk-ready {color:var(--mint);white-space:nowrap}
+.sk-glyph[data-ability=earth] {--ink-accent:#e7b57d}
+.sk-glyph[data-ability=wood] {--ink-accent:#b9e889}
+.sk-glyph[data-ability=water] {--ink-accent:#66ddf7}
+@container (max-width: 384px) {
+  .sk-key {gap:3px}
+  .sk-key > span {padding-inline:3px;font-size:13px}
+  .sk-key .icon {width:10px}
 }
 
 .sk-key .icon {

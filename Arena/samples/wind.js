@@ -398,26 +398,45 @@
   function paint(c,p,state,front){
     const s=state.sequence;
     if(!s || !Object.hasOwn(layers,s.id) || !A.performance)return;
-    const on=key=>A.direction.has(s.id,key);
+    const on=key=>A.direction.has(s.id,key,s);
     if(!layers[s.id].some(layer=>on(layer.id)))return;
+    function along(point,draw) {
+      if(!s.live)return draw();
+      c.save();c.translate(point.x,point.y);c.rotate(Math.atan2(s.dy,s.dx));
+      c.translate(-point.x,-point.y);draw();c.restore();
+    }
     if(s.id==='drive'){
-      if(front && s.t>37 && s.t<70)pressure(c,A.performance.hand(p,s),s.t);
+      if(front && s.t>37 && s.t<70){
+        const hand=A.performance.hand(p,s);
+        along(hand,()=>pressure(c,hand,s.t));
+      }
       return;
     }
     if(s.id==='orb'){
       if(!s.projectile || s.t<=4 || s.projectile.phase==='spent')return;
       if(!front && on('wind-trail'))slipstream(c,s);
       if(seed.some(layer=>on(layer.id)))seedPass(c,s.projectile,s,front,on);
-      if(on('wind-burst'))scatter(c,s,front);
-      if(on('wind-eddy'))eddies(c,s,front);
+      along(s.projectile,()=>{
+        if(on('wind-burst'))scatter(c,s,front);
+        if(on('wind-eddy'))eddies(c,s,front);
+      });
       return;
     }
     if(s.t<=36 || s.t>=136)return;
     const hand=A.performance.hand(p,s);
+    // Turn the upward column around the root while leaving gravity vertical.
+    // Inverse-transform the palm so both passes still meet the wrist exactly.
+    if(s.live){
+      const side=s.dx<0?-1:1, k=side*(.72+.28*Math.abs(s.dx)), lean=.46*s.dy;
+      c.save();c.translate(p.x,p.y);c.transform(k,lean,0,1,0,0);c.translate(-p.x,-p.y);
+      hand.x=p.x+(hand.x-p.x)/k;
+      hand.y-=lean*(hand.x-p.x);
+    }
     if(on('wind-wrap'))wrap(c,p,hand,s.t,front);
     if(s.t<101 && seed.some(layer=>on(layer.id)))seedPass(c,hand,s,front,on);
     if(on('wind-fist'))updraft(c,p,hand,s,front);
     if(on('wind-gust'))gusts(c,p,s,front);
+    if(s.live)c.restore();
   }
   A.wind=Object.freeze({layers:id=>layers[id]||[],beats:id=>beats[id]||{},
     behind:(c,p,state)=>paint(c,p,state,false),front:(c,p,state)=>paint(c,p,state,true)});

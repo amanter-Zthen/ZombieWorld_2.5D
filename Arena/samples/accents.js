@@ -182,7 +182,7 @@
       if(id==='rising'){light(c,p.x+16*a.dx,p.y-46,'#009b9e',.72,106,103);light(c,p.x,p.y,'#11c097',.58,85,16);}
 
     }
-    c.translate(round(earth && sequence ? sequence.impactX ?? p.x : p.x),round(p.y));
+    c.translate(round(earth && sequence ? sequence.impactX ?? p.x : p.x),round(sequence?.impactY ?? p.y));
     c.scale(a.dx<0?-1:1,1);
     c.globalAlpha=level;fn(c,t,on,sequence);
     c.restore();

@@ -193,7 +193,7 @@
       c.beginPath(); c.rect(0, 0, Stage.width, p.y); c.clip();
       c.translate(0, p.bury);
     }
-    c.translate(p.x, p.y - p.z - pivot);
+    c.translate(p.x+(p.reaction?.bind?.shiver || 0), p.y - p.z - pivot);
     // Idle spring pivots around the fixed base. No world displacement or
     // change to projectile aim. The impact pose takes full control on hit.
     const sway = p.control ? 0 : .052 * Math.sin(tick * .066 + p.x * .025) * (1 - unit(air + recoil + land));
@@ -559,7 +559,7 @@
   function actor(c, p, a, tick, hit, guided = false, reviewId, sequence) {
     if (p.visualId === 'city-target') return dummy(c, p, tick);
     const m = a && motion(a.motionId), o = a && outcome(a.outcomeId);
-    const join = guided && a && (reviewId ? A.joins.read(reviewId) : study(a)), dash = m && (m.role === 'rush' || m.role === 'slide');
+    const join = guided && a && (reviewId ? A.joins.read(reviewId,sequence?.live) : study(a)), dash = m && (m.role === 'rush' || m.role === 'slide');
     const showTrail = !join || join.effects.includes('trail');
     const old = guided && a?.transition;
     // A committed strike retains its own switch after a follow-up. A dash
@@ -581,7 +581,15 @@
     // would introduce a second, unrelated locomotion pose at the handoff.
     if (!sequence && a && showTrail) trail(c, p, a, m, tick, join);
     if (a) layer(true);
-    if (sequence) A.performance.draw(c, p, sequence);
+    if (sequence?.bridge || sequence?.settle) {
+      const mix=sequence.settle ?? sequence.bridge.weight;
+      c.save(); c.globalAlpha*=1-mix;
+      A.performance.draw(c,p,sequence); c.restore();
+      c.save(); c.globalAlpha*=mix;
+      if (sequence.bridge) A.performance.draw(c,p,sequence.bridge);
+      else mannequin(c,p,null,null,tick);
+      c.restore();
+    } else if (sequence) A.performance.draw(c, p, sequence);
     else mannequin(c, p, a, m, tick, join);
     if (a) layer(false);
   }
@@ -635,6 +643,52 @@
     return hit;
   }
 
+  // Lab/core.js and Lab/lab.js: ten input ticks of smooth pull-in, then a
+  // damped release. Only a displayed street offer can leave a short tail.
+  // The renderer owns it per attempt. Reset and replay create fresh states.
+  const lenses = new WeakMap();
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  function streetFocus(game,inspect) {
+    const s = game.state;
+    if (game.reviewId || (s.sequence && !s.sequence.live) || !game.offer) return 0;
+    if (inspect || s.paused || !game.config?.focus || !game.config.guided) {
+      lenses.delete(s);
+      return 0;
+    }
+    const offer = game.offer();
+    let lens = lenses.get(s);
+    if (offer?.keys.length && offer.rate < 1) {
+      const until = s.clock + offer.left;
+      lens = {at:s.clock, until, start:until-offer.total, input:s.inputSeq,
+        depth:unit((1-offer.rate)*1.2)};
+      lenses.set(s,lens);
+    } else if (!lens || offer || s.clock < lens.at) {
+      lenses.delete(s);
+      return 0;
+    } else if (lens.end === undefined) {
+      // Key edges and deadlines can fall between two paints. Use their input
+      // clock, so a dropped render neither extends the hold nor restarts it.
+      const edge = s.events.find(e => e.clock >= lens.at && (e.inputId > lens.input || e.type === 'rejected'));
+      lens.end = Math.min(lens.until,edge?.clock ?? (s.clock >= lens.until ? lens.until : lens.at));
+    }
+    const end = lens.end ?? s.clock, u = unit((end-lens.start+1)/10), t = unit((s.clock-end)/24);
+    if (t === 1) lenses.delete(s);
+    return lens.depth * u*u*(3-2*u) * (1+8*t)*Math.exp(-8*t)*(1-t*t);
+  }
+
+  function vignette(c,canvas,x,y,amount) {
+    c.save();
+    c.setTransform(canvas.width,0,0,canvas.height,0,0);
+    const shade = c.createRadialGradient(x,y,.14,x,y,.68);
+    shade.addColorStop(0,'#06152600');
+    shade.addColorStop(.54,'#08193061');
+    shade.addColorStop(1,'#020714ed');
+    c.globalAlpha = .84 * amount;
+    c.fillStyle = shade;
+    c.fillRect(0,0,1,1);
+    c.restore();
+  }
+
   A.draw = (canvas, game, {debug = false} = {}) => {
     const c = canvas.getContext('2d'), s = game.state;
     const hit = liveShape(s);
@@ -642,18 +696,24 @@
     const art = s.sequence && A.arts?.[reviewId];
     const worldTick = s.sequence?.worldTick ?? s.tick;
     const guided = !!((game.config?.guided ?? s.guided) && A.joins);
-    const visible = f => !guided || f.type==='immune' ||
+    const visible = f => !guided || s.practiceId || f.type==='immune' ||
       A.joins.read(f.routeId || reviewId)?.effects.includes(f.type==='dust'?'trail':f.type) !== false;
     const player = projected(s.player), actors = [...s.targets.map(projected), player];
+    // Scene picking and its DOM target marker use untransformed ground coordinates.
+    const inspect = debug || (globalThis.ArenaUI?.game === game && globalThis.ArenaUI.panel === 'scene');
+    const amount = streetFocus(game,inspect);
+    const zoom = 1 + (reducedMotion?.matches ? 0 : .04 * amount);
+    const x = player.x, y = player.y - player.z - 17;
+    const sx = canvas.width / Stage.width, sy = canvas.height / Stage.height;
     c.save();
-    c.setTransform(canvas.width / Stage.width, 0, 0, canvas.height / Stage.height, 0, 0);
+    c.setTransform(sx*zoom, 0, 0, sy*zoom, sx*(1-zoom)*x, sy*(1-zoom)*y);
     c.imageSmoothingEnabled = false;
     c.lineJoin = c.lineCap = 'round';
-    if (guided && !debug) A.direction?.camera(c,player,s.action,s.sequence);
+    if (guided && !inspect) A.direction?.camera(c,player,s.action,s.sequence);
     backdrop(c, canvas);
     if (s.map.id === 'city-07') streetWind(c,worldTick);
     for (const p of s.map.props) Stage.shadow(c, p);
-    if (s.sequence?.id === 'falling' && A.direction?.has('falling','dive-cracks'))
+    if (s.sequence?.id === 'falling' && A.direction?.has('falling','dive-cracks',s.sequence))
       A.diveFX.floor(c,player,s);
     if (guided) A.direction?.accents(c,player,s.action,s.sequence);
     for (const p of actors) anchor(c, p);
@@ -661,7 +721,14 @@
 
     // A branch or current may curl around the target as well as the player.
     // Put the back pass under both bodies, leaving legacy wind at player depth.
-    if (art) A.direction.studyPass(c,player,s,false);
+    function plants(front) {
+      if (art) A.direction.studyPass(c,player,s,front);
+      for (const sequence of s.vines || []) {
+        if (sequence.vine === s.sequence?.vine) continue;
+        A.direction.studyPass(c,player,{targets:s.targets,sequence},front);
+      }
+    }
+    plants(false);
     const rows = s.map.props.map(prop => ({prop, depth:prop.y + prop.h}));
     for (const body of actors) rows.push({body, depth:body.y});
     rows.sort((l, r) => l.depth - r.depth);
@@ -681,12 +748,13 @@
       }
     }
     for (const f of s.fx) if ((f.type === 'impact' || f.type === 'immune') && visible(f)) cue(c, f);
-    if (s.sequence?.id === 'falling' && A.direction?.has('falling','mass'))
+    if (s.sequence?.id === 'falling' && A.direction?.has('falling','mass',s.sequence))
       A.diveFX.foreground(c,player,s.sequence);
     if (guided) A.direction?.draw(c,player,s,projected);
-    if (art) A.direction.studyPass(c,player,s,true);
-    else if (s.sequence) A.wind?.front(c,player,s);
-    if (!reviewId) marker(c, player, s.tick);
+    plants(true);
+    if (!art && s.sequence) A.wind?.front(c,player,s);
+    if (amount) vignette(c,canvas,x/Stage.width,y/Stage.height,amount);
+    if (!reviewId || s.practiceId || s.sequence?.live) marker(c, player, s.tick);
     if (debug) guides(c, s, hit);
     c.restore();
   };
