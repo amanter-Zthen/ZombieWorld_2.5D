@@ -1,0 +1,18 @@
+{
+  "schema": "street-map/1",
+  "id": "open-lane",
+  "name": "开阔直道 · 实验场",
+  "group": "experiment",
+  "geometry": {
+    "bounds": {"x":36, "y":46, "w":728, "h":378},
+    "spawn": {"x":210, "y":232},
+    "props": [
+      {"id":"north-west", "kind":"crate", "x":140, "y":122, "w":36, "h":27},
+      {"id":"north-gate", "kind":"barrier", "x":360, "y":140, "w":80, "h":14},
+      {"id":"north-east", "kind":"crate", "x":624, "y":122, "w":36, "h":27},
+      {"id":"south-west", "kind":"crate", "x":140, "y":315, "w":36, "h":27},
+      {"id":"south-gate", "kind":"barrier", "x":360, "y":310, "w":80, "h":14},
+      {"id":"south-east", "kind":"crate", "x":624, "y":315, "w":36, "h":27}
+    ]
+  }
+}

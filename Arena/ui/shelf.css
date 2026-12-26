@@ -1,0 +1,63 @@
+/* Keep the drawer scannable. Full names, IDs and provenance live in the dialog. */
+.shelf{container-type:inline-size;font-variant-numeric:tabular-nums}
+.shelf-filters{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:7px}
+.shelf-filters input::placeholder{color:var(--muted)}
+.shelf-filters select{width:100%;padding-inline:5px}
+.shelf-bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;
+  gap:5px;min-height:39px;background:#0e202b;border-bottom:1px solid var(--line);font-size:12px}
+.shelf-pending{display:inline-flex;align-items:center;gap:7px;color:var(--amber);font-size:13px}
+.shelf-pending:before{content:"";width:7px;height:7px;transform:rotate(45deg);border:1px solid currentColor;box-sizing:border-box}
+.shelf-count,.shelf-pages label,.shelf-detail small,.shelf-detail dt,.shelf-detail p{color:var(--muted)}
+#shelfCapacity{border-bottom:1px solid var(--line);font-size:13px}
+#shelfCapacity summary{min-height:36px;color:var(--mint)}
+#shelfCapacity dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;line-height:1.45;margin:3px 0 9px}
+#shelfCapacity dd{margin:0}
+#shelfCapacity dt,#shelfCapacity p{color:var(--muted)}
+#shelfCapacity p{font-size:12px;line-height:1.5;margin-bottom:10px}
+.shelf-row,.shelf-info,.shelf-pages,.shelf-pages label,.shelf-empty,.shelf-detail [data-shelf-back]{display:flex;align-items:center;gap:8px}
+.shelf-row{border-bottom:1px solid var(--line);min-height:50px}
+.shelf-row>button{scroll-margin-block:42px 4px}
+.shelf-info{flex:1;min-width:0;align-self:stretch;text-align:left;border-radius:4px;padding:0 5px}
+.shelf-info small,.shelf-info b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf-info small{font-size:12px;color:var(--muted)}
+.shelf-info>small{max-width:6em;flex:none}
+.shelf-name{flex:1;min-width:0}
+.shelf-name b,.shelf-name small{display:block;letter-spacing:.02em}
+.shelf-name small{margin-top:2px}
+.shelf-more{color:var(--mint);font-size:13px;flex:none}
+.shelf-info:hover,.shelf-info:focus-visible{background:#71f6d10d;color:var(--mint)}
+.shelf-jump{min-height:34px;max-width:42%;padding:5px 8px;font-size:13px;flex:none}
+.shelf-pages{justify-content:space-between;margin-top:13px}
+.shelf-pages .minor{font-size:13px;gap:1px;padding:5px 7px;min-height:36px}
+.shelf-pages .icon,.shelf-detail .icon{height:14px;width:14px}
+.shelf-pages label{font-size:13px;gap:5px}
+#shelfPage{width:4.5em;padding-inline:4px;text-align:center}
+.shelf-empty{justify-content:center;padding:24px 0;color:var(--muted)}
+.shelf-detail .section{margin-top:12px;padding-block:12px 0}
+.shelf-detail h3{font-size:14px;min-width:0}
+.shelf-detail h3 small{font-weight:400;margin-left:4px}
+.shelf-detail .row h3{font-size:17px}
+.shelf-detail [data-shelf-back]{min-height:34px;color:var(--mint);font-size:13px;gap:3px}
+.shelf-detail p{font-size:13px;line-height:1.6;margin-top:6px}
+.shelf-detail dl{display:grid;grid-template-columns:fit-content(7em) minmax(0,1fr);gap:5px 10px;margin:12px 0 0;font-size:13px}
+.shelf-detail dd{margin:0;font-family:Consolas,monospace}
+.shelf-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.shelf-links .minor{max-width:100%;font-size:13px;padding:6px 8px;min-height:35px}
+.shelf-links .minor:hover{color:var(--mint)}
+.shelf-links small{font-weight:400;font-size:12px}
+.shelf-links .icon{color:var(--mint)}
+.shelf-missing{color:var(--coral)}
+.shelf-detail ul{list-style:none;margin:7px 0 0;padding:0;font-size:13px}
+.shelf-detail li+li{margin-top:5px}
+.shelf-detail li b{margin-right:4px;color:var(--mint)}
+@container (max-width:310px){
+  .shelf-row,.shelf-info,.shelf-pages{gap:4px}
+  .shelf-info{padding:0 2px;font-size:13px}
+  .shelf-info>small{max-width:4em}
+  .shelf-jump,.shelf-pages .minor{padding-inline:5px}
+  .shelf-bar .shelf-pending{font-size:12px;gap:5px}
+}
+@media(pointer:coarse){
+  .shelf-jump,.shelf-pages .minor,.shelf-links .minor,.shelf-detail [data-shelf-back],#shelfPage,#shelfCapacity summary{min-height:44px}
+  .shelf-row{min-height:54px}
+}

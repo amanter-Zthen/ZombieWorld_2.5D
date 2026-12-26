@@ -1112,7 +1112,7 @@
     },
     {
       "id": "LOC-T5-DEFENSE-BREACH",
-      "name": "T5 东防线破口单挑区",
+      "name": "T5 东防线破口决战区",
       "owner": "N2",
       "prewar_sovereign_nation_id": "N2",
       "category": "ENDGAME_BOSS_ARENA",
@@ -1121,9 +1121,9 @@
         165
       ],
       "on_protagonist_spine": false,
-      "tier_range": "T5（实操终战：1v1 斩杀 7 阶精英）",
+      "tier_range": "T5（实操终战：正面硬干 7 阶精英 × 机甲围点打援与附能重火支援）",
       "worldline_file": "World/N2_中枢河海国.md",
-      "spatial_role": "T5 中央控制区东防线破口单挑擂台锚点",
+      "spatial_role": "T5 中央控制区东防线破口决战擂台锚点（主角硬干 7 阶精英＋侧翼机甲围点打援与附能榴弹火力支援）",
       "story_beat_refs": [
         "B2-E06"
       ],
@@ -1625,7 +1625,7 @@
       "player_boss_arena_location_id": "LOC-T5-DEFENSE-BREACH",
       "cannon_firing_location_id": "LOC-ORDER-CORE",
       "clock": "T5",
-      "tier_range": "终局 1v1 斩 7 阶精英 → 空间稳固一炮",
+      "tier_range": "终局正面硬干 7 阶精英（机甲与重火协同）→ 空间稳固一炮",
       "ecology_guardrails": [
         "全篇无真正 9 阶自然生命体诞生"
       ],
@@ -2144,7 +2144,7 @@
     {
       "id": "SLICE-03_ENDGAME",
       "label": "第 2 部终局时间点（世界核心出世与空间稳固一炮）",
-      "clock_anchor": "T5（全大陆总攻 → 单挑七阶精英 → 终极能量炮）",
+      "clock_anchor": "T5（全大陆总攻 → 正面硬干七阶精英 × 机甲炮火支援 → 终极能量炮）",
       "phase_snapshot": "T5_ASSAULT_PEAK_PRE_SHOT",
       "inherits_dead_zone_from": "SLICE-02_BOOK2_MECH_PUSH",
       "emergence_and_target_location_id": "LOC-N3-OLD-CAP",
@@ -2284,7 +2284,7 @@
               165
             ]
           ],
-          "label": "七阶精英突破常规防线 → 陆明于 LOC-T5-DEFENSE-BREACH [372,165] 独自单挑斩杀（实操终战）"
+          "label": "七阶精英突破常规防线 → 陆明于 LOC-T5-DEFENSE-BREACH [372,165] 正面硬干斩杀（旁有机甲围点打援＋附能重型榴弹火力支援）"
         },
         {
           "id": "ROUTE-T5-ULTIMATE-CANNON",

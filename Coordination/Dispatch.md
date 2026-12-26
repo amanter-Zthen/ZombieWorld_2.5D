@@ -1,6 +1,26 @@
-# Project coordination · 2026-12-25
+# Project coordination · 2026-12-26
 
-## Active · Mannequin skills and end-to-end play
+## Active · Arena · 26 December
+
+**Creator review.** Open **样板 → 智能体实验样板** for [agent experiments](../Arena/samples/README.md). Keep unconfirmed content in `Arena/samples/`, including proposed numerical rules and examples used in **规则模式**. Story references retain their own approval status. Resolve competing definitions by ID and owner. Only the creator can approve a specific change. A later promotion needs a focused change covering dependencies, consumers and tests.
+
+**Playtest.** Use [Arena](../Arena/README.md), [desktop](../Skills/Open.cmd) or [offline](../Arena/index.html). Keep one administrator window with unobtrusive tabs and a visible playfield. Choose the kernel by movement, contact, transition and replay behavior. Reuse useful art and field data. [Kinetics](../Kinetics/index.html) and [Workbench](../Workbench/README.md) are archived regression references with independent code, packs and saves. Arena has no migration requirement.
+
+**Production order.** Start with `BODY-001`, stable motion slots and a single expandable table of `0` / `1` tags. Test motion and response before stats. Mirroring is available. Count each newly drawn turn or transition in the workload, distinguish reuse and leave unknown counts open. The creator adjusts scope as results come in.
+
+**Two modes.** Use **规则模式** for allocation-driven skill choices, independent eligibility gates and automatic selection of verified passive samples from the current tier. Use **创造模式** to freely combine playable moves and inspect passive samples across tiers. Keep the [proposed model](../Story/GameSystems/Reference/战斗量化模型.md) separate from trial loadout rules. Show missing and unknown evidence explicitly. Projected stats and passive samples confer no damage bonuses, campaign unlocks or permanent advancement.
+
+**Progression.** Focus on K1 and K2. K0 starts with single moves. After awakening, K1 has one fixed short chain across two physical pillars in this trial. K2 explores branches with additional requirements. Check tier, awakening, story progress, actual element acquisition, equipment and recipes separately. The controls stage eligibility only. [Story v4.1.1](../Story/Contracts/README.md) governs campaign unlocks and [combat §§1.2 and 6.2](../Story/GameSystems/战斗与成长体系.md) describe the broader design. Developer finishers and tuning values confer no story progress.
+
+**Longer horizon.** Across K0–K5, coupled mastery should introduce distinct moves, sequences or contacts. The creator's earlier 400–500 cumulative active chains remain possible with extensive higher-tier rewrites. A [planning illustration](../Arena/samples/README.md#planning-through-k5) gives roughly 250–300 with more reuse. Both include physical, individual elemental and mixed paths, excluding passives. Neither sets a quota. The [catalog](../Arena/samples/catalog.js) and applied [route files](../Arena/samples/routes/) identify the actual playable set.
+
+**Capacity.** Keep the default catalog small. The [route loader](../Arena/samples/routes/README.md) allows up to 2,048 optional recipes across 2,048 files and 4 MiB total, in addition to nine built-ins. [Capacity checks](../Arena/capacity-test.cjs) generate test data on demand. For a new binding, submit just its JSON and verify load, cast, replay and removal. Count distinct authored moves separately from candidate bindings.
+
+## Archived · Kinetics and Workbench handoffs
+
+**Skill direction · 26 December.** Near-term authored content covers K1 and K2 only. Follow [combat and progression §§1.2 and 6.2](../Story/GameSystems/战斗与成长体系.md). K1 supports regular single moves and, after awakening, one fixed short chain using two body categories. K2 extends short chains and eligible energy branches. For future story builds, check story progress, tier and actual element acquisition separately. A tier increase alone grants no element.
+
+The daily street starts with **基础体术** and three configurable bindings. The shared library starts empty after removing the two sample extensions and their dedicated motion and effect. The three-key finishers and **火系双连（测试）** remain developer trials. They establish no story unlocks. Preserve deliberate loadouts and historical replays. See [skill authoring](../Skills/README.md).
 
 **Daily controls · 25 December.** The creator wants the street and right-hand loadout visible together. Expose whole-kit presets, single-key binding and empty keys, per-route switches, active variants and probabilities. Use the key selectors below the stage to open several tuning cards in parallel. Keep advanced timing and scene controls folded. [Controls and restore workflow](../Skills/README.md#daily-loadout-and-tuning).
 
@@ -10,7 +30,7 @@
 
 **Test platform · 24 December.** The creator wants the familiar City 07 street, controls and immediate feedback while allowing changes to the gameplay architecture. The coordinator owns [the offline trial](../Kinetics/index.html), workbench integration, practice controls and the feedback loop. Opus delivered practice timing and replay settings in the isolated copy. Independent comparison of the 319-entry baseline found two changed engine files and one new test in that sandbox. The integrated controller replays timing feedback and preserves an interrupted attempt across comparisons. Use F9 to mark an attempt with a note, or F8 to record from spawn. Use the original tab for the historical disk archive.
 
-**Active build.** [Open the three-slot trial](../Kinetics/index.html) · [Skill authoring and checks](../Kinetics/README.md). The new controller shares the existing street engine and fire effects through an adapter. The earlier pose delivery was checked against 293 protected files. Current technical evidence, receipts and the pre-dispatch recovery archive stay local. Follow the creator's explicit requests for publication.
+**Archived build.** [Open the three-slot trial](../Kinetics/index.html) · [Skill authoring and checks](../Kinetics/README.md). The controller shares the existing street engine and fire effects through an adapter. The earlier pose delivery was checked against 293 protected files. Current technical evidence, receipts and the pre-dispatch recovery archive stay local. Follow the creator's explicit requests for publication.
 
 **Current assignments.** The character artist has finished and the art thread is archived. The new Opus collaborator handles mannequin movement, input and skill transitions in a separate copy of the gameplay engine. The coordinator owns integration. The previous live tuning assignment remains scoped to the original workbench. Keep the original city, archived artwork and historical input records intact. The sandbox starts from build `4d9ff91dd99b` with 29 verified files, 94 passing checks and four successful historical replays. Local task receipts and workspace details are retained privately.
 

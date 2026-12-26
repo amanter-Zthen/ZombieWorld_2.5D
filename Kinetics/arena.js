@@ -12,7 +12,7 @@ const randomSeed=()=>1+Math.floor(Math.random()*4294967295);
 const aliases={ArrowLeft:'Digit1',ArrowDown:'Digit2',ArrowRight:'Digit3',Numpad1:'Digit1',Numpad2:'Digit2',Numpad3:'Digit3'};
 let kit=K.normalize(K.defaults()),saved=true;
 try{const raw=localStorage.getItem(storageKey);if(raw)kit=K.normalize(JSON.parse(raw))}catch{saved=false}
-let studio=null,live,playback=null,holding=false,backToPause=false;
+let studio=null,fieldPanel=null,live,playback=null,holding=false,backToPause=false;
 
 const nearZoom=1.37;
 let pack=null,layout=null,zoom=1,panelKit=null,paused=false,dirty=true,stamp=0,acc=0,toast='',until=0,lastTrail='';
@@ -61,6 +61,7 @@ function loadSetup(){
 }
 function setPane(name){
   if(openPane===name)name='';
+  if(name==='area'&&live.game.scene){tell('先在「地图与敌人」返回常规街区，再编辑原版场地。');return}
   if(name==='area'&&playback)leaveReplay();
   if(editing&&name!=='area'){editing=false;street.close()}
   openPane=name;
@@ -129,7 +130,12 @@ function panel(){
     control.classList.toggle('fire',family?.kind==='element');
     control.disabled=!family;
   }
-  for(const id of ['original','formation','resetTune','demo'])$(id).disabled=disabled;
+  for(const id of ['original','formation','editBtn']){
+    const el=$(id);
+    el.disabled=(disabled&&id!=='editBtn')||!!live.game.scene;
+    el.title=live.game.scene?'先在「地图与敌人」返回常规街区':'';
+  }
+  for(const id of ['resetTune','demo'])$(id).disabled=disabled;
   for(const id of ['slow','cooldown','pause','capture'])$(id).disabled=disabled&&id!=='pause'||editing;
   $('restart').disabled=editing;
   if(openPane==='feel')sliders();
@@ -140,6 +146,7 @@ function panel(){
   $('applyPack').disabled=disabled||pack?.schema==='skill-set/1';
   buildRoutes(cat,panelKit);
   studio?.refresh();
+  fieldPanel?.update();
   set($('saved'),disabled?'回放配置 · 只读':pack?'本轮生效 · 可寄存这套配置':saved?'调整后立即生效 · 已保存在本机':'仅本轮生效');
 }
 $('zoom').onclick=()=>{zoom=zoom===1?nearZoom:1;pressed($('zoom'),zoom>1);dirty=true};
@@ -149,11 +156,12 @@ function clearView(){
 }
 function reset(){
   stopCapture();
-  playback=null;savedReport=null;holding=false;paused=false;live=T.session(kit,randomSeed(),layout,pack,practice);kit=live.game.kit;clearView();
+  playback=null;savedReport=null;holding=false;paused=false;
+  live=T.session(kit,randomSeed(),layout,pack,practice,live.game.scene);kit=live.game.kit;clearView();
 }
 function pause(){
   if(holding){leaveReplay();return}
-  paused=!paused;resetKeys();
+  paused=!paused;resetKeys();fieldPanel?.update();
 }
 function leaveReplay(){
   playback=null;holding=false;paused=backToPause;clearView();
@@ -173,7 +181,7 @@ function play(record,name){
 }
 function demo(path,name){
   if(playback)leaveReplay();
-  const run=T.session(kit,765,layout,pack,practice);
+  const run=T.session(kit,765,layout,pack,practice,live.game.scene);
   const key=K.available(kit).find(k=>K.routes[k].path.join()===path.join());
   const recipe=K.routes[key];
   const gap=recipe?Math.min(28,recipe.open,recipe.air?practice.physicalWindow:recipe.window):28;
@@ -200,6 +208,7 @@ $('file').onchange=async e=>{
     if(file.size>4*1024*1024)throw Error('记录超过 4 MB');
     const record=JSON.parse(await file.text());
     if(['city-lab/1','city-run/1'].includes(record.schema)){
+      if(live.game.scene){set($('note'),'先在「地图与敌人」返回常规街区，再导入原版场地。');return}
       const data=record.schema==='city-lab/1'?record:record.config;
       const decoded=CityLayout.unpack(JSON.stringify(data));
       layout=CityLayout.pack(decoded.map,decoded.settings,true);saveSetup();reset();$('original').hidden=false;
@@ -219,7 +228,7 @@ function experiment(next){
   const slots=next?.routes.length?[...new Set([...next.routes[0].path,'dash','attack','jump'])].slice(0,3):
     ['dash','attack',next?next.id:'jump'];
   const cfg=catalog.normalize({schema:catalog.schema,slots,groups});
-  const fresh=T.session(cfg,randomSeed(),layout,next,practice);
+  const fresh=T.session(cfg,randomSeed(),layout,next,practice,live.game.scene);
   stopCapture();
   K=catalog;kit=fresh.game.kit;pack=next;live=fresh;paused=false;clearView();
   studio?.clear();
@@ -280,6 +289,7 @@ function listRecords(selectedIndex=0){
 }
 function captureStyle(){
   studio?.refresh();
+  fieldPanel?.update();
   $('logBtn').classList.toggle('recording',capturing);$('capture').classList.toggle('recording',capturing);
   buildRoutes(scene().catalog,scene().kit);
   set($('logBtn'),capturing?'记录中 · F8':'测试记录');set($('capture'),capturing?'结束记录 · F8':'开始记录 · F8');
@@ -310,7 +320,7 @@ function mark(){
   }
   if(!keepRun())return;
   if(capturing){capturing=false;captureStyle()}
-  paused=true;resetKeys();
+  paused=true;resetKeys();fieldPanel?.update();
   if(openPane!=='records')setPane('records');
   $('label').focus();$('label').select();
   set($('note'),'已截取到当前时刻。写下感受后按回车保存，可随记录一起导出。');
@@ -378,9 +388,11 @@ function up(id){
   keys.delete(id);light();
 }
 window.addEventListener('keydown',e=>{
-  if(e.metaKey||e.ctrlKey||e.altKey||e.target?.matches?.('#studioPanel input, #studioPanel select, textarea, #label'))return;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.code==='Escape'&&fieldPanel?.cancel()){e.preventDefault();focus();return}
+  if(e.target?.matches?.('#studioPanel input, #studioPanel select, #fieldPanel input, #fieldPanel select, textarea, #label'))return;
   if(['ArrowLeft','ArrowDown','ArrowRight','Space'].includes(e.code)&&
-    e.target?.matches?.('#rack select, #rack input, #rack button:focus-visible, #tuneKeys button:focus-visible'))return;
+    e.target?.matches?.('#rack select, #rack input, #rack button:focus-visible, #tuneKeys button:focus-visible, #fieldPanel button:focus-visible, #fieldBtn:focus-visible, #fieldPanel summary:focus-visible'))return;
   const k=aliases[e.code]||e.code;
   if(k==='Escape'&&street.dragging){street.cancel();return}
   if(k==='Escape'&&openPane){setPane('');return}
@@ -412,7 +424,7 @@ for(const b of buttons){
 function blur(){
   street.cancel();
   if(!editing&&!holding&&scene().clock>0)paused=true;
-  resetKeys();
+  resetKeys();fieldPanel?.update();
 }
 window.addEventListener('blur',blur);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()});
@@ -533,7 +545,7 @@ function info(g){
   const show=verdict&&g.clock<verdict.until&&!editing&&!first&&!paused&&!holding;
   $('verdict').hidden=!show;
   if(show){set($('verdict'),verdict.text);$('verdict').className=verdict.miss?'miss':''}
-  set($('readout'),editing?'编辑中':playback?playback.name:g.clock<marksUntil?recentInput:g.w.p.air?'腾空中':g.w.p.speed>10?'移动中':'准备就绪');
+  set($('readout'),editing?'编辑中':playback?playback.name+(g.scene?' · '+g.scene.map.name:''):g.clock<marksUntil?recentInput:g.w.p.air?'腾空中':g.w.p.speed>10?'移动中':'准备就绪');
   set($('coords'),Math.round(g.w.p.x)+', '+Math.round(g.w.p.y));
   set($('speed'),Math.round(g.w.p.speed)+' px/s');
   set($('hits'),'命中 '+stats.hits+' · 掀飞 '+stats.launches);
@@ -630,7 +642,7 @@ studio=SkillStudio.attach({
   install(ready,next){
     const map=Object.hasOwn(ready,'layout')?ready.layout:layout;
     const settings=ready.practice??practice;
-    const fresh=T.session(next,randomSeed(),map,ready.deck,settings);
+    const fresh=T.session(next,randomSeed(),map,ready.deck,settings,live.game.scene);
     // Finish validating before releasing any of the input state.
     K=fresh.game.catalog;kit=fresh.game.kit;pack=ready.deck;
     practice={...fresh.game.practice};layout=map;
@@ -638,5 +650,21 @@ studio=SkillStudio.attach({
     clearView();sliders();focus();
   }
 });
+// The classic layout remains available for tuning and for returning to play.
+// Only a successful explicit apply can replace the current test.
+const fieldLocked=()=>!!playback||editing||capturing||paused;
+fieldPanel=FieldPanel.attach({
+  state:()=>({scene:live.game.scene,targets:live.game.w.targets,locked:fieldLocked()}),
+  apply(next){
+    if(fieldLocked())throw Error('请先结束回放、记录或编辑，再继续试跑');
+    const fresh=T.session(kit,randomSeed(),layout,pack,practice,next);
+    live=fresh;kit=fresh.game.kit;lastInput=0;
+    clearView();focus();
+  },
+  ground:event=>view.ground(event),
+  refresh:()=>fieldSync.refresh(),
+  importFolder:files=>fieldSync.importFolder(files)
+});
+const fieldSync=FieldSync.attach(fieldPanel);
 frame(0);
 })();

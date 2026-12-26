@@ -1,0 +1,133 @@
+{
+  "schema": "campaign-layers/1",
+  "compatible_story_version": "4.1",
+  "compatible_atlas_schema": "4.0.0",
+  "expansion_policy": "Each MID-* may expand to ~5 concrete layers during content production without breaking core engine contracts.",
+  "layers": [
+    {
+      "layer_id": "LAYER-B1M1-01",
+      "mid_id": "MID-B1-01",
+      "topology": "tutorial",
+      "return_cost_class": "CH1",
+      "free_walk_hub": false,
+      "required_instance_ids": ["INST-B1-E01"],
+      "optional_instance_ids": [],
+      "climax_instance_id": "INST-B1-E02",
+      "allowed_episode_mounts": [],
+      "instances": {
+        "INST-B1-E01": { "beat_id": "B1-E01", "world_slot_id": "SLOT-REALM-00", "required": true, "return_cost_class": "CH1" },
+        "INST-B1-E02": { "beat_id": "B1-E02", "required": true, "return_cost_class": "CH1" }
+      }
+    },
+    {
+      "layer_id": "LAYER-B1M1-02",
+      "mid_id": "MID-B1-01",
+      "topology": "parallel_climax",
+      "return_cost_class": "CH1",
+      "free_walk_hub": false,
+      "required_instance_ids": ["INST-B1-SLOT-1A"],
+      "optional_instance_ids": [],
+      "climax_instance_id": "INST-B1-E03",
+      "allowed_episode_mounts": ["slot"],
+      "instances": {
+        "INST-B1-SLOT-1A": { "slot_id": "B1-SLOT-1A", "required": true, "return_cost_class": "CH1" },
+        "INST-B1-E03": { "beat_id": "B1-E03", "required": true, "return_cost_class": "CH1" }
+      }
+    },
+    {
+      "layer_id": "LAYER-B1M2-01",
+      "mid_id": "MID-B1-02",
+      "topology": "parallel_climax",
+      "return_cost_class": "CH2",
+      "free_walk_hub": false,
+      "required_instance_ids": ["INST-B1-E04", "INST-B1-E05", "INST-B1-SLOT-2B"],
+      "optional_instance_ids": ["INST-B1-SLOT-2A"],
+      "climax_instance_id": "INST-B1-E06",
+      "allowed_episode_mounts": ["slot"],
+      "instances": {
+        "INST-B1-E04": { "beat_id": "B1-E04", "required": true, "return_cost_class": "CH2" },
+        "INST-B1-E05": { "beat_id": "B1-E05", "world_slot_id": "SLOT-TREE-HORN-01", "required": true, "return_cost_class": "CH2" },
+        "INST-B1-SLOT-2B": { "slot_id": "B1-SLOT-2B", "required": true, "return_cost_class": "CH2" },
+        "INST-B1-SLOT-2A": { "slot_id": "B1-SLOT-2A", "world_slot_id": "SLOT-MIL-FORT-01", "required": false, "return_cost_class": "CH2" },
+        "INST-B1-E06": { "beat_id": "B1-E06", "world_slot_id": "SLOT-REALM-01", "required": true, "return_cost_class": "CH2" }
+      },
+      "prerequisites": {
+        "INST-B1-E05": ["INST-B1-E04"],
+        "INST-B1-SLOT-2B": ["INST-B1-E05"],
+        "INST-B1-SLOT-2A": ["INST-B1-E05"]
+      }
+    },
+    {
+      "layer_id": "LAYER-B1TRANS-01",
+      "mid_id": "MID-B1-TRANS",
+      "topology": "linear_transit",
+      "return_cost_class": "CH2",
+      "free_walk_hub": false,
+      "required_instance_ids": [],
+      "optional_instance_ids": [],
+      "climax_instance_id": "INST-B1-E07",
+      "allowed_episode_mounts": ["transit_beat"],
+      "instances": {
+        "INST-B1-E07": { "beat_id": "B1-E07", "required": true, "return_cost_class": "CH2" }
+      },
+      "transit_beat": {
+        "beat_id": "B1-E07",
+        "required": false,
+        "examples": ["rescue", "trade"]
+      }
+    },
+    {
+      "layer_id": "LAYER-B1M3-01",
+      "mid_id": "MID-B1-03",
+      "topology": "hub_commission",
+      "return_cost_class": "CH3",
+      "free_walk_hub": true,
+      "required_instance_ids": ["INST-B1-E08", "INST-B1-SLOT-3A", "INST-B1-E09"],
+      "optional_instance_ids": [],
+      "climax_instance_id": "INST-B1-E10",
+      "allowed_episode_mounts": ["slot", "hub_commission"],
+      "instances": {
+        "INST-B1-E08": { "beat_id": "B1-E08", "required": true, "return_cost_class": "CH3" },
+        "INST-B1-SLOT-3A": { "slot_id": "B1-SLOT-3A", "required": true, "return_cost_class": "CH3" },
+        "INST-B1-E09": { "beat_id": "B1-E09", "required": true, "return_cost_class": "CH3" },
+        "INST-B1-E10": { "beat_id": "B1-E10", "required": true, "return_cost_class": "CH3" }
+      },
+      "prerequisites": {
+        "INST-B1-SLOT-3A": ["INST-B1-E08"],
+        "INST-B1-E09": ["INST-B1-SLOT-3A"]
+      },
+      "hub_window": {
+        "beat_id": "B1-E08",
+        "open_after": "cooperation",
+        "close_before": "storage_reveal",
+        "slot_id": "B1-SLOT-3A"
+      }
+    },
+    {
+      "layer_id": "LAYER-B1M4-01",
+      "mid_id": "MID-B1-04",
+      "topology": "boss_sequence",
+      "return_cost_class": "CH4",
+      "free_walk_hub": false,
+      "required_instance_ids": ["INST-B1-E11", "INST-B1-SLOT-4A"],
+      "optional_instance_ids": [],
+      "climax_instance_id": "INST-B1-E12",
+      "allowed_episode_mounts": ["slot"],
+      "instances": {
+        "INST-B1-E11": { "beat_id": "B1-E11", "required": true, "return_cost_class": "CH4" },
+        "INST-B1-SLOT-4A": { "slot_id": "B1-SLOT-4A", "required": true, "return_cost_class": "CH4" },
+        "INST-B1-E12": { "beat_id": "B1-E12", "required": true, "return_cost_class": "CH4" }
+      },
+      "prerequisites": {
+        "INST-B1-SLOT-4A": ["INST-B1-E11"]
+      },
+      "post_clear_beat_ids": ["B1-E13"],
+      "post_clear_hooks": [
+        {
+          "id": "PET-SIDE-M4A",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

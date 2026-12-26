@@ -48,6 +48,7 @@ function verify(files,local=false){
 }
 function report(root,local=false){
   const graph=verify(scan(root,local),local),lines=['## Skill checks',''];
+  if(!graph.rows.length)return lines.concat('No extension packs found. Using the built-in skill catalog.').join('\n');
   for(const r of graph.rows){
     const p=r.data;
     lines.push('- `'+r.path+'` · '+p.version+' · '+p.actions.length+' actions · '+p.effects.length+' effects');

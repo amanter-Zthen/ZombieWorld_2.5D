@@ -100,7 +100,13 @@ function view(board){
   const c=board.getContext('2d'),bg=document.createElement('canvas');
   bg.width=Stage.width;bg.height=Stage.height;Stage.paint(bg.getContext('2d'));
   const particles=[],ghosts=[],marks=[],cues=[];
-  let anchor=null,lastTick=-1;
+  let anchor=null,lastTick=-1,camera=null;
+  function ground(event){
+    const box=board.getBoundingClientRect();
+    const pixel={x:(event.clientX-box.left)*board.width/box.width,y:(event.clientY-box.top)*board.height/box.height};
+    const {x,y}=camera?camera.inverse().transformPoint(pixel):pixel;
+    return {x:Math.round(x),y:Math.round(y)};
+  }
   function clear(){particles.length=ghosts.length=marks.length=cues.length=0;anchor=null;lastTick=-1}
   function feed(g){
     if(lastTick===g.tick)return;
@@ -146,6 +152,11 @@ function view(board){
       c.restore();
     }else MannequinPoses.draw(c,p,a?{...a,id:a.spec.pose,animation:a.spec.animation}:null,t);
   }
+  function drawTarget(t){
+    const visual=t.enemy?.visualId??'city-target';
+    if(visual!=='city-target')throw new RangeError('未知目标外观 '+visual);
+    Figure.target(c,t);
+  }
   function paint(g,boxes,zoom=1,tracks=false){
     const {w,action:a}=g,p=w.p;
     const tallest=Math.max(0,57+p.z-p.y,...w.targets.map(t=>t.z+53-t.y));
@@ -157,6 +168,8 @@ function view(board){
     if(tallest>0){
       c.translate(0,tallest);c.drawImage(bg,0,0);
     }
+    // A pointer refers to the image on screen even if another simulation step has run.
+    camera=c.getTransform();
     for(const o of w.map.props)Stage.shadow(c,o);
     if(tracks){c.fillStyle='#91f4d4b0';for(const m of marks)c.fillRect(m.x-1,m.y-1,2,2)}
     if(boxes){
@@ -185,8 +198,8 @@ function view(board){
         drawAttack(c,p,a,boxes);
       }else if(w.targets.includes(o)){
         if(o.z>0){c.save();c.translate(o.x,o.y-o.z);c.rotate(o.dx*Math.sin(o.flight.age/o.flight.duration*Math.PI)*.48);
-          Figure.target(c,{...o,x:0,y:0});c.restore()}
-        else Figure.target(c,o);
+          drawTarget({...o,x:0,y:0});c.restore()}
+        else drawTarget(o);
       }
       else{
         if(p.y<o.y+o.h&&p.y>o.y-32&&p.x>o.x-11&&p.x<o.x+o.w+11)c.globalAlpha=.53;
@@ -222,7 +235,7 @@ function view(board){
       c.save();c.globalAlpha=1-g.rate;c.fillStyle=v;c.fillRect(0,0,800,450);c.restore();
     }
   }
-  return {paint,feed,clear};
+  return {paint,feed,clear,ground};
 }
 globalThis.BodyView=view;
 })();

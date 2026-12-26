@@ -1,6 +1,6 @@
 # Contributing to ZombieWorld 2.5D
 
-[Project overview](README.md) · [Agent entry](AGENTS.md) · [Workspace manifest](workspaces.json) · [Story navigation](Story/00_导航与协作规范.md) · [Skill authoring](Skills/README.md)
+[Project overview](README.md) · [Agent entry](AGENTS.md) · [Workspace manifest](workspaces.json) · [Story navigation](Story/00_导航与协作规范.md) · [Arena playtest and authoring](Arena/README.md)
 
 Agents should do the technical work on behalf of the contributor. Begin with a plain-language description of what will change and how the contributor can judge it. A request for advice or a story idea can go straight to [Issues](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new/choose). An issue is optional for a PR.
 
@@ -17,24 +17,24 @@ git switch -c story/rescue
 node tools/check-project.cjs full
 ```
 
-**Action, effect and skill production** use the studio workspace. It includes the independent engine, live editor, current system rules, sandbox references and original trial checks. Heavy map imagery and archived character studies stay outside the working tree.
+**Action, effect and skill production** use the studio workspace. It includes Arena, current system rules, sandbox references and archived trial checks. Heavy map imagery and archived character studies stay outside the working tree.
 
 ```sh
 git clone --filter=blob:none --sparse --single-branch --branch main https://github.com/amanter-Zthen/ZombieWorld_2.5D.git ZombieWorld-Studio
 cd ZombieWorld-Studio
-git sparse-checkout set --cone Kinetics Skills Lab Workbench Play TestRecords tools Coordination Tech Sources Story/GameSystems Story/Sandbox
+git sparse-checkout set --cone Arena Kinetics Skills Field Lab Workbench Play TestRecords tools Coordination Tech Sources Story/Contracts Story/GameSystems Story/Sandbox
 git switch -c skill/my-move
 node tools/check-project.cjs studio
 node tools/skills.cjs
 node Kinetics/check.cjs --all
 ```
 
-**Runtime development** uses a small independent checkout. The legacy street files supply the simulation adapter. Workbench supplies the compatibility bundle entry. TestRecords supplies the small, immutable map-import fixtures. Neither the archive database nor the desktop host needs to be running.
+**Runtime development** uses a small independent checkout. Arena reuses the street, figure, poses and Field file reader. It owns the simulation, input, recording and rendering logic. Keep Kinetics, Workbench and TestRecords for archived regressions. The checks run without starting a desktop session.
 
 ```sh
 git clone --filter=blob:none --sparse --single-branch --branch main https://github.com/amanter-Zthen/ZombieWorld_2.5D.git ZombieWorld-Engine
 cd ZombieWorld-Engine
-git sparse-checkout set --cone Kinetics Lab Skills Workbench tools TestRecords
+git sparse-checkout set --cone Arena Kinetics Lab Skills Field Workbench tools TestRecords Coordination Story/Contracts Story/GameSystems Story/Sandbox
 git switch -c engine/my-change
 node tools/check-project.cjs engine
 node Kinetics/check.cjs
@@ -42,15 +42,17 @@ node Kinetics/check.cjs
 
 For a broader change in a sparse checkout, use `git sparse-checkout add --cone` with the needed directories or `git sparse-checkout disable` for all files. Rerun the corresponding profile checks. When a host lacks partial clone support, use a normal full clone. Use the selected workspace for the task, keeping edits to the affected source files.
 
+**Playable test layouts and training enemies** live in [Field](Field/README.md), included in both sparse profiles. Existing sparse checkouts can add `Arena Field Coordination Story/Contracts Story/GameSystems Story/Sandbox` with `git sparse-checkout add --cone`. A map owns geometry, an enemy file owns one prototype and an encounter owns the map's starting placements. Submit just the changed source files and describe which map to load in **场景**. Story Atlas changes follow the full workflow.
+
 ## Dependencies
 
 | Task | Needed | How to check |
 | --- | --- | --- |
-| Read, write or review narrative | Markdown and UTF-8. Full checkout for editing. | Follow the [owner matrix](Story/00_导航与协作规范.md) and run `node tools/check-project.cjs full` for path, reference, asset and structural checks. |
-| Play offline | Browser with Canvas 2D and modern JavaScript | Open [Kinetics/index.html](Kinetics/index.html), then **同步** and select Skills. One-off files can be imported. |
-| Automatically discover local files | Node.js 24, browser | Windows [Skills/Open.cmd](Skills/Open.cmd) uses Node on PATH or CITY_NODE. On other platforms run `node Kinetics/desktop.cjs` and visit the displayed loopback address on port 47632. |
-| Simulation or PR checks | Node.js 24 with built-in modules | No npm installation. `node tools/skills.cjs` checks the shared graph. `node Kinetics/check.cjs --all` adds the original trials and database tests. |
-| Legacy comparison and saved runs | Node.js 24 with built-in SQLite | [Workbench](Workbench/README.md) on port 47631. Historical [Lab](Lab/README.md) dependencies and research links are in [the original catalog](Workbench/library/catalog.json). |
+| Read, write or review narrative | Markdown and UTF-8. Full checkout for editing. | Follow the [owner matrix](Story/00_导航与协作规范.md) and the pure-instance `层 → 副本` rules in [level & instance loop](Story/GameSystems/关卡结构与副本循环.md), then run `node tools/check-project.cjs full` for path, reference, asset and structural checks. |
+| Play offline | Browser with Canvas 2D and modern JavaScript | Open [Arena/index.html](Arena/index.html) for the built-in playtest. Keep the surrounding checkout intact. |
+| Play with local files | Node.js 24, browser | Use [Skills/Open.cmd](Skills/Open.cmd) on Windows with Node on PATH or CITY_NODE. From the project root use `node Arena/desktop.cjs` for the loopback host on port 47632. See [Arena](Arena/README.md) for Field updates and route loading. |
+| Simulation or PR checks | Node.js 24 with built-in modules | `node tools/check-project.cjs` with `engine`, `studio` or `full` checks Arena's script order, sample registry, core, tier browser, absorption, power preview and desktop. Full also checks story and local references. No npm install is needed. |
+| Archived regressions | Node.js 24 with built-in SQLite | `node tools/skills.cjs` checks the [old skill graph](Skills/README.md). `node Kinetics/check.cjs` exercises the [archived runtime](Kinetics/README.md). Add `--all` in studio or full for the original trials, retained replays and [Workbench](Workbench/README.md) database tests. |
 | Read maps | Existing JPEG and PNG files plus [Atlas](Story/MapEngine/Atlas.json) | All six images are checked in. The ordinary studio needs no GIS or Python installation. |
 | Regenerate map layers | Tested with Python 3.11 and Pillow 13.0.0, plus regular and bold CJK fonts | [Map production](Story/MapEngine/地图生产与切片规范.md) and [compositor](Story/MapEngine/Assets/render_gis_layers.py). Set ZW_FONT_REG and ZW_FONT_BOLD to font paths if needed. Regenerate in a scratch copy, compare the four outputs and keep the two locked bases byte-identical. |
 | Rebuild the historical character study only | [Locked Python environment](CharacterStudio/requirements.lock.txt) | See [source pins](CharacterStudio/sources.lock.json) and [component notices](THIRD_PARTY.md). |
@@ -59,15 +61,21 @@ A new dependency needs its purpose, version, license, installation steps, offlin
 
 ## Story PR
 
-1. Read the [rules](Story/03_创作与游戏铁律.md), [source ownership and workflow](Story/00_导航与协作规范.md), relevant volume and [character records](Story/StorySkeleton/人物与阵营档案.md). Check the [world clock](Story/World/00_全球时钟与共同事件.md), regional history, [Atlas](Story/MapEngine/Atlas.json), and affected [systems](Story/GameSystems/). Give the author the scene before and after the change, its stable IDs and any spoiler risk.
-2. For an optional encounter, find a free `EP-*` identifier and create one file such as `Story/Content/Episodes/EP-RESCUE.md`. Link an existing B1-SLOT or B2-SLOT. The MID-B1-TRANS / B1-E07 corridor permits optional rescue and trading events. Describe the entry, what the player can skip, exit, character knowledge and conditions that leave the main path intact. Use the closest existing slots and preserve the locked route.
+1. **Pre-authoring mandatory checklist:** read in order [navigation & workflow](Story/00_导航与协作规范.md) → [the fifteen rules](Story/03_创作与游戏铁律.md) → [level & instance loop](Story/GameSystems/关卡结构与副本循环.md) → [engine/episode contracts](Story/Contracts/README.md) → the relevant skeleton/volume, [character records](Story/StorySkeleton/人物与阵营档案.md), [world clock](Story/World/00_全球时钟与共同事件.md), [Atlas](Story/MapEngine/Atlas.json), affected [systems](Story/GameSystems/), and [decision ledger](Story/Sandbox/00_待决策与留白.md). Give the author the scene before and after the change, its stable IDs and any spoiler risk.
+2. For an optional encounter, follow [Story/Content/Episodes/README.md](Story/Content/Episodes/README.md) to find a free `EP-*` identifier and create one file such as `Story/Content/Episodes/EP-RESCUE.md` structured as a **Layer-Instance script (`LAYER-*` / `INST-*`)** aligned with [关卡结构与副本循环.md](Story/GameSystems/关卡结构与副本循环.md), [layers.json](Story/GameSystems/Campaign/layers.json), and [Contracts/README.md](Story/Contracts/README.md). Declare one of the **3 valid mount kinds**: (a) **`slot`** (linking an existing `B1-SLOT-*` or `B2-SLOT-*`; Map 1–2 `MID-B1-01` / `MID-B1-02` allow one-shot progression instances only—zero walkable safehouses, zero mini-box hubs, and zero wandering side quests); (b) **`transit_beat`** (optional linear rescue/trade short instances along `MID-B1-TRANS` / `B1-E07`, non-open-world, leaving the locked north route intact); or (c) **`hub_commission`** (Map 3 `MID-B1-03` 城主府/难民区 and later hubs only: in-hub interaction plus outbound one-shot commission instances). Describe the entry, what the player can skip, exit, character knowledge and conditions that leave the main path intact. Use the closest existing slots and preserve the locked route.
 3. For a main event, faction, map or system change, edit only the source that owns that fact and reference it by ID. Use the navigation document's dependency order and coordinate with other owners. Keep proposals in [Sandbox](Story/Sandbox/00_待决策与留白.md). Preserve retention, design approval and verification separately. CHECKED and PRESERVE alone do not make a proposal LOCKED. Record a creator decision and update the affected owners and links before resolving only the approved scope.
 4. Run the full structural check. Compare the relevant story and gameplay facts manually. For cross-file narrative changes, proposal promotions or a story version lock, follow the independent read-only GPT-6.3 High review step in the story guide. Include its result, or mark it pending for the maintainer. Automated checks cover files and references, not narrative approval.
 5. In the PR include the changed scene, upstream and downstream IDs, affected gameplay, protected boundaries, review state and decisions requested. A prose-only PR can mark playtesting inapplicable. Map changes should describe the affected slice and spoiler restrictions.
 
 ## Skill PR
 
-Use the [skill contract](Skills/README.md) for the current project tree. Work in the ignored Skills/Local area. Use `node tools/skills.cjs --local` to check draft versions. Submit only the selected shared files under Skills/Packs. A single motion or effect file can serve multiple skills. Report the consumers, timing, input sequence, visual source and recovery back to normal movement. Test the skill's addition, removal and replay. The three live bindings and the five design families in RULE-15 have separate roles. Keep balance proposals separate from contact and motion tests.
+Apply [move acceptance](Arena/samples/README.md#move-acceptance). Show each element on its own and how the first action sets up the last. Include the intended tier and footprint, a miss, a reversal, a late press and a replay. Compare the same buttons in a different order when relevant.
+
+Use [智能体实验样板](Arena/samples/README.md) for unconfirmed content, including trial calculations, presets and rule-mode behavior. Check the owner, source references and dependencies before editing. Keep distinct alternatives under distinct IDs. Report conflicting or missing definitions. Only the creator can confirm an item. When specifically confirmed, promote it in a small separate change with its affected consumers and checks. A sample's test status is independent of its design approval.
+
+Start at [Arena](Arena/README.md) and follow [the interface](Arena/INTERFACE.md). For a new recipe using registered actions, add one [route JSON file](Arena/samples/routes/README.md) in a topic checkout. Change the [catalog](Arena/samples/catalog.js) for new outcomes or motion bindings. Describe the input sequence, eligibility, timing, affected moves, visual source, contacts and recovery. Test the change, its removal and replay. Use `BODY-001` and stable motion IDs before adding stats.
+
+Respect the global three-key cap and the three physical pillars (`BP-ATK`, `BP-DASH`, `BP-JUMP`). Keep experimental controls and story progression separate. [Archived Kinetics packs](Skills/README.md) and their `Skills/Local` workflow belong to the earlier runtime. Use the corresponding archive for existing saves and recordings.
 
 ## Submit
 

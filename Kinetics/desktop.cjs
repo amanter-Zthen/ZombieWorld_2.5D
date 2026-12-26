@@ -30,11 +30,11 @@ function handler(onIdle,base=root){
       const id=req.headers['x-city'];
       if(!clients.has(id))return send({error:'窗口已过期，请重新打开技能开发区'},403);
       if(req.url==='/api/detach'){clients.delete(id);touch();return send({closed:true})}
-      if(req.url!=='/api/skill-files')return send({},404);
+      if(req.url!=='/api/skill-files'&&req.url!=='/api/field-files')return send({},404);
       clients.set(id,Date.now());
       for(const [key,t] of clients)if(Date.now()-t>150000)clients.delete(key);
       touch();
-      const body=JSON.stringify(scan(base));
+      const body=JSON.stringify(req.url==='/api/field-files'?require('./field-files.cjs').scan(base):scan(base));
       const tag='"'+createHash('sha256').update(body).digest('hex')+'"';
       if(req.headers['if-none-match']===tag)return send('',304);
       return send(body,200,undefined,{ETag:tag});

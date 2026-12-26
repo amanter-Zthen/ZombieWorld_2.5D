@@ -1,0 +1,8 @@
+{
+  "schema": "street-map/1",
+  "id": "city-07",
+  "name": "临江 07 · 训练街区",
+  "group": "numbered",
+  "number": "07",
+  "geometry": "city-original"
+}

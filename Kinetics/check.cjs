@@ -3,7 +3,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
-for(const name of ['../Lab/stage','../Lab/core','../Lab/layout','../Lab/figure','./registry','./catalog','./assembly','./city-port','./engine','./tape','./poses','./library']){
+for(const name of ['../Lab/stage','../Lab/core','../Lab/layout','../Lab/figure','./registry','./catalog','./assembly','./field','./city-port','./engine','./tape','./poses','./library']){
   require(name+'.js');
 }
 const K=BodyKit,S=BodySim,T=BodyTape;
@@ -372,13 +372,16 @@ test('Both City 07 entry points load the same complete script set',()=>{
   const pack=require('../Workbench/skills.cjs').bundle(path.join(__dirname,'..'));
   assert.match(pack.revision,/^[0-9a-f]{12}$/);
   const modules=[...pack.html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.equal(modules.length,17);
+  assert.equal(modules.length,20);
   for(const part of modules)new vm.Script(part[1]);
-  for(const id of ['board','lock','combo','trial','tuneBtn','editBtn','logBtn','capture','mark','annotate','pack','nodes','sync','pin','nodeInfo','presetKit','bindings','comboOptions','tuneKeys','tuneCards'])
+  for(const id of ['board','lock','combo','trial','tuneBtn','editBtn','logBtn','capture','mark','annotate','pack','nodes','sync','pin','nodeInfo','presetKit','bindings','comboOptions','tuneKeys','tuneCards',
+                   'fieldBtn','fieldPanel','fieldMap','fieldEnemy','fieldLoad','fieldPlace','fieldRemove','fieldClear','fieldRestore','fieldReturn'])
     assert(pack.html.includes('id="'+id+'"'),id);
 });
 console.log('Kinetics:',passed,'test cases passed.');
 require('./practice.cjs');
+require('./field-data-test.cjs');
+require('./field-engine-test.cjs');
 require('node:child_process').execFileSync(process.execPath,['--no-warnings',path.join(__dirname,'assembly.cjs')],
   {stdio:'inherit',windowsHide:true,timeout:60000});
 // The old suite bootstraps only on a fresh global scope.

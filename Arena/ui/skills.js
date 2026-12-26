@@ -1,0 +1,391 @@
+// Equipment, action probabilities and combo gates share the current game config.
+(() => {
+  'use strict';
+  const panels = window.ArenaPanels ||= {};
+  const A = window.Arena, kits = A.presets.kits;
+  const expanded = new Set();
+  const pages = new Map(), searches = new Map();
+  let groups;
+  const focus = key => `data-focus="sk-${key}"`;
+  const fits = (route, slots) => route.path.every(id => slots.includes(id));
+  const entries = (ids, value) => Object.fromEntries(ids.map(id => [id, value(id)]));
+  const active = (ids, weights) => ids.filter(id => weights[id] > 0);
+
+  // Round only the readout. Equal weights stay equal, including three-way splits.
+  function share(ids, weights, total = 100) {
+    const sum = ids.reduce((n, id) => n + weights[id], 0);
+    return entries(ids, id => sum ? total * weights[id] / sum : 0);
+  }
+
+  const percent = n => n > 0 && n < 0.1 ? '＜0.1%' : +n.toFixed(1) + '%';
+
+  function adjust(ids, weights, id, value) {
+    const rest = ids.filter(key => key !== id);
+    return { ...share(rest, weights, 100 - value), [id]: value };
+  }
+
+  function elementHint(game, ability) {
+    if (ability?.kind !== 'element') return '';
+    const gate = game.gate(ability.id);
+    return gate.ok ? '' : gate.reasons.join(' · ');
+  }
+
+  // Keep a toggled row on the same page while the player compares alternatives.
+  // A new kit or catalog rebuilds these lists. Gates are always read live.
+  function skillGroups(book, config, available) {
+    const {slots, mode} = config, signature = [mode, ...slots].join('/');
+    if (groups?.book === book && groups.signature === signature) {
+      if (mode === 'free' || groups.config === config) return groups;
+    } else {
+      pages.clear();
+      searches.clear();
+      expanded.clear();
+    }
+    const compatible = [], other = [], preferred = [];
+    for (const row of book.rows) {
+      const standard = !row.route.alternative || A.routeEnabled(config,row.id);
+      if (mode === 'growth' && (row.trial || !standard)) continue;
+      if (!fits(row,slots)) other.push(row);
+      else {
+        compatible.push(row);
+        if (standard) preferred.push(row);
+      }
+    }
+    const quick = preferred.length <= 5 ? preferred : available.slice(0,5).map(route => book.byId.get(route.id));
+    if (preferred.length > 5) for (const row of preferred) {
+      if (quick.length === 5) break;
+      if (!quick.includes(row)) quick.push(row);
+    }
+    const more = compatible.filter(row => !quick.includes(row));
+    return groups = {book, signature, config, quick, more, other};
+  }
+
+  panels.skills = function skills(host, ui) {
+    const game = ui.game, config = game.config;
+    const { slots, weights } = config;
+    const catalog = A.catalog, esc = ui.escape;
+    const abilities = new Map(catalog.abilities.map(a => [a.id, a]));
+    const creative = config.mode === 'free';
+    const modeName = creative ? '创造模式' : '规则模式';
+    const defaults = catalog.policy;
+    const book = window.ArenaRecipes(), available = A.activeRoutes(config);
+    const {quick,more,other} = skillGroups(book,config,available);
+    const changed = creative ? Object.keys(A.routeChanges(null,config)) : [];
+    const changedFor = keys => changed.filter(id => fits(book.byId.get(id),keys));
+    const blocked = slots.map(id => elementHint(game, abilities.get(id)));
+    const icon = id => `<span class="icon">${ui.icon(id)}</span>`;
+    const name = id => esc(abilities.get(id)?.name || '空');
+    const isOpen = key => `data-fold="${key}" ${expanded.has(key) ? 'open' : ''}`;
+
+    function preset(kit, index) {
+      const matches = kit.slots.every((id, i) => slots[i] === id && (!creative ||
+        abilities.get(id).outcomes.every(key => weights[key] === defaults.weights[key]))) &&
+        (!creative || !changedFor(slots).length);
+      const hint = creative ? '恢复默认概率与连招' : '按当前数值匹配可用招式';
+      return `<button type="button" class="choice" data-kit="${index}" ${focus('kit-' + index)}
+        aria-pressed="${matches}" title="装配${kit.name}，${hint}">${kit.name}</button>`;
+    }
+
+    function slot(id, i) {
+      const n = i + 1;
+      const options = catalog.abilities.map(a => {
+        const pos = slots.indexOf(a.id);
+        const swap = pos !== -1 && pos !== i ? ' · 与 ' + (pos + 1) + ' 换位' : '';
+        return `<option value="${esc(a.id)}" ${a.id === id ? 'selected' : ''}>${name(a.id)}${swap}</option>`;
+      }).join('');
+      const count = id ? A.weightTotal(config,id) : 0;
+      const action = creative ? '调配' : '查看';
+      return `<div class="sk-slot">
+        <label class="sk-pick">
+          <span class="sk-glyph" data-ability="${id || 'empty'}">${icon(id || 'empty')}</span>
+          <span class="sk-key"><kbd>${n}</kbd><span>${name(id)}${icon('down')}</span></span>
+          <select data-slot="${i}" ${focus('slot-' + i)} aria-label="第 ${n} 键技能"
+            ${blocked[i] ? `aria-describedby="sk-gate-${i}"` : ''}>
+            <option value="" ${id ? '' : 'selected'}>空</option>${options}
+          </select>
+        </label>
+        <button type="button" class="sk-tune" data-tune="${i}" ${focus('tune-' + i)} aria-haspopup="dialog"
+          aria-label="${action}第 ${n} 键${name(id)}的出招概率" ${id ? '' : 'disabled'}>
+          ${id && !count ? '<span class="sk-warn">停用</span>' : ''}${action}${icon('right')}
+        </button>
+      </div>`;
+    }
+
+    function routeRow({route}) {
+      const { id, path, trial, requirements } = route, gate = game.gate(id);
+      const bound = fits(route, slots), on = A.routeEnabled(config,id);
+      const keys = path.map(key => slots.indexOf(key) + 1);
+      const pathText = bound ? keys.join(' → ') : path.map(name).join(' → ');
+      const keycaps = keys.map(key => `<kbd>${key}</kbd>`).join('<i></i>');
+      const badge = trial ? '三键' : 'K' + requirements.tier;
+      const reasons = esc(gate.reasons.join(' · '));
+      const detail = !bound ? pathText : (!creative || on) && !gate.ok ? reasons : '';
+      const title = esc(route.description) + (reasons ? ' · ' + reasons : '') +
+        (route.extension ? ' · ' + esc(id) + ' · ' + esc(route.sourcePath || '临时载入') : '');
+      const body = `${bound ? `<span class="sk-path" aria-label="${pathText}">${keycaps}</span>` : ''}
+        <span class="sk-description"><b>${esc(route.name)}</b> <small>${badge}</small>
+          ${route.extension ? `<small class="sk-id">${esc(id)}</small>` : ''}
+          ${detail ? `<span class="hint ${bound ? 'sk-warn' : ''}">${detail}</span>` : ''}
+        </span>`;
+      if (!creative) {
+        return `<div class="sk-route" data-route="${esc(id)}" title="${title}">${body}
+          <span class="sk-state" data-ready="${gate.ok}">${gate.ok ? '可用' : '未满足'}</span>
+        </div>`;
+      }
+      return `<button type="button" class="sk-route" role="switch" aria-checked="${on}" data-route="${esc(id)}"
+        ${focus('route-' + id)} aria-label="${esc(route.name)}${route.extension ? ' · ' + esc(id) : ''}，${pathText}，${badge}${reasons ? '，' + reasons : ''}"
+        title="${title}">${body}
+        <span class="sk-toggle" aria-hidden="true"></span>
+      </button>`;
+    }
+
+    const renderPages = new Map();
+    function routeGroup(key, title, recipes) {
+      if (!recipes.length) return '';
+      const size = 6;
+      function results() {
+        const rows = book.search(recipes,searches.get(key) || '');
+        if (!rows.length) return '<p class="hint" role="status">本组没有匹配的连招</p>';
+        const count = Math.ceil(rows.length / size);
+        const page = Math.min(pages.get(key) || 0, count - 1);
+        const flip = (step, text) => `<button type="button" class="minor" data-group="${key}"
+          data-page="${page + step}" ${focus(key + '-' + step)}
+          aria-label="${title}${text}" ${page + step < 0 || page + step >= count ? 'disabled' : ''}>${text}</button>`;
+        const pager = count > 1 ? `<div class="row spread sk-pager">${flip(-1, '上一页')}
+          <span class="hint" role="status">${page + 1} / ${count}</span>${flip(1, '下一页')}</div>` : '';
+        return pager + rows.slice(page * size, (page + 1) * size).map(routeRow).join('');
+      }
+      renderPages.set(key,results);
+      return `<details ${isOpen(key)}>
+        <summary ${focus(key)}>${title} · ${recipes.length}</summary>
+        ${recipes.length > size ? `<input type="search" data-route-find="${key}" ${focus(key + '-find')}
+          aria-label="搜索${title}" placeholder="搜索名称、编号、顺序或文件名"
+          maxlength="256" autocomplete="off" value="${esc(searches.get(key) || '')}">` : ''}
+        <div class="sk-results">${results()}</div>
+      </details>`;
+    }
+
+    const warnings = blocked.map((reason, i) => reason ?
+      `<div id="sk-gate-${i}" class="hint sk-warn">${name(slots[i])} · ${esc(reason)}</div>` : '').join('');
+    host.innerHTML = `<div class="sk-panel">
+      <div class="sk-kits" role="group" aria-label="整套预设与选招">
+        ${kits.map(preset).join('')}
+        <button type="button" class="primary sk-tiers" data-tiers ${focus('tiers')}
+          aria-controls="tierView">按阶选招${icon('right')}</button>
+      </div>
+      ${creative ? '' : '<div class="hint sk-mode-note">按当前数值自动配招，已装备的技能可换位。</div>'}
+      <div class="sk-slots">${slots.map(slot).join('')}</div>
+      ${warnings}
+      <section class="section">
+        <div class="row spread">
+          <span class="row"><span class="label">连招</span>
+            <span class="hint">${modeName} · ${available.length} 招可用</span>
+          </span>
+          <button type="button" class="minor" data-timing ${focus('timing')} aria-haspopup="dialog">调配时机</button>
+        </div>
+        ${quick.map(routeRow).join('')}
+        ${quick.length || more.length ? '' : '<div class="hint">当前模式和按键没有匹配的连招</div>'}
+        ${routeGroup('more', '更多连招', more)}
+        ${routeGroup('other', '缺少技能', other)}
+      </section>
+    </div>`;
+
+    const panel = host.firstElementChild;
+    panel.oninput = panel.oncompositionend = ({target,isComposing}) => {
+      const key = target.dataset.routeFind;
+      if (isComposing || !renderPages.has(key) || searches.get(key) === target.value) return;
+      searches.set(key,target.value);
+      pages.delete(key);
+      expanded.add(key);
+      // Retain the actual input, including a Chinese IME and a mid-string caret.
+      target.nextElementSibling.innerHTML = renderPages.get(key)();
+    };
+    for (const details of panel.querySelectorAll('details')) {
+      details.ontoggle = () => {
+        if (panel.parentNode === host) {
+          if (details.open) expanded.add(details.dataset.fold);
+          else expanded.delete(details.dataset.fold);
+        }
+      };
+    }
+    panel.onclick = event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const d = button.dataset;
+      if ('kit' in d) {
+        const kit = kits[d.kit];
+        if (!creative) {
+          ui.configure({ slots: [...kit.slots] });
+          return;
+        }
+        const members = kit.slots.flatMap(id => abilities.get(id).outcomes);
+        const matching = changedFor(kit.slots);
+        ui.configure({
+          slots: [...kit.slots],
+          weights: entries(members, id => defaults.weights[id]),
+          routes: entries(matching, id => A.routeDefaults(config.mode)[id])
+        }, '已装配' + kit.name);
+      } else if ('tiers' in d) {
+        ui.openTiers();
+      } else if ('tune' in d) {
+        const family = abilities.get(slots[d.tune]);
+        const state = {};
+        ui.tune(family.name + (creative ? ' · 调配' : ' · 出招概率'), (body, live) => tuneFamily(body, live, family, state));
+      } else if ('timing' in d) {
+        ui.tune('连招 · 调配时机', tuneTiming);
+      } else if ('page' in d) {
+        expanded.add(d.group);
+        pages.set(d.group, Number(d.page));
+        const results = button.closest('.sk-results');
+        results.innerHTML = renderPages.get(d.group)();
+        const buttons = [...results.querySelectorAll('[data-page]:enabled')];
+        const target = buttons.find(el => el.dataset.focus === d.focus) || buttons[0];
+        target?.focus({preventScroll:true});
+      } else if (creative && 'route' in d) {
+        const fold = button.closest('details');
+        if (fold?.open) expanded.add(fold.dataset.fold);
+        ui.configure({ routes: { [d.route]: !A.routeEnabled(config,d.route) } });
+      }
+    };
+    panel.onchange = ({ target }) => {
+      const { slot } = target.dataset;
+      if (slot === undefined) return;
+      const next = [...slots], chosen = target.value || null;
+      const pos = chosen ? slots.indexOf(chosen) : -1;
+      if (pos !== -1) next[pos] = next[slot];
+      next[slot] = chosen;
+      ui.configure({ slots: next });
+    };
+  };
+
+  function tuneFamily(host, ui, family, state) {
+    const { weights } = ui.game.config;
+    const blocked = elementHint(ui.game, family);
+    const esc = ui.escape, ids = family.outcomes, multi = ids.length > 1;
+    const odds = share(ids, weights);
+    const large = ids.length > 10;
+    const variants = render => large ? '<div class="sk-variants"></div>' : ids.map(render).join('');
+    function mount(render) {
+      if (large) window.ArenaPages(host.querySelector('.sk-variants'),{
+        label:'招式', rows:ids, state, size:6,
+        describe:id => id + ' ' + A.outcomeById(id).name,
+        render:rows => rows.map(render).join('')
+      });
+    }
+    if (ui.game.config.mode === 'growth') {
+      const detail = id => {
+        const outcome = A.outcomeById(id);
+        return `<div class="sk-variant">
+          <div class="row spread"><b>${esc(outcome.name)}</b><output>${percent(odds[id])}</output></div>
+          <div class="hint">${esc(outcome.description)}</div>
+        </div>`;
+      };
+      host.innerHTML = `<div class="sk-panel">${variants(detail)}
+        ${blocked ? `<div class="hint sk-warn">${esc(blocked)}</div>` : ''}
+        <div class="hint sk-advice">规则模式根据当前数值分配招式和概率。</div>
+      </div>`;
+      mount(detail);
+      return;
+    }
+    const defaults = A.catalog.policy.weights;
+    const count = active(ids, weights).length;
+    const control = id => {
+      const outcome = A.outcomeById(id);
+      const text = esc(outcome.name);
+      const on = weights[id] > 0, solo = on && count === 1;
+      return `<div class="sk-variant">
+        <div class="sk-chance" data-chance="${esc(id)}">
+          <label><input type="checkbox" data-enable="${esc(id)}" ${focus('enable-' + id)}
+            aria-label="启用${text}" ${on ? 'checked' : ''}>${text}</label>
+          ${multi ? `<input type="range" min="0" max="100" step="0.1" value="${odds[id]}" ${focus('weight-' + id)}
+            data-weight="${esc(id)}" aria-label="${text}出招概率" aria-valuetext="${percent(odds[id])}" ${solo || !count ? 'disabled' : ''}>` : ''}
+          <output>${percent(odds[id])}</output>
+          ${multi ? `<button type="button" class="minor" data-solo="${esc(id)}" ${focus('solo-' + id)}
+            aria-label="只使用${text}" ${solo ? 'disabled' : ''}>${solo ? '固定' : '独用'}</button>` : ''}
+        </div>
+        <div class="hint">${esc(outcome.description)}</div>
+      </div>`;
+    };
+    host.innerHTML = `<div class="sk-panel sk-prob">
+      <div class="row spread">
+        <span class="label">出招概率</span>
+        ${multi ? `<div class="row">
+          <button type="button" class="minor" data-equal ${focus('equal')}>全部均分</button>
+          <button type="button" class="minor" data-default ${focus('default')}>还原</button>
+        </div>` : ''}
+      </div>
+      ${variants(control)}
+      ${blocked ? `<div class="hint sk-warn">${esc(blocked)}</div>` : ''}
+      <div class="hint sk-advice">${multi ? '勾选参与随机的招式，拖动滑杆分配概率。点「独用」固定一招。' : '此键只有一招。取消勾选会停用该键及相关连招。'}</div>
+      ${count ? '' : '<div class="hint sk-warn">此键已停用，勾选招式即可恢复</div>'}
+    </div>`;
+    mount(control);
+    const panel = host.firstElementChild;
+    panel.onclick = event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const d = button.dataset;
+      if ('solo' in d) {
+        ui.configure({ weights: entries(ids, id => id === d.solo ? 100 : 0) });
+      } else if ('equal' in d) {
+        ui.configure({ weights: share(ids, entries(ids, () => 1)) });
+      } else if ('default' in d) {
+        ui.configure({ weights: entries(ids, id => defaults[id]) });
+      }
+    };
+    // Preview locally while dragging. Replacing a live range loses pointer capture.
+    panel.oninput = ({ target }) => {
+      const { weight } = target.dataset;
+      if (weight) {
+        const next = adjust(ids, weights, weight, target.valueAsNumber);
+        for (const row of panel.querySelectorAll('[data-chance]')) {
+          const value = next[row.dataset.chance];
+          const range = row.querySelector('input[type="range"]');
+          range.value = value;
+          range.setAttribute('aria-valuetext', percent(value));
+          row.querySelector('output').textContent = percent(value);
+          row.querySelector('input[type="checkbox"]').checked = value > 0;
+        }
+      }
+    };
+    panel.onchange = ({ target }) => {
+      const { enable, weight } = target.dataset;
+      if (enable) {
+        const value = target.checked ? (active(ids, weights).length ? defaults[enable] : 100) : 0;
+        ui.configure({ weights: adjust(ids, weights, enable, value) });
+      } else if (weight) {
+        ui.configure({ weights: adjust(ids, weights, weight, target.valueAsNumber) });
+      }
+    };
+  }
+
+  function tuneTiming(host, ui) {
+    const config = ui.game.config;
+    const time = ticks => ticks ? (ticks / 120).toFixed(3) + ' 秒' : '无';
+    function timing(key, title, min, max, hint) {
+      return `<div class="sk-variant">
+        <label class="sk-time">${title}
+          <input type="range" min="${min}" max="${max}" step="1" value="${config[key]}" data-time="${key}" ${focus(key)}
+            aria-label="${title}" aria-valuetext="${time(config[key])}"><output>${time(config[key])}</output>
+        </label>
+        <div class="hint">${hint}</div>
+      </div>`;
+    }
+    host.innerHTML = `<div class="sk-panel">
+      ${timing('window', '按键间隔上限', 1, 240, '相邻两键最多能隔多久。调大后，慢一点按也能连招。')}
+      ${timing('cooldown', '连招冷却', 0, 1200, '同一连招再次触发前的等待时间。其他连招不受影响。')}
+      <button type="button" class="minor" ${focus('reset-time')}>还原时机</button>
+    </div>`;
+    const panel = host.firstElementChild;
+    panel.oninput = ({target}) => {
+      const value = time(target.valueAsNumber);
+      target.setAttribute('aria-valuetext', value);
+      target.nextElementSibling.textContent = value;
+    };
+    panel.onchange = ({target}) => ui.configure({ [target.dataset.time]: target.valueAsNumber });
+    panel.querySelector('button').onclick = () => {
+      const {window: gap, cooldown} = A.catalog.policy;
+      ui.configure({window: gap, cooldown});
+    };
+  }
+})();

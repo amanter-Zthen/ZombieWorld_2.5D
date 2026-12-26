@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1b26">
+<title>临江街区 · 素体试炼</title>
+<link rel="stylesheet" href="ui/arena.css">
+<link rel="stylesheet" href="ui/builds.css">
+<link rel="stylesheet" href="ui/tiers.css">
+<link rel="stylesheet" href="ui/skills.css">
+<link rel="stylesheet" href="ui/motions.css">
+<link rel="stylesheet" href="ui/tools.css">
+<link rel="stylesheet" href="ui/shelf.css">
+</head>
+<body>
+<main id="arena" aria-label="临江街区 · 素体试炼">
+  <canvas id="backdrop" width="200" height="112" aria-hidden="true"></canvas>
+  <div id="playArea">
+    <div id="viewport">
+      <canvas id="stage" width="800" height="450" tabindex="0" aria-label="试炼场。使用 W A S D 移动，数字键 1 2 3 出招，也可拖动街面移动。"></canvas>
+      <div id="targetMarker" hidden aria-hidden="true"></div>
+    </div>
+    <header id="hud">
+      <div class="location">
+        <button type="button" id="mapButton" class="plate" aria-label="打开场景 · 智能体实验样板">
+          <span class="map-symbol" aria-hidden="true">
+            <svg viewBox="0 0 30 28" fill="currentColor"><path d="M2 21V11H6V8H9V21H11V4H14V1H16V4H18V21H20V10H23V13H27V21H30V24H0V21Z"/><path fill="#142832" d="M4 13H7V15H4ZM13 7H16V9H13ZM13 12H16V14H13ZM22 15H25V17H22Z"/><path d="M0 26H12V28H0ZM14 26H25V28H14Z"/></svg>
+          </span>
+          <span id="mapName"></span>
+          <small class="sample-mark">样板</small>
+        </button>
+        <div id="playModes" class="plate" role="group" aria-label="智能体实验样板 · 切换玩法">
+          <button type="button" data-mode="growth" aria-pressed="false">规则模式</button>
+          <button type="button" data-mode="free" aria-pressed="true">创造模式</button>
+        </div>
+        <button type="button" id="overrides" class="signal" hidden></button>
+        <button type="button" id="undoKit" class="signal" title="撤销上次试配，恢复原配招与成长设置" hidden>撤销</button>
+        <button type="button" id="take" class="signal" hidden></button>
+        <button type="button" id="changes" class="signal" hidden></button>
+        <button type="button" id="routeUpdate" class="signal" aria-haspopup="dialog" hidden>招式有更新</button>
+        <span id="routeWarning" class="signal" role="status" hidden></span>
+      </div>
+      <div class="transport plate">
+        <button type="button" id="pause" aria-label="暂停" title="暂停（空格）"></button>
+        <button type="button" id="restart" aria-label="重试" title="重试（R）"></button>
+      </div>
+    </header>
+    <div id="build-panel"></div>
+    <div id="messages">
+      <button type="button" id="cancelPlacement" class="signal" hidden></button>
+      <button type="button" id="resume" class="signal" hidden></button>
+      <div id="notice" role="status" class="signal" hidden></div>
+    </div>
+    <div id="movePad" aria-label="按住并拖动以移动" role="group">
+      <div id="keys" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+      <div id="thumb" aria-hidden="true"></div>
+    </div>
+    <div id="dockArea">
+      <button type="button" id="trialCue" hidden title="收起试招提示"></button>
+      <button type="button" class="signal" id="recoverKit" hidden>无招可用 · 恢复体术</button>
+      <div id="pathHint" hidden></div>
+      <div id="dock" class="plate" role="group" aria-label="招式按键"></div>
+    </div>
+  </div>
+  <nav id="rail" aria-label="切换功能">
+    <button type="button" id="prevPanel" class="cycle" title="上一个面板（Q）" aria-label="上一个面板"><kbd>Q</kbd></button>
+    <div id="tabs" class="plate"></div>
+    <button type="button" id="nextPanel" class="cycle" title="下一个面板（E）" aria-label="下一个面板"><kbd>E</kbd></button>
+    <button type="button" id="togglePanel" class="cycle" title="打开或收起面板（Esc）" aria-label="打开或收起面板"><kbd>Esc</kbd></button>
+  </nav>
+  <aside id="drawer" aria-labelledby="panelTitle" hidden>
+    <div class="drawer-head">
+      <button type="button" id="backTier" title="返回招式（Esc）" hidden></button>
+      <h1 id="panelTitle"></h1>
+      <small class="sample-mark" id="panelSample">样板</small>
+      <div class="row">
+        <button type="button" id="closePanel" title="收起面板（Esc）" aria-label="收起面板"><kbd>Esc</kbd><span class="icon"></span></button>
+      </div>
+    </div>
+    <div id="drawerNotice" hidden></div>
+    <div id="panelBody"></div>
+    <section id="tierView" aria-labelledby="panelTitle" hidden>
+      <div id="tierBody"></div>
+      <div id="tierFoot"></div>
+    </section>
+  </aside>
+  <dialog id="tuning" aria-labelledby="tuneTitle">
+    <div class="drawer-head">
+      <h2 id="tuneTitle"></h2>
+      <small class="sample-mark" id="tuneSample">样板</small>
+      <button type="button" id="dismissTune" title="完成（Esc）" aria-label="完成调配"><kbd>Esc</kbd><span class="icon"></span></button>
+    </div>
+    <div id="tuneBody"></div>
+    <div id="tuneStatus" role="status" hidden></div>
+  </dialog>
+  <noscript>请启用 JavaScript 后重新打开试炼场。</noscript>
+</main>
+<script src="../Lab/stage.js"></script>
+<script src="../Lab/figure.js"></script>
+<script src="../Kinetics/poses.js"></script>
+<script src="content/tags.js"></script>
+<script src="samples/catalog.js"></script>
+<script src="samples/tiers.js"></script>
+<script src="samples/builds.js"></script>
+<script src="samples/presets.js"></script>
+<script src="samples/absorption.js"></script>
+<script src="content/routes.js"></script>
+<script src="content/field.js"></script>
+<script src="content/shelf.js"></script>
+<script src="core/logic.js"></script>
+<script src="core/world.js"></script>
+<script src="core/game.js"></script>
+<script src="core/view.js"></script>
+<script src="ui/icons.js"></script>
+<script src="ui/recipes.js"></script>
+<script src="ui/tiers.js"></script>
+<script src="ui/skills.js"></script>
+<script src="ui/motions.js"></script>
+<script src="ui/absorption.js"></script>
+<script src="ui/tools.js"></script>
+<script src="ui/records.js"></script>
+<script src="ui/builds.js"></script>
+<script src="ui/shelf.js"></script>
+<script src="ui/arena.js"></script>
+</body>
+</html>

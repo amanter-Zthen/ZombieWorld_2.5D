@@ -412,3 +412,46 @@ main,main:has(#workarea.folded){max-width:1550px}
  #tuneKeys .pickTune{padding:6px;flex-basis:71px}
  #feel>span{font-size:11px}
 }
+
+/* The map picker stays independent of the skill tree and the loadout rail. */
+#fieldSummary{border-left:1px solid var(--l);padding-left:14px;margin-left:6px;flex-wrap:nowrap;min-width:0}
+#fieldBtn{display:flex;gap:6px;align-items:center}
+#fieldBtn svg{stroke-width:1.5;color:var(--teal)}
+#fieldBtn[aria-expanded=true],#fieldCoords[aria-expanded=true]{color:var(--teal);background:#1d3837;border-color:#35625c}
+#fieldStats{max-width:32vw;color:var(--dim);overflow-wrap:anywhere}
+#fieldStats.active{color:var(--teal)}
+#fieldStats.changed{color:var(--orange)}
+#fieldPanel{padding:11px 12px 9px;margin:0 0 12px;background:#0d151f;border:1px solid #2d3d4d;border-radius:9px;font-size:12px;line-height:1.5}
+.fieldChoices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 22px}
+.fieldChoices>div{min-width:0}
+#fieldPanel .row{gap:6px}
+#fieldPanel button,#fieldPanel select{padding:5px 9px}
+#fieldPanel select{flex:1 1 112px;min-width:0;max-width:100%;text-overflow:ellipsis;background:#1b2836;border-color:#405365}
+#fieldPanel label{font-weight:600;color:var(--light)}
+.fieldMeta{display:flex;justify-content:space-between;align-items:baseline;gap:3px 12px;flex-wrap:wrap;margin-top:5px;color:var(--dim)}
+.fieldMeta span:first-child{font:11px/1.5 var(--mono);overflow-wrap:anywhere}
+#fieldPanel .fieldTools{margin-top:8px;padding-top:8px;border-top:1px solid #293949;gap:6px 10px}
+#fieldOrigin,#fieldXY span{color:var(--dim)}
+#fieldStatus{flex:1 1 230px;color:var(--teal);overflow-wrap:anywhere}
+#fieldStatus.warn{color:#ffbe91}
+#fieldXY{padding-top:8px}
+#fieldXY input{width:74px;font:13px var(--mono);padding:6px;border:1px solid #405365;border-radius:5px;background:var(--panel);color:var(--text)}
+#board[data-field-tool=place]{cursor:crosshair}
+#board[data-field-tool=remove]{cursor:pointer}
+@media(max-width:1010px){
+ .fieldChoices{grid-template-columns:minmax(0,1fr)}
+ #fieldStats{max-width:25vw}
+}
+@media(max-width:780px){
+ #fieldSummary{order:6;width:100%;padding:0;margin:0;border:0}
+ #fieldStats{max-width:none}
+ #fieldPanel{padding:9px}
+ #fieldPanel button,#fieldPanel select{padding:5px 7px}
+ #fieldStatus{order:1;flex-basis:100%}
+ #fieldCoords{margin-left:auto}
+}
+@media(max-width:490px){
+ #fieldPanel select{flex-basis:calc(100% - 62px)}
+ .fieldChoices button{flex:1}
+ .fieldMeta{font-size:11px}
+}

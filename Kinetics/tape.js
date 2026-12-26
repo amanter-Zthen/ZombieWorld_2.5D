@@ -9,11 +9,11 @@ function catalogFor(pack){
   if(pack.schema==='skill-pack/1')return BodyRegistry.extend(K,pack);
   return BodyAssembly.compile(pack);
 }
-function session(kit,seed,layout=null,pack=null,practice=null){
+function session(kit,seed,layout=null,pack=null,practice=null,scene=null){
   const catalog=catalogFor(pack);
-  const game=S.create({catalog,kit,seed,layout,practice});
+  const game=S.create({catalog,kit,seed,layout,practice,scene});
   return {game,x:0,y:0,armed:true,record:{schema,actionOnly:true,revision:catalog.revision,seed,hz:S.Hz,
-    kit:game.kit,layout,pack,practice:game.practice,steps:0,commands:[]}};
+    kit:game.kit,layout,pack,practice:game.practice,...(game.scene?{scene:game.scene}:{}),steps:0,commands:[]}};
 }
 function digest(g){
   const fix=n=>Math.round(n*10000);
@@ -23,6 +23,8 @@ function digest(g){
     queue:g.queue.map(e=>[e.id,e.family,e.route]),chain:g.chain.map(e=>[e.at,e.family]),
     casts:[g.w.cast,g.w.flames.length,g.w.wings.length],kit:g.kit,
     random:g.catalog.ids.map(k=>[g.random[k].r,g.random[k].last]),
+    // Check the ordered initial content too, including props untouched by this particular run.
+    ...(g.scene?{sceneTag:BodyAssembly.tag(g.scene)}:{}),
     // Absent without focus, so summaries of earlier recordings keep their exact shape.
     ...(g.practice.focus?{focus:[g.focus.level,g.focus.phase]}:{})};
 }
@@ -48,8 +50,12 @@ function open(record){
   check(Number.isInteger(record.steps)&&record.steps>=0&&record.steps<=MAX&&record.end);
   check(record.layout===null||typeof record.layout==='string'&&record.layout.length<65536);
   check(Array.isArray(record.commands)&&record.commands.length<=limit);
+  const field=Object.hasOwn(record,'scene');
+  check(field===Object.hasOwn(record.end,'sceneTag')&&(!field||record.scene!=null&&record.actionOnly===true),
+    '街区回放缺少有效场景或校验信息');
   // Recordings made before practice options existed have no such field and use the defaults.
-  const game=S.create({catalog,kit:record.kit,seed:record.seed,layout:record.layout,practice:record.practice});
+  const game=S.create({catalog,kit:record.kit,seed:record.seed,layout:record.layout,practice:record.practice,
+    scene:field?record.scene:null});
   game.legacyValues=record.actionOnly!==true;
   let last=-1,cursor=0,x=0,y=0;
   for(const row of record.commands){

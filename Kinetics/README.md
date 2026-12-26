@@ -1,4 +1,4 @@
-# City 07 · Skill development · 2026-12-25
+# City 07 · Skill development · 2026-12-26
 
 Use the [engine profile](../CONTRIBUTING.md#workspaces) for independent runtime work. Run `node tools/check-project.cjs engine` and `node Kinetics/check.cjs` there. Use the studio or full profile for `--all` and historical comparisons.
 
@@ -13,6 +13,8 @@ simulation.step(game, {edges: [{slot: 1}]});
 The City 07 adapter still depends on the existing street simulation, stage and layout in Lab. The engine entry works independently of the workbench host, its SQLite archive, browser UI and story. [assembly.js](assembly.js) compiles the skill graph, [library.js](library.js) resolves sources and saved builds, and [studio.js](studio.js) connects the tree to the practice page. Shared mechanics use the `skill-engine/1` contract and the mannequin renderer uses `mannequin/1`. Update these identities if compatibility changes.
 
 Open [index.html](index.html) from disk in a current browser. Keep the adjacent [Lab](../Lab/) directory with it. The offline page uses local scripts and works without a package manager or a service. The [workbench](../Workbench/README.md) serves the same page under **技能开发区**. Select **原版** for the original fire trial, archive and disk recordings. The two practice entry points can have different browser storage. Export a JSON file to move a record between them.
+
+**地图与敌人** loads [Field maps, enemy prototypes and starting encounters](../Field/README.md) into the same street. The desktop and workbench discover edits automatically. Offline, select the **Field** folder from that panel. Choose the numbered 07 training fixture or an experimental layout and click **载入地图**. **放置** and **移除** work directly on the street. **恢复初始** restores that load's initial formation. **返回常规街区** leaves the temporary override and re-enables the original layout editor. Every accepted edit restarts the attempt. Record or mark a take before replacing it.
 
 ## Play a controlled comparison
 
@@ -95,9 +97,13 @@ The legacy JSON format carries data only. Use action slots in the current format
 | [tape.js](tape.js) | `body-run/1` captures the seed, kit, optional pack, practice settings, imported layout, sparse inputs, mid-run edits and a checkable terminal summary. |
 | [arena.js](arena.js) | Browser controls, practice presets, timing feedback, playback and local notes. |
 | [street.js](street.js) | City layout editing, drag controls and undo. |
+| [field.js](field.js) and [field-files.cjs](field-files.cjs) | Validate and resolve separate, read-only [Field](../Field/) sources into frozen geometry and ordered enemy instances. |
+| [field-panel.js](field-panel.js) and [field-sync.js](field-sync.js) | Map and enemy controls, read-only discovery and folder import. |
 | [skills.cjs](../Workbench/skills.cjs) | Inlines the same scripts and stylesheet for the workbench route. |
 | [check.cjs](check.cjs) and [practice.cjs](practice.cjs) | Regression cases, focus and deadline checks, command-line pack probes. |
 
 Reuse the city map, collision, ground motion, target recoil and stock flame simulation. The new controller owns its input windows. The practice controller stores its own focus settings per take. Older three-slot tapes use the defaults. The original cinematic focus and sound remain in the historical trial. The new fire routes inherit the old effect model while using the new weighted openers and practice speed. Floating targets are test dummies. New runs measure contacts and movement only. Historical counters are computed only to verify earlier recordings.
 
 Import `city-lab/1` layouts or extract a layout from a `city-run/1` record without changing the old skill bindings on disk. Replay old inputs with [CityRecords](../Lab/records.js). A new replay uses its own schema and catalog revision. Bump the revision when changing the semantics of shipped moves. A terminal comparison is a regression aid, not proof of visual identity. An explicit F8 recording saves at ten minutes of input time or 24,000 commands, whichever comes first. Reset to start a fresh history. Idle recording sleeps after five seconds without input.
+
+Field trials pass a `street-scene/1` snapshot as the sixth argument to `tapes.session(kit, seed, layout, pack, practice, scene)` or as `simulation.create({scene})`. The optional `scene` in `body-run/1` freezes the selected map identity, resolved geometry and each initial instance's ID, coordinates and enemy definition. Contacts on these maps identify the instance by its string ID. Existing recordings without a scene retain their original generated formation, numerical event targets and terminal digest.

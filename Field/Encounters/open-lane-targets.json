@@ -1,0 +1,10 @@
+{
+  "schema": "street-encounter/1",
+  "id": "open-lane-targets",
+  "mapId": "open-lane",
+  "entities": [
+    {"id":"first", "enemyId":"training-dummy", "x":330, "y":232},
+    {"id":"middle", "enemyId":"training-dummy", "x":460, "y":232},
+    {"id":"last", "enemyId":"training-dummy", "x":590, "y":232}
+  ]
+}

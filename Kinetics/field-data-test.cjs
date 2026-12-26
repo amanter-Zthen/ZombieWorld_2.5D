@@ -1,0 +1,57 @@
+/* Keep the original City 07 fixture stable. Other maps and prototypes are editable. */
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path');
+require('../Lab/stage.js');
+require('../Lab/core.js');
+require('../Lab/layout.js');
+require('./field.js');
+const F=CityField,files=require('./field-files.cjs').scan(path.dirname(__dirname));
+const catalog=F.compile(files),city=F.resolve(catalog,'city-07'),layout=CityLayout.original();
+const {bounds,spawn,props}=layout,xy=p=>[p.x,p.y];
+assert.equal(city.map.number,'07');
+assert.deepEqual(city.geometry,{bounds,spawn,props});
+assert.deepEqual(city.entities.map(xy),CitySim.create(layout).targets.map(xy));
+assert.equal(city.entities.length,6);
+assert.ok(Object.isFrozen(city.geometry.props[0])&&Object.isFrozen(city.entities[0].enemy));
+const copy=structuredClone(city),pinned=F.validate(copy);
+copy.entities[0].enemy.name='副本';
+assert.deepEqual(pinned,city);
+assert.notEqual(pinned.geometry.spawn,city.geometry.spawn);
+
+const enemy=catalog.enemies.find(e=>e.id===city.entities[0].enemy.id);
+const empty=F.clear(city),one=F.place(empty,enemy,470,232),two=F.place(one,enemy,520,232);
+assert.deepEqual(F.remove(two,two.entities[1].id),one);
+assert.deepEqual(Object.keys(one.entities[0].enemy).sort(),['id','name','radius','visualId']);
+assert.equal(city.entities.length,6);
+assert.throws(()=>F.place(one,enemy,475,232),/重叠/);
+assert.throws(()=>F.place(one,enemy,spawn.x,spawn.y),/重叠/);
+assert.throws(()=>F.place(one,enemy,props[0].x,props[0].y),/重叠/);
+assert.throws(()=>F.place(one,enemy,bounds.x,232),/越界/);
+assert.throws(()=>F.place(one,enemy,NaN,232),/越界/);
+assert.throws(()=>F.validate({...one,entities:[...one.entities,...one.entities]}),/重复/);
+assert.throws(()=>F.validate({...one,entities:Array(65).fill(one.entities[0])}),/64/);
+assert.throws(()=>F.validate({...one,geometry:{...one.geometry,bounds:{...bounds,w:900}}}),/边界/);
+assert.throws(()=>F.validate({...one,map:{...one.map,unexpected:true}}),/未知字段/);
+const overlap=structuredClone(city);
+overlap.geometry.props[1].y=overlap.geometry.props[0].y;
+assert.throws(()=>F.validate(overlap),/障碍物重叠/);
+
+// Offline basenames, a different source order and editable geometry use the same graph.
+const row=(name,value)=>({path:name+'.json',text:JSON.stringify(value)});
+const map={schema:'street-map/1',id:'demo',name:'测试',group:'experiment',geometry:city.geometry};
+const setup={schema:'street-encounter/1',id:'initial',mapId:map.id,entities:[{id:'unit',enemyId:enemy.id,x:470,y:232}]};
+const prototype={schema:'street-enemy/1',...city.entities[0].enemy};
+const source=[row('原型 1',prototype),row('场地 1',map),row('布置 1',setup)];
+const trial=(group,index=2)=>F.compile(source.with(index,row('edited',group)));
+assert.deepEqual(F.resolve(F.compile(source.toReversed()),map.id).geometry,city.geometry);
+assert.throws(()=>trial({...setup,entities:[{...setup.entities[0],enemyId:'missing'}]}),/找不到人偶/);
+assert.throws(()=>trial({...setup,mapId:'unknown'}),/缺少初始布置|找不到地图/);
+assert.throws(()=>trial({...prototype,radius:12},0),/半径/);
+assert.throws(()=>trial({...prototype,damage:99},0),/未知字段/);
+assert.throws(()=>F.compile([...source,row('another',prototype)]),/重复标识/);
+assert.throws(()=>F.compile([...source,row('another',{...setup,id:'second'})]),/多份/);
+assert.throws(()=>F.compile([row('../escape',map)]),/目录/);
+assert.throws(()=>F.compile([row('Field/Enemies/wrong',map)]),/Field\/Maps/);
+assert.throws(()=>F.compile([{path:'broken.json',text:'{'}]),/格式/);
+assert.throws(()=>F.compile([{path:'large.json',text:'字'.repeat(50000)}]),/128 KiB/);
+console.log('Street sources, City 07 formation, validation and immutable edits passed.');

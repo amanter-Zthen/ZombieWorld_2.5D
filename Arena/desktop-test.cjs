@@ -1,0 +1,455 @@
+/* No listener, browser, saved profile, publishing helper or network is used. */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const {EventEmitter} = require('node:events');
+const {handler, identity, checkExisting, origin, openWindow, findBrowser} = require('./desktop.cjs');
+const {bundle, readRoutes, readRouteBatch, routeLimits, routeMonitor} = require('./runtime.cjs');
+
+function call(serve, url, headers = {}, method = 'GET') {
+  const result = {};
+  serve({method, url, headers: {host: new URL(origin).host, ...headers}}, {
+    writeHead(status, headers) { Object.assign(result, {status, headers}); },
+    end(body) { result.body = body; }
+  });
+  return result;
+}
+
+const boot = /<script id="arena-bootstrap" type="application\/json">(.*?)<\/script>/s;
+const data = response => JSON.parse(boot.exec(response.body)[1]);
+const sources = html => Array.from(html.matchAll(/<script(?: nonce="([^"]+)")?>([\s\S]*?)<\/script>/g));
+
+function client(serve, page, pathname = '/') {
+  let tick, hide, removed = false;
+  const calls = [], events = [];
+  const sandbox = {
+    location: {search:new URL(pathname, origin).search, replace(url) { this.next = url; }},
+    history: {replaceState(a,b,url) { sandbox.location.search = new URL(url, origin).search; }},
+    document: {getElementById: () => ({
+      textContent: boot.exec(page.body)[1],
+      remove() { removed = true; }
+    })},
+    addEventListener(type, fn) { assert.equal(type, 'pagehide'); hide = fn; },
+    setTimeout(fn, ms) { assert.equal(ms, 3000); tick = fn; return 1; },
+    clearTimeout() { tick = undefined; },
+    AbortSignal,
+    async fetch(url, options) {
+      const headers = Object.fromEntries(Object.entries(options.headers).map(([k, v]) => [k.toLowerCase(), v]));
+      const reply = call(serve, url, headers);
+      calls.push([url, reply.status]);
+      const received = new Map(Object.entries(reply.headers).map(([k,v]) => [k.toLowerCase(),v]));
+      return {ok: reply.status === 200, status: reply.status, json: async () => JSON.parse(reply.body),
+        headers: {get: key => received.get(key)}};
+    }
+  };
+  sandbox.window = sandbox;
+  const context = vm.createContext(sandbox);
+  const nonce = /script-src 'nonce-([^']+)'/.exec(page.headers['Content-Security-Policy'])[1];
+  for (const [, key, js] of sources(page.body)) {
+    assert.equal(key, nonce);
+    vm.runInContext(js, context);
+  }
+  assert(removed);
+  sandbox.ArenaDesktop.listen(event => events.push(event));
+  return {sandbox, calls, events, tick: () => tick(), hide: persisted => hide({persisted}), ended: () => !tick};
+}
+
+async function checkFixtures(root) {
+  const write = (name, text) => fs.writeFileSync(path.join(root, name), text);
+  const html = '<link rel="stylesheet" href="ui/test.css">' +
+    ['content/tags', 'samples/catalog', 'content/routes', 'core/game', 'ui/test']
+      .map(name => '<script src="' + name + '.js"></script>').join('');
+  for (const dir of ['Arena/ui', 'Arena/content', 'Arena/samples/routes', 'Arena/core', 'Field/Maps', 'Field/Enemies', 'Field/Encounters'])
+    fs.mkdirSync(path.join(root, dir), {recursive: true});
+  write('Arena/index.html', html);
+  write('Arena/ui/test.css', 'body { margin: 0 }');
+  write('Arena/ui/test.js', 'window.paused = true;');
+  write('Arena/core/game.js', '');
+  for (const name of ['desktop-client.js', 'content/tags.js', 'samples/catalog.js', 'content/routes.js'])
+    fs.copyFileSync(path.join(__dirname, name), path.join(root, 'Arena', name));
+  const example = fs.readFileSync(path.join(__dirname, 'samples/routes/README.md'), 'utf8')
+    .match(/\x60{3}json\s+([\s\S]*?)\x60{3}/)[1];
+  const routeFile = 'Arena/samples/routes/counter.json';
+  write(routeFile, example);
+  const mapFile = 'Field/Maps/custom.json';
+  const literal = '</script><script>window.injected=true</script>';
+  write(mapFile, JSON.stringify({name: literal}));
+  const times = [], serve = handler(ms => times.push(ms), root);
+  const get = (url, headers, method) => call(serve, url, headers, method);
+  assert.equal(get('/', {host: 'example.invalid'}).status, 403);
+  assert.equal(get('/', {origin: 'https://example.invalid'}).status, 403);
+  assert.equal(get('/', {'sec-fetch-site': 'cross-site'}).status, 403);
+  assert.equal(get('/', {}, 'POST').status, 405);
+  assert.equal(get('/api/field-files').status, 403);
+  assert.equal(get('/favicon.ico').status, 204);
+  assert.equal(times.length, 0);
+  const before = identity(root);
+  assert.deepEqual(JSON.parse(get('/identity').body), before);
+  const page = get('/');
+  assert.equal(page.status, 200);
+  assert(!page.body.includes(literal));
+  assert(!page.headers['Content-Security-Policy'].includes("script-src 'unsafe-inline'"));
+  assert(times.at(-1) > 170000);
+  const session = client(serve, page);
+  const {sandbox, events, calls} = session;
+  assert.equal(sandbox.injected, undefined);
+  assert.equal(sandbox.ARENA_FIELD.maps[0].name, literal);
+  assert.equal(sandbox.ARENA_FIELD.sources.maps[0], mapFile);
+  assert(sandbox.Arena.catalog.routes.some(route => route.id === 'trial-counter' && route.extension));
+  assert.deepEqual(Array.from(sandbox.ARENA_ROUTE_SOURCES), [routeFile]);
+  assert.equal(sandbox.Arena.catalog.routes.find(route => route.extension).sourcePath, routeFile);
+  assert(Object.isFrozen(sandbox.Arena.routeLimits) && Object.isFrozen(routeLimits));
+  assert.deepEqual({...sandbox.Arena.routeLimits}, {...routeLimits});
+  assert.deepEqual({...routeLimits}, {maxRoutes:2048, maxFiles:2048, maxBytes:4 * 1024 * 1024});
+  assert.equal(events.length, 0);
+  const key = {'x-city': data(page).token};
+  assert.equal(get('/api/field-files', {'x-city': 'missing'}).status, 403);
+  assert.equal(get('/../WorkspaceData/session.json', key).status, 404);
+  assert.equal(get('/api/skill-files', key).status, 404);
+  const field = get('/api/field-files', key);
+  assert.equal(field.headers.ETag, data(page).tag);
+  assert.equal(field.headers['X-Arena-Routes'], data(page).routeTag);
+  assert.deepEqual(JSON.parse(field.body), data(page).field);
+  await session.tick();
+  assert.deepEqual(calls.at(-1), ['/api/field-files', 304]);
+  assert.equal(sandbox.paused, true);
+  const original = JSON.parse(example);
+  const extra = 'Arena/samples/routes/extra.json';
+  const routes = sandbox.Arena.catalog.routes;
+  const inspect = routeMonitor(root), unchanged = inspect();
+  assert.equal(inspect(), unchanged);
+  assert.equal(inspect(true), unchanged, 'A matching byte check must reuse the validated batch');
+  const normalOpen = fs.openSync;
+  try {
+    fs.openSync = (file, ...args) => {
+      if (file === path.join(root, routeFile)) throw Object.assign(Error(file), {code:'EBUSY'});
+      return normalOpen(file, ...args);
+    };
+    const fault = inspect(true);
+    assert(fault.routeError.includes(routeFile) && !fault.routeError.includes(root));
+  } finally { fs.openSync = normalOpen; }
+  assert.equal(inspect().routeTag, unchanged.routeTag, 'A read failure must retry even without a saved edit');
+  const reverse = obj => Object.fromEntries(Object.entries(obj).reverse());
+  write(routeFile, JSON.stringify(reverse({...original, requirements:reverse(original.requirements)})));
+  assert.equal(inspect().routeTag, unchanged.routeTag);
+  await session.tick();
+  assert.equal(events.length, 0, 'Formatting alone must not prompt for a restart');
+  write(extra, JSON.stringify({...original, id: 'extra', alternative: true}));
+  assert.equal(await session.tick(), false);
+  assert.deepEqual(calls.at(-1), ['/api/field-files', 304]);
+  assert.equal(events.at(-1).type, 'routes');
+  assert.equal(events.at(-1).changed, true);
+  assert.match(events.at(-1).summary, /新增 1 条 · extra · Arena\/samples\/routes\/extra\.json/);
+  const pending = events.at(-1).revision;
+  assert.notEqual(pending, data(page).routeTag);
+  assert.equal(sandbox.ArenaDesktop.apply(pending), false, 'A poll cannot authorize a reload');
+  assert.equal(await sandbox.ArenaDesktop.refresh(), true);
+  assert.equal(events.length, 1, 'An unchanged batch prompts only once');
+  assert.equal(sandbox.ArenaDesktop.apply(pending), true);
+  assert.equal(sandbox.location.next, '/?routes=' + pending);
+  assert.equal(sandbox.ArenaDesktop.apply(pending), false);
+  write(extra, JSON.stringify({...original, id: 'extra', alternative: true, name: '备选动作'}));
+  assert.equal(get(sandbox.location.next).status, 204, 'A later edit must leave the current document alive');
+  assert.equal(await sandbox.ArenaDesktop.refresh(), false, 'An old confirmation cannot authorize a newer edit');
+  assert.notEqual(events.at(-1).revision, pending);
+  write(extra, '{"schema":"wrong"}');
+  assert.equal(await session.tick(), false);
+  assert.equal(events.at(-1).changed, false);
+  assert.equal(events.at(-1).summary, '');
+  assert.match(events.at(-1).message, /字段/);
+  write(extra, '{');
+  await session.tick();
+  assert.match(events.at(-1).message, /extra\.json/);
+  assert(!events.at(-1).message.includes(root));
+  fs.unlinkSync(path.join(root, extra));
+  assert.equal(await session.tick(), false);
+  assert.equal(events.at(-1).revision, data(page).routeTag);
+  assert.equal(events.at(-1).message, '');
+  for (const duplicate of [example.replace('{', '{"id":"drive",'),
+    example.replace('{', '{"\\u0069d":"drive",'), example.replace('"tier":', '"tier":3,"tier":')]) {
+    write(extra, duplicate);
+    assert.throws(() => readRouteBatch(root), /extra\.json · 重复字段/);
+  }
+  fs.unlinkSync(path.join(root, extra));
+  assert.equal(events.at(-1).changed, false);
+  assert.equal(sandbox.Arena.catalog.routes, routes);
+  assert.equal(sandbox.paused, true);
+  assert(calls.every(([url, status]) => url === '/api/field-files' && status === 304));
+  const forged = {...original, alternative: true, id: 'alternate-check'};
+  for (const invalid of [
+    {...forged, sourcePath: 'trusted.json'}, {...forged, approved: true},
+    {...forged, id: 'drive'}, {...forged, id: 'attack'}, {...forged, id: 'trial-counter'},
+    {...forged, outcome: 'unknown-action'}, {...forged, path: ['jump','bad','dash']},
+    {...forged, alternative: false, path: ['dash', 'jump', 'attack']}
+  ]) {
+    write(extra, JSON.stringify([invalid]));
+    assert.equal(await session.tick(), false);
+    const error = events.at(-1);
+    assert.equal(error.changed, false);
+    assert(error.message.includes(extra) && error.message.includes(invalid.id), error.message);
+    if (invalid.id === 'trial-counter') assert(error.message.includes(routeFile), error.message);
+    if (!invalid.alternative) {
+      assert(error.message.includes('rising'), error.message);
+      assert(error.message.includes('Arena/samples/catalog.js'), error.message);
+    }
+    assert.equal(sandbox.Arena.catalog.routes, routes);
+    assert.equal(sandbox.ARENA_ROUTE_SOURCES[0], routeFile);
+  }
+  fs.unlinkSync(path.join(root, extra));
+  await session.tick();
+  assert.equal(events.at(-1).message, '');
+  const renamed = 'Arena/samples/routes/移动招式.json';
+  fs.renameSync(path.join(root, routeFile), path.join(root, renamed));
+  await session.tick();
+  assert.equal(events.at(-1).changed, true, 'Renamed files carry new source paths');
+  assert(events.at(-1).summary.includes(routeFile + ' → ' + renamed));
+  assert.deepEqual(readRouteBatch(root).sources, [renamed]);
+  assert.equal(sandbox.ARENA_ROUTE_SOURCES[0], routeFile);
+  assert.equal(await sandbox.ArenaDesktop.refresh(), true);
+  assert.equal(sandbox.ArenaDesktop.apply(events.at(-1).revision), true);
+  const newSession = client(serve, get(sandbox.location.next), sandbox.location.next);
+  assert.equal(newSession.sandbox.location.search, '');
+  assert.equal(newSession.sandbox.Arena.catalog.routes.find(route => route.extension).sourcePath, renamed);
+  fs.renameSync(path.join(root, renamed), path.join(root, routeFile));
+  await session.tick();
+  assert.equal(events.at(-1).changed, false);
+  assert.equal(events.at(-1).summary, '');
+  await newSession.tick();
+  assert(newSession.events.at(-1).summary.includes(renamed + ' → ' + routeFile));
+  newSession.hide(false);
+  write(routeFile, '[]');
+  await session.tick();
+  assert(events.at(-1).summary.includes('移除 1 条 · trial-counter · ' + routeFile));
+  assert.equal(sandbox.Arena.catalog.routes, routes);
+  write(routeFile, JSON.stringify([original, forged]));
+  const ordered = client(serve, get('/'));
+  write(routeFile, JSON.stringify([forged, original]));
+  await ordered.tick();
+  assert(ordered.events.at(-1).summary.includes('调整顺序 2 条 · alternate-check · ' + routeFile));
+  ordered.hide(false);
+  write(routeFile, example);
+  await sandbox.ArenaDesktop.refresh();
+  assert.equal(events.at(-1).changed, false, 'Manual checks bypass another window’s polling round');
+  const prior = 'Arena/content/routes/old.json';
+  fs.mkdirSync(path.dirname(path.join(root, prior)));
+  write(prior, '{');
+  assert.throws(() => readRouteBatch(root), /Arena\/content\/routes\/old\.json/);
+  await session.tick();
+  assert.equal(events.at(-1).changed, false);
+  assert(events.at(-1).message.includes(prior));
+  assert.equal(fs.readFileSync(path.join(root, prior), 'utf8'), '{');
+  fs.unlinkSync(path.join(root, prior));
+  await session.tick();
+  assert.equal(events.at(-1).message, '');
+  write(mapFile, '{bad');
+  await session.tick();
+  assert.equal(events.at(-1).type, 'error');
+  assert(!events.at(-1).message.includes(root));
+  write(mapFile, JSON.stringify({name: literal}));
+  await session.tick();
+  assert.equal(events.at(-1).type, 'ready');
+  write(mapFile, JSON.stringify({name: '已编辑'}));
+  await session.tick();
+  assert.equal(events.at(-1).type, 'field');
+  assert.equal(events.at(-1).field.maps[0].name, '已编辑');
+  assert.equal(sandbox.ARENA_FIELD.maps[0].name, literal);
+  assert.equal(sandbox.paused, true);
+  write(routeFile, '{"schema":"wrong"}');
+  const other = get('/');
+  assert.notEqual(data(other).token, key['x-city']);
+  const second = client(serve, other);
+  assert(second.sandbox.ArenaDesktop.routeError);
+  assert(!second.sandbox.Arena.catalog.routes.some(route => route.extension));
+  assert(sandbox.Arena.catalog.routes.some(route => route.extension));
+  assert.deepEqual(identity(root), before);
+  session.hide(true);
+  assert(!session.ended());
+  session.hide(false);
+  assert(session.ended());
+  assert.equal(get('/api/field-files', key).status, 403);
+  assert(times.at(-1) > 170000);
+  second.hide(false);
+  assert.equal(times.at(-1), 2500);
+  const {maxRoutes, maxBytes} = routeLimits;
+  const alternatives = Array.from({length:maxRoutes - 1}, (_, i) => ({
+    ...original, id:'test-' + i, alternative:true
+  }));
+  write(routeFile, example);
+  const batch = 'Arena/samples/routes/variants.json';
+  const text = '\ufeff' + JSON.stringify(alternatives);
+  write(batch, text + ' '.repeat(maxBytes - Buffer.byteLength(text) - Buffer.byteLength(example)));
+  const batchPath = path.join(root, batch);
+  assert.equal(fs.statSync(batchPath).size + fs.statSync(path.join(root, routeFile)).size, maxBytes);
+  const loaded = readRoutes(root);
+  assert.equal(loaded.length, maxRoutes);
+  assert.equal(loaded[0].id, 'trial-counter');
+  assert.equal(loaded.at(-1).id, alternatives.at(-1).id);
+  const expanded = client(serve, get('/'));
+  assert.equal(expanded.sandbox.Arena.catalog.routes.length, maxRoutes + 9);
+  assert.equal(expanded.sandbox.Arena.catalog.routes.filter(r => r.extension && r.alternative).length, maxRoutes - 1);
+  assert(expanded.sandbox.ARENA_ROUTE_SOURCES.slice(1).every(file => file === batch));
+  assert(expanded.sandbox.Arena.catalog.routes.filter(r => r.extension && r.alternative).every(r => r.sourcePath === batch));
+  // A concurrent append after the size check must also be caught.
+  const open = fs.openSync;
+  try {
+    fs.openSync = (file, ...args) => {
+      if (file === batchPath) {
+        fs.openSync = open;
+        fs.appendFileSync(batchPath, ' ');
+      }
+      return open(file, ...args);
+    };
+    assert.throws(() => readRoutes(root), /读取时文件已变化 · .*variants\.json/);
+  } finally { fs.openSync = open; }
+  assert.throws(() => readRoutes(root), /4 MiB · .*variants\.json/);
+  await expanded.tick();
+  assert.match(expanded.events.at(-1).message, /4 MiB/);
+  write(batch, JSON.stringify([...alternatives, {...forged, id:'one-too-many'}]));
+  assert.throws(() => readRoutes(root), /2048 条 · .*variants\.json/);
+  await expanded.tick();
+  assert.match(expanded.events.at(-1).message, /2048 条/);
+  assert.equal(expanded.sandbox.Arena.catalog.routes.length, maxRoutes + 9);
+  expanded.hide(false);
+  fs.unlinkSync(batchPath);
+  checkCapacityFolder(root, alternatives);
+  write(routeFile, Buffer.from([0xff]));
+  write(mapFile, '{');
+  const broken = get('/');
+  const fallback = client(serve, broken);
+  assert.equal(fallback.sandbox.ARENA_FIELD, undefined);
+  assert.equal(fallback.sandbox.ARENA_ROUTES, undefined);
+  assert.match(fallback.sandbox.ArenaDesktop.routeError, /UTF-8/);
+  assert.equal(fallback.events.at(-1).type, 'error');
+  assert(!fallback.events.at(-1).message.includes(root));
+  const realNow = Date.now;
+  try {
+    Date.now = () => realNow() + 181000;
+    assert.equal(get('/api/field-files', {'x-city': data(broken).token}).status, 403);
+  } finally { Date.now = realNow; }
+  write('Arena/ui/test.js', 'window.paused = false;');
+  assert.notEqual(identity(root).release, before.release);
+  write('Arena/index.html', html.replace('ui/test.js', '../WorkspaceData/session.js'));
+  assert.throws(() => bundle(root), /Unexpected Arena script/);
+  write('Arena/index.html', html.replace('ui/test.js', 'samples/injected.js'));
+  assert.throws(() => bundle(root), /Unexpected Arena script/);
+  write('Arena/index.html', html + '<script>1</script>');
+  assert.throws(() => bundle(root), /Unexpected Arena script/);
+}
+
+// One JSON file per contribution, plus the original counter.json. Count
+// actual file operations instead of relying on a machine-specific time limit.
+function checkCapacityFolder(root, alternatives) {
+  const folder = path.join(root, 'Arena/samples/routes');
+  const fileFor = row => path.join(folder, row.id + '.json');
+  const {maxFiles, maxBytes} = routeLimits;
+  const pad = text => text + ' '.repeat(maxBytes / maxFiles - Buffer.byteLength(text));
+  const counter = path.join(folder, 'counter.json');
+  fs.writeFileSync(counter, pad(fs.readFileSync(counter, 'utf8')));
+  for (const row of alternatives) fs.writeFileSync(fileFor(row), pad(JSON.stringify(row)));
+  assert.equal(fs.readdirSync(folder).reduce((sum, name) => sum + fs.statSync(path.join(folder, name)).size, 0), maxBytes);
+  const serve = handler(null, root);
+  const poll = ({tag,token}) => call(serve, '/api/field-files', {'x-city':token, 'if-none-match':tag});
+  const {openSync, readdirSync} = fs;
+  let reads = 0, scans = 0;
+  try {
+    fs.openSync = (file, flags, ...args) => {
+      if (typeof flags === 'number' && path.dirname(file) === folder) reads++;
+      return openSync(file, flags, ...args);
+    };
+    fs.readdirSync = (file, ...args) => {
+      if (file === folder) scans++;
+      return readdirSync(file, ...args);
+    };
+    const first = data(call(serve, '/')), second = data(call(serve, '/'));
+    assert.equal(first.routes.length, maxFiles);
+    assert.equal(new Set(first.sources).size, maxFiles);
+    assert.equal(reads, maxFiles, 'A second launch reuses validated sample contents');
+    const opened = scans;
+    assert.equal(poll(first).status, 304);
+    assert.equal(poll(second).headers['X-Arena-Routes'], first.routeTag);
+    assert.equal(scans, opened + 1, 'The poll round is shared');
+    assert.equal(reads, maxFiles, 'An unchanged poll needs no sample reads');
+    const target = alternatives.at(-1), file = fileFor(target);
+    fs.writeFileSync(file, pad(JSON.stringify({...target, name:'备选冲击'})));
+    const update = poll(first);
+    assert.notEqual(update.headers['X-Arena-Routes'], first.routeTag);
+    const summary = decodeURIComponent(update.headers['X-Arena-Route-Summary']);
+    assert(summary.includes('修改 1 条 · ' + target.id + ' · Arena/samples/routes/' + target.id + '.json'));
+    assert.equal(poll(second).headers['X-Arena-Route-Summary'], update.headers['X-Arena-Route-Summary']);
+    assert.equal(reads, maxFiles + 1, 'Only the modified file needs reading');
+    fs.writeFileSync(file, JSON.stringify({...target, id:'trial-counter'}));
+    const conflict = decodeURIComponent(poll(first).headers['X-Arena-Routes']);
+    assert(conflict.includes('标识重复') && conflict.includes('counter.json') && conflict.includes(path.basename(file)));
+    fs.writeFileSync(file, pad(JSON.stringify(target)));
+    assert.equal(poll(first).headers['X-Arena-Routes'], first.routeTag);
+    const overflow = path.join(folder, 'z-overflow.json');
+    fs.writeFileSync(overflow, '[]');
+    assert.match(decodeURIComponent(poll(first).headers['X-Arena-Routes']), /2048 份文件 · .*z-overflow\.json/);
+    assert.throws(() => readRouteBatch(root), /2048 份文件 · .*z-overflow\.json/);
+    fs.unlinkSync(overflow);
+    const priorReads = reads;
+    assert.equal(poll(first).headers['X-Arena-Routes'], first.routeTag);
+    assert.equal(reads, priorReads, 'Removing an overflow file preserves the unaffected per-file cache');
+    for (const {token} of [first, second]) call(serve, '/api/detach', {'x-city':token});
+  } finally {
+    fs.openSync = openSync;
+    fs.readdirSync = readdirSync;
+  }
+  console.log('Desktop route boundaries:', maxFiles, 'files,', routeLimits.maxRoutes, 'records,',
+    routeLimits.maxBytes, 'bytes. Shared poll and single-file update passed.');
+}
+
+async function launchChecks() {
+  const env = {ProgramFiles: '/apps', 'ProgramFiles(x86)': '/x86'};
+  const edge = findBrowser(env, name => name.endsWith('msedge.exe'));
+  const chrome = findBrowser(env, name => name.endsWith('chrome.exe'));
+  assert(edge && chrome);
+  assert.equal(findBrowser(env, () => false), undefined);
+  let detached = false;
+  openWindow(edge, (file, args, options) => {
+    assert.equal(file, edge);
+    assert.equal(args[0], '--app=' + origin + '/');
+    assert.equal(options.detached, true);
+    assert.equal(options.shell, false);
+    return Object.assign(new EventEmitter(), {unref() { detached = true; }});
+  });
+  assert(detached);
+  const expected = {app: 'arena/1', instance: 'fixture', release: 'validated'};
+  const probe = (answer, statusCode = 200) => checkExisting(expected, (url, options, callback) => {
+    assert.equal(url, origin + '/identity');
+    assert.equal(options.agent, false);
+    const response = Object.assign(new EventEmitter(), {statusCode, setEncoding() {}, destroy() {}});
+    callback(response);
+    response.emit('data', JSON.stringify(answer));
+    response.emit('end');
+    return new EventEmitter();
+  });
+  assert(await probe(expected));
+  assert(!await probe({instance: expected.instance}));
+  assert(!await probe({...expected, release: 'older'}));
+  assert(!await probe({...expected, instance: 'other'}));
+  assert(!await probe('x'.repeat(513)));
+  assert(!await probe(expected, 404));
+}
+
+async function run() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-host-'));
+  try {
+    await checkFixtures(root);
+    await launchChecks();
+  } finally {
+    fs.rmSync(root, {recursive: true, force: true});
+  }
+  console.log('Host, launcher, extension, ETag, pause, expiry and disconnect checks passed.');
+  const {html, revision} = bundle();
+  assert(!/<script\s+src=|<link\s+rel="stylesheet"|id="arena-bootstrap"/i.test(html));
+  const scripts = sources(html);
+  assert(scripts.length >= 12);
+  for (const [, , source] of scripts) new vm.Script(source);
+  console.log('Portable Arena page compiled:', revision, scripts.length, 'scripts.');
+}
+
+if (require.main === module) run().catch(error => { console.error(error); process.exitCode = 1; });

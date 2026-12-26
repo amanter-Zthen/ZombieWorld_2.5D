@@ -16,15 +16,15 @@ function tuning(raw){
   return Object.freeze(out);
 }
 const recipes=(catalog,kit,practice)=>practice.combos?catalog.available(kit):[];
-function create({catalog=BodyKit,kit=catalog.defaults(),seed=1,layout=null,practice=null}={}){
+function create({catalog=BodyKit,kit=catalog.defaults(),seed=1,layout=null,practice=null,scene=null}={}){
   const rules=tuning(practice);
-  const {map,settings}=layout?CityLayout.unpack(layout):{map:CityLayout.original(),settings:C.defaults()};
-  const w=C.create(map,{...settings,slow:false,cooldown:false});
+  if(scene!==null)scene=CityField.validate(scene);
+  const w=CityBodyPort.create(layout,scene);
   w.demo=false;
   Object.assign(w.p,{z:0,vz:0,air:false,land:0});
   for(const [index,t] of w.targets.entries())Object.assign(t,{index,damage:0,z:0,flight:null});
   const cfg=catalog.normalize(kit);
-  return {catalog,kit:cfg,practice:rules,rate:1,focus:{armed:false,level:0,phase:0},
+  return {catalog,kit:cfg,scene,practice:rules,rate:1,focus:{armed:false,level:0,phase:0},
     available:recipes(catalog,cfg,rules),seed,random:catalog.streams(seed),w,clock:0,tick:0,freeze:0,
     flight:null,safe:point(w.p.x,w.p.y),action:null,queue:[],chain:[],dash:null,
     cooldown:{},serial:0,events:[],trail:[],counts:{},stats:{actions:0,jumps:0,hits:0,damage:0,
@@ -257,7 +257,7 @@ function lift(g,t,a,spec){
   const old=t.z;
   t.flight={age:0,base:old,duration:spec.hang,height:spec.lift};
   g.stats.launches++;
-  emit(g,'launch',{target:t.index,route:a.route,x:t.x,y:t.y});
+  emit(g,'launch',{target:CityBodyPort.targetId(t),route:a.route,x:t.x,y:t.y});
 }
 function fall(g){
   for(const t of g.w.targets){
@@ -265,7 +265,7 @@ function fall(g){
     if(!f)continue;
     const u=++f.age/f.duration;
     t.z=f.base*(1-u)+f.height*arc(u);
-    if(u>=1){t.z=0;t.flight=null;emit(g,'drop',{x:t.x,y:t.y,target:t.index})}
+    if(u>=1){t.z=0;t.flight=null;emit(g,'drop',{x:t.x,y:t.y,target:CityBodyPort.targetId(t)})}
   }
 }
 function impact(g,t,a,spec){
@@ -279,7 +279,7 @@ function impact(g,t,a,spec){
   if(spec.lift)lift(g,t,a,spec);
   g.freeze=Math.max(g.freeze,a.boost?6:2);
   emit(g,'hit',{serial:a.serial,id:a.id,family:a.family,route:a.route,
-    target:t.index,air:p.air,x:t.x,y:t.y-t.z,dx:dir.x,dy:dir.y});
+    target:CityBodyPort.targetId(t),air:p.air,x:t.x,y:t.y-t.z,dx:dir.x,dy:dir.y});
 }
 function combat(g){
   const {w,action:a}=g,p=w.p;
@@ -289,7 +289,8 @@ function combat(g){
   if(a.age<spec.contactStart||a.age>spec.contactEnd)return;
   const reach=spec.motion==='dive'?spec.reach*Math.sqrt((a.age-a.wind+1)/a.active):spec.reach;
   for(const t of w.targets){
-    if(a.hit.has(t.index))continue;
+    const id=CityBodyPort.targetId(t);
+    if(a.hit.has(id))continue;
     const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy);
     if(spec.pose==='sweep'){
       const angle=Math.atan2(a.fx*dy-a.fy*dx,a.fx*dx+a.fy*dy);
@@ -299,7 +300,7 @@ function combat(g){
     const dz=a.boost?0:Math.max(0,Math.abs(p.z-t.z)-22);
     if(spec.motion==='dive'&&t.z>16)continue;
     if(Math.hypot(d,dz)>reach+t.r||dx*a.fx+dy*a.fy<cos*d-1e-6||!lineOpen(w,p,t))continue;
-    a.hit.add(t.index);impact(g,t,a,spec);
+    a.hit.add(id);impact(g,t,a,spec);
   }
 }
 function step(g,input={}){

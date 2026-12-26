@@ -24,7 +24,50 @@
   <input type="file" multiple accept=".json" hidden id="looseFiles">
   <input type="file" multiple webkitdirectory hidden id="localFolder">
   <button id="sync" class="on" title="读取当前目录，不改变正在试跑的内容">↻ 同步</button>
+  <div class="row" id="fieldSummary">
+    <button id="fieldBtn" aria-expanded="false" aria-controls="fieldPanel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2zM7 3v12m6-10v12"/></svg>地图与敌人</button>
+    <span id="fieldStats" role="status">常规街区</span>
+  </div>
 </div>
+<section id="fieldPanel" aria-labelledby="fieldBtn" hidden>
+  <div class="fieldChoices">
+    <div>
+      <div class="row">
+        <label for="fieldMap">地图</label>
+        <select id="fieldMap" aria-describedby="fieldMapSource" disabled></select>
+        <button id="fieldLoad" class="on" disabled>载入地图</button>
+        <button id="fieldReturn" disabled>返回常规街区</button>
+      </div>
+      <div class="fieldMeta"><span id="fieldMapSource"></span><span>仅本页有效 · 改动后从出生点重试</span></div>
+    </div>
+    <div>
+      <div class="row">
+        <label for="fieldEnemy">敌人原型</label>
+        <select id="fieldEnemy" aria-describedby="fieldEnemySource" disabled></select>
+        <button id="fieldPlace" aria-pressed="false" disabled>放置</button>
+        <button id="fieldRemove" aria-pressed="false" disabled>移除</button>
+        <button id="fieldClear" disabled>清空人偶</button>
+        <button id="fieldRestore" title="恢复载入时的人偶和位置" disabled>恢复初始</button>
+      </div>
+      <div class="fieldMeta"><span id="fieldEnemySource"></span><span>训练人偶 · 无生命值、无 AI</span></div>
+    </div>
+  </div>
+  <div class="row fieldTools">
+    <span id="fieldOrigin">Field</span>
+    <button id="fieldRefresh" hidden>刷新目录</button>
+    <button id="fieldChoose" hidden>选择 Field 文件夹</button>
+    <input type="file" multiple webkitdirectory hidden id="fieldFolder">
+    <span id="fieldStatus" role="status"></span>
+    <button id="fieldCoords" aria-expanded="false" aria-controls="fieldXY">按坐标操作</button>
+  </div>
+  <div class="row" id="fieldXY" hidden>
+    <label for="fieldX">X</label><input id="fieldX" type="number" step="1" required>
+    <label for="fieldY">Y</label><input id="fieldY" type="number" step="1" required>
+    <button id="fieldAddAt" disabled>在此放置</button>
+    <button id="fieldRemoveAt" disabled>在此移除</button>
+    <span>使用街区坐标，左上角为原点</span>
+  </div>
+</section>
 <div id="workarea" class="folded">
 <aside id="studioPanel" hidden aria-label="技能工程">
   <div id="browserList">
@@ -200,6 +243,7 @@
 <script src="registry.js"></script>
 <script src="catalog.js"></script>
 <script src="assembly.js"></script>
+<script src="field.js"></script>
 <script src="city-port.js"></script>
 <script src="engine.js"></script>
 <script src="tape.js"></script>
@@ -209,6 +253,8 @@
 <script src="library.js"></script>
 <script src="rack.js"></script>
 <script src="studio.js"></script>
+<script src="field-sync.js"></script>
+<script src="field-panel.js"></script>
 <script src="arena.js"></script>
 </body>
 </html>

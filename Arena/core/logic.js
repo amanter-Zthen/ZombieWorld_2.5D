@@ -1,0 +1,535 @@
+// Arena controls. Input edges lock their outcome and direction on the input clock.
+(() => {
+  'use strict';
+  const A = globalThis.Arena;
+  const policy = A.catalog.policy;
+  const {queueLimit,historyLimit} = policy;
+  const lookup = items => {
+    const index = new Map(items.map(item => [item.id,item]));
+    return id => index.get(id);
+  };
+  const ability = lookup(A.catalog.abilities);
+  A.motionById = lookup(A.catalog.motions);
+  A.outcomeById = lookup(A.catalog.outcomes);
+  const isElement = id => ability(id)?.kind === 'element';
+  const elementIds = A.catalog.abilities.filter(a => a.kind === 'element').map(a => a.id);
+  const singles = new Map(elementIds.map(id => [id,new Set([id])]));
+  const elements = value => Object.fromEntries(elementIds.map(id => [id,value]));
+  const tables = new WeakMap(), plans = new WeakMap();
+  const switches = new WeakMap(), views = new WeakMap();
+  const pools = new WeakMap();
+
+  // A reload publishes a new array. Each distinct order belongs to one set
+  // of skills, with one switch group per exact combination of type and tier.
+  function routeTable() {
+    const routes = A.catalog.routes;
+    const cached = tables.get(routes);
+    if (cached) return cached;
+    const paths = new Map(), groups = new Map(), byId = new Map(), bySkills = new Map();
+    for (const route of routes) {
+      const {id,trial,requirements:req} = route;
+      const key = route.path.join('/');
+      let path = paths.get(key);
+      if (!path) {
+        const skills = [...new Set(route.path)];
+        const kit = skills.slice().sort().join('/');
+        path = {key,skills,groups:[],required:new Set(skills.filter(isElement)),
+          prefix:route.path.length === 3 && route.path.slice(0,2).join('/')};
+        paths.set(key,path);
+        if (!bySkills.has(kit)) bySkills.set(kit,[]);
+        bySkills.get(kit).push(path);
+      }
+      const kind = trial + ':' + req.tier + ':' + key;
+      let group = groups.get(kind);
+      if (!group) {
+        group = {trial,tier:req.tier,free:null,growth:null,entries:[]};
+        groups.set(kind,group);
+        path.groups.push(group);
+      }
+      // Normalized bindings for the same order share their element set.
+      let required = path.required;
+      if (req.elements?.some(id => !required.has(id)) || (req.fire && !required.has('fire'))) {
+        required = new Set([...required,...(req.elements || [])]);
+        if (req.fire) required.add('fire');
+      }
+      const entry = {route,path,group,required,order:byId.size};
+      if (!route.alternative) group[trial ? 'free' : 'growth'] = entry;
+      group.entries.push(entry);
+      byId.set(id,entry);
+    }
+    for (const path of paths.values()) path.groups.sort((a,b) => b.tier - a.tier);
+    const table = {routes,byId,bySkills,kits:new Map()};
+    for (const mode of ['free','growth']) {
+      table[mode] = {mode,table,overrides:new Map()};
+    }
+    tables.set(routes,table);
+    return table;
+  }
+
+  const choice = (state,group) => state.overrides.has(group) ? state.overrides.get(group) : group[state.mode];
+  const stateOf = config => switches.get(config) || views.get(config.routes);
+
+  // Keep a sparse selection in play. A reader asking for the full JSON shape
+  // gets one immutable plain object per selection, shared by unrelated edits.
+  function routeView(state) {
+    if (!state.view) {
+      const view = {};
+      for (const [id,entry] of state.table.byId) view[id] = choice(state,entry.group) === entry;
+      views.set(view,state);
+      state.view = Object.freeze(view);
+    }
+    return state.view;
+  }
+  A.routeById = id => routeTable().byId.get(id)?.route;
+  A.routeDefaults = mode => routeView(routeTable()[mode === 'growth' ? 'growth' : 'free']);
+  A.routeEnabled = (config,id) => {
+    const table = routeTable(), entry = table.byId.get(id);
+    if (!entry) return false;
+    const state = stateOf(config);
+    return state?.table === table ? choice(state,entry.group) === entry : !!config.routes[id];
+  };
+
+  function weightsSnapshot(weights) {
+    pools.set(weights,new Map());
+    return Object.freeze(weights);
+  }
+  function defaults(mode,weights) {
+    const config = {
+      slots:policy.slots.slice(),
+      weights,
+      get routes() { return routeView(switches.get(config)); },
+      acquired:elements(false), masteries:elements(0),
+      mode:mode === 'growth' ? 'growth' : 'free', tier:1, awakened:true, proficiency:0, mastery:0, fire:false, story:false,
+      window:policy.window, cooldown:policy.cooldown
+    };
+    switches.set(config,routeTable()[config.mode]);
+    return config;
+  }
+  // Keep public drafts editable. Detach only on first access or assignment
+  // so reading unrelated defaults never expands the full route catalog.
+  A.defaults = mode => {
+    const config = defaults(mode,{...policy.weights});
+    let routes;
+    function detach(value) {
+      switches.delete(config);
+      routes = value;
+    }
+    Object.defineProperty(config,'routes',{
+      get() {
+        const state = switches.get(config);
+        if (state) detach({...routeView(state)});
+        return routes;
+      },
+      set:detach
+    });
+    return config;
+  };
+
+  function bindings(old, slots) {
+    if (!Array.isArray(slots) || slots.length !== 3) return old;
+    const next = Array.from(slots);
+    if (next.some(id => id !== null && !ability(id))) return old;
+    // A single occupied-slot edit is a swap. Full kits can also contain several empty slots.
+    const changes = [0, 1, 2].filter(i => old[i] !== next[i]);
+    if (changes.length === 1) {
+      const i = changes[0], j = old.indexOf(next[i]);
+      if (next[i] !== null && j >= 0) next[j] = old[i];
+    }
+    const occupied = next.filter(id => id !== null);
+    return new Set(occupied).size === occupied.length ? next : old;
+  }
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  function updateElements(config, edit, previous) {
+    // An older editor may spread the current config and change only a fire
+    // alias. A newly supplied acquisition map always wins over a stale alias.
+    for (const id of Object.keys(config.acquired)) {
+      let acquired = edit.acquired?.[id], mastery = edit.masteries?.[id];
+      if (id === 'fire') {
+        if (typeof acquired !== 'boolean' || edit.acquired === previous?.acquired) acquired = edit.fire;
+        if (!Number.isFinite(mastery) || edit.masteries === previous?.masteries) mastery = edit.mastery;
+      }
+      if (typeof acquired === 'boolean') config.acquired[id] = acquired;
+      if (Number.isFinite(mastery)) config.masteries[id] = clamp(Math.trunc(mastery), 0, 100);
+    }
+    config.fire = config.acquired.fire;
+    config.mastery = config.masteries.fire;
+  }
+
+  function updateWeights(weights,edit) {
+    if (pools.has(edit)) return edit;
+    if (!edit || typeof edit !== 'object') return weights;
+    let next = weights;
+    for (const [id,value] of Object.entries(edit)) {
+      if (!Object.hasOwn(weights,id) || !Number.isFinite(value)) continue;
+      const n = clamp(value,0,100);
+      if (n !== weights[id]) {
+        if (next === weights) next = {...weights};
+        next[id] = n;
+      }
+    }
+    return next === weights ? weights : weightsSnapshot(next);
+  }
+
+  function updateRoutes(state,edit) {
+    const snapshot = stateOf(edit);
+    if (snapshot?.table === state.table && snapshot.mode === state.mode) return snapshot;
+    const raw = edit.routes;
+    if (!raw || typeof raw !== 'object') return state;
+    const {table,mode} = state;
+    let next;
+    for (const [id,on] of Object.entries(raw)) {
+      const entry = table.byId.get(id);
+      if (!entry || typeof on !== 'boolean') continue;
+      const {group} = entry;
+      // A full pasted selection may include both the previous and new ID.
+      // The last newly enabled alternative wins, independent of disabled IDs.
+      if ((choice(state,group) === entry) === on) continue;
+      if (!on && next && choice(next,group) !== entry) continue;
+      next ||= {table,mode,overrides:new Map(state.overrides)};
+      const selected = on ? entry : null;
+      if (selected === group[mode]) next.overrides.delete(group);
+      else next.overrides.set(group,selected);
+    }
+    return next ? (next.overrides.size ? next : table[mode]) : state;
+  }
+
+  // Mode changes restore that mode's defaults. Record only overrides from
+  // that baseline, including implicit deselection of a previous alternative.
+  A.routeChanges = (before,after) => {
+    const reset = !before || before.mode !== after.mode;
+    const next = stateOf(after);
+    const prev = reset ? routeTable()[after.mode] : stateOf(before);
+    if (!prev || !next || prev.table !== next.table || prev.mode !== next.mode) {
+      const base = reset ? A.routeDefaults(after.mode) : before.routes;
+      return Object.fromEntries(Object.entries(after.routes).filter(([id,on]) => base[id] !== on));
+    }
+    return switchChanges(prev,next);
+  };
+
+  function switchChanges(prev,next) {
+    if (prev === next) return {};
+    const changed = [];
+    const groups = new Set([...prev.overrides.keys(),...next.overrides.keys()]);
+    for (const group of groups) {
+      const a = choice(prev,group), b = choice(next,group);
+      if (a === b) continue;
+      if (a) changed.push([a,false]);
+      if (b) changed.push([b,true]);
+    }
+    changed.sort(([a],[b]) => a.order - b.order);
+    return Object.fromEntries(changed.map(([entry,on]) => [entry.route.id,on]));
+  }
+
+  A.settings = (current, partial) => {
+    const weights = current?.weights || partial?.weights;
+    const config = defaults('free',pools.has(weights) ? weights : weightsSnapshot({...policy.weights}));
+    let state = switches.get(config);
+    for (const edit of [current, partial]) {
+      if (!edit || typeof edit !== 'object') continue;
+      config.slots = bindings(config.slots, edit.slots);
+      if ((edit.mode === 'free' || edit.mode === 'growth') && edit.mode !== config.mode) {
+        config.mode = edit.mode;
+        state = state.table[edit.mode];
+      }
+      for (const key of ['awakened', 'story']) {
+        if (typeof edit[key] === 'boolean') config[key] = edit[key];
+      }
+      for (const [key, min, max] of [
+        ['tier', 0, 5], ['window', 1, 240], ['cooldown', 0, 1200],
+        ['proficiency', 0, 100]
+      ]) {
+        if (Number.isFinite(edit[key])) config[key] = clamp(Math.trunc(edit[key]), min, max);
+      }
+      config.weights = updateWeights(config.weights,edit.weights);
+      updateElements(config, edit, edit === partial ? current : null);
+      state = updateRoutes(state,edit);
+    }
+    switches.set(config,state);
+    plans.set(config,null); // Only normalized snapshots can cache their dispatch plan.
+    return config;
+  };
+
+  // A pool is valid across every edit sharing the same weights. Integer
+  // weights also allow an exact cumulative lookup for large move families.
+  function pool(config,family) {
+    const cache = pools.get(config.weights);
+    let result = cache?.get(family);
+    if (!result) {
+      let sum = 0, integer = true;
+      const ids = [], ends = [];
+      for (const id of family.outcomes) {
+        const n = config.weights[id];
+        if (!(n > 0)) continue;
+        sum += n;
+        ids.push(id);
+        ends.push(sum);
+        if (!Number.isInteger(n)) integer = false;
+      }
+      result = {ids,ends,sum,integer};
+      cache?.set(family,result);
+    }
+    return result;
+  }
+  A.weightTotal = (config,id) => {
+    const family = ability(id);
+    return family ? pool(config,family).sum : 0;
+  };
+
+  // The same checks serve dispatch and inspection. A missing reasons list
+  // suppresses all label formatting while compiling a loadout.
+  function progression(config, req, required, reasons) {
+    let ok = true;
+    const tier = Math.max(req.tier || 0, required.size ? 1 : 0);
+    if (config.tier < tier) { ok = false; reasons?.push('需要达到 K' + tier); }
+    if (req.awakened && !config.awakened) { ok = false; reasons?.push('尚未觉醒'); }
+    if ((req.story || required.size) && !config.story) { ok = false; reasons?.push('尚未达到剧情节点'); }
+    const limit = Math.min(policy.elementCap, config.tier);
+    if (required.size && config.slots.filter(isElement).length > limit) {
+      ok = false;
+      reasons?.push('K' + config.tier + ' 最多装备 ' + limit + ' 个元素技能');
+    }
+    for (const id of required) {
+      if (!config.acquired[id]) { ok = false; reasons?.push('尚未获得' + (ability(id)?.name || '元素')); }
+      if (config.masteries[id] < req.mastery) {
+        ok = false;
+        reasons?.push((ability(id)?.name || '元素') + '精通度需达到 ' + req.mastery);
+      }
+    }
+    if (config.proficiency < req.proficiency) { ok = false; reasons?.push('熟练度需达到 ' + req.proficiency); }
+    return ok;
+  }
+
+  function blockers(config,entry,reasons) {
+    const {route,path,required} = entry;
+    if (route.trial && config.mode !== 'free') reasons.push('仅限创造模式');
+    else if (!A.routeEnabled(config,route.id)) reasons.push('路线已关闭');
+    for (const id of path.skills) {
+      const family = ability(id);
+      if (!family) reasons.push('缺少技能定义');
+      else if (!config.slots.includes(id)) reasons.push('未装备' + family.name);
+      else if (!pool(config,family).sum) reasons.push(family.name + '的招式权重全为零');
+    }
+    if (config.mode === 'growth' && !route.trial) progression(config,route.requirements,required,reasons);
+  }
+
+  // Both the inspector and input resolution use the same winner for a shared recipe.
+  function priority(a, b) {
+    return a.path.length - b.path.length || a.requirements.tier - b.requirements.tier ||
+      (a.priority || 0) - (b.priority || 0);
+  }
+
+  // Three usable keys have at most seven nonempty subsets. Repeated keys in
+  // a recipe contribute just once to its required set of equipped skills.
+  function compatible(table,config) {
+    const skills = config.slots.filter(id => A.weightTotal(config,id)).sort();
+    const kit = skills.join('/');
+    if (!table.kits.has(kit)) {
+      const paths = [];
+      for (let mask = 1; mask < 1 << skills.length; mask++) {
+        const key = skills.filter((_,i) => mask & (1 << i)).join('/');
+        const matches = table.bySkills.get(key);
+        if (matches) paths.push(...matches);
+      }
+      table.kits.set(kit,paths);
+    }
+    return table.kits.get(kit);
+  }
+
+  function plan(config) {
+    const cached = plans.get(config);
+    if (cached?.routes === A.catalog.routes) return cached;
+    const table = routeTable(), state = stateOf(config);
+    const winners = new Map(), endings = new Map();
+    for (const path of compatible(table,config)) {
+      let best;
+      function consider(entry) {
+        if (!entry || (config.mode === 'growth' && !progression(config,entry.route.requirements,entry.required))) return;
+        if (!best || priority(entry.route,best.route) > 0) best = entry;
+      }
+      for (const group of path.groups) {
+        if (best && group.tier < best.group.tier) break;
+        if (group.trial && config.mode !== 'free') continue;
+        if (state?.table === table) consider(choice(state,group));
+        else {
+          // A detached JSON copy or a snapshot predating a catalog reload
+          // can only name IDs explicitly present in its original switches.
+          for (const entry of group.entries) if (config.routes[entry.route.id]) consider(entry);
+        }
+      }
+      if (best) winners.set(path.key,best);
+    }
+    // A short route consumes the first two presses immediately. Preserve
+    // catalog order for the inspector and deterministic active outcome lists.
+    const active = [...winners.values()].filter(({path}) => !winners.has(path.prefix))
+      .sort((a,b) => a.order - b.order).map(entry => entry.route);
+    for (const route of active) {
+      const last = route.path.at(-1);
+      if (!endings.has(last)) endings.set(last,[]);
+      endings.get(last).push(route);
+    }
+    const result = {routes:table.routes,winners,endings,active:Object.freeze(active)};
+    if (plans.has(config)) plans.set(config,result);
+    return result;
+  }
+
+  A.activeRoutes = config => plan(config).active;
+  A.gate = (config,id) => {
+    const reasons = [];
+    const entry = routeTable().byId.get(id);
+    if (entry) {
+      blockers(config,entry,reasons);
+      if (!reasons.length) {
+        const {winners} = plan(config);
+        const winner = winners.get(entry.path.key), prefix = winners.get(entry.path.prefix);
+        if (winner !== entry) reasons.push('同一按键顺序优先触发' + winner.route.name);
+        else if (prefix) reasons.push(config.mode === 'free'
+          ? '前两键先触发「' + prefix.route.name + '」，请关闭对应短连后再试'
+          : '规则模式已自动选用「' + prefix.route.name + '」，这组三键的前两键会先触发短连');
+      }
+    } else if (isElement(id)) {
+      if (config.mode === 'growth') progression(config,{},singles.get(id),reasons);
+    } else reasons.push('未知路线');
+    return {ok:!reasons.length,reasons};
+  };
+
+  // Numeric projection is supplied by the host. This pass writes only slot
+  // choices, weights and route switches. It never grants an element or a tier.
+  // Keeping this separate from settings also lets the editor inspect a locked
+  // candidate before committing the single legal configuration to a recording.
+  A.ruleLoadout = (input, preferences={}) => {
+    const config = A.settings(null,input);
+    const reasons = [], patch = {};
+    if (config.mode !== 'growth')
+      return {config,patch,changed:false,reasons,slots:config.slots.slice()};
+    if (preferences.applicable === false) preferences = {elements:[],weights:policy.weights,
+      reasons:['加点阶位不符，先用均衡三体术']};
+    const suggested = Array.isArray(preferences.elements) ? preferences.elements : config.slots;
+    const upper = Math.min(config.tier,policy.elementCap);
+    const elements = [];
+    for (const id of new Set(suggested)) {
+      if (!isElement(id)) continue;
+      const name = ability(id).name;
+      if (!config.story || !config.awakened || !config.acquired[id] || config.tier === 0) {
+        reasons.push(name + '未满足剧情、觉醒、阶位或获得条件');
+      } else if (elements.length >= upper) {
+        reasons.push('K' + config.tier + ' 最多装备 ' + upper + ' 个元素技能');
+      } else elements.push(id);
+    }
+    const body = [...new Set([...(Array.isArray(preferences.body) ? preferences.body : []),
+      ...policy.slots])].filter(id => ability(id)?.kind === 'body');
+    const wanted = [...body.slice(0,3-elements.length),...elements];
+    const unplaced = wanted.filter(id => !config.slots.includes(id));
+    const slots = config.slots.map(id => wanted.includes(id) ? id : unplaced.shift());
+    const swapped = slots.flatMap((id,i) => id === config.slots[i] ? [] :
+      [(i+1) + ' 键改为' + ability(id).name]);
+    if (swapped.length) {
+      patch.slots = slots.slice();
+      reasons.push(swapped.join('，'));
+    }
+    let weights = updateWeights(config.weights,preferences.weights);
+    for (const id of slots) {
+      const family = ability(id);
+      if (!pool({weights},family).sum) {
+        if (Object.isFrozen(weights)) weights = {...weights};
+        for (const key of family.outcomes) weights[key] = policy.weights[key];
+        reasons.push('已恢复' + family.name + '的可用招式');
+      }
+    }
+    if (config.weights !== weights) {
+      const changed = Object.entries(weights).filter(([id,value]) => config.weights[id] !== value);
+      if (changed.length) patch.weights = Object.fromEntries(changed);
+    }
+    const routes = switchChanges(switches.get(config),routeTable().growth);
+    if (Object.keys(routes).length) {
+      patch.routes = routes;
+      reasons.push('已按当前条件选择连招');
+    }
+    if (Array.isArray(preferences.reasons)) reasons.push(...preferences.reasons.filter(v => typeof v === 'string'));
+    return {config:A.settings(config,patch),patch,changed:!!Object.keys(patch).length,
+      reasons:[...new Set(reasons)],slots};
+  };
+
+  // Only contiguous, unclaimed input edges can complete a recipe. Clock includes hit stop.
+  function completes(state, config, route, last) {
+    const {path} = route;
+    if (path.at(-1) !== last || state.history.length < path.length - 1) return false;
+    let clock = state.clock;
+    for (let i = path.length - 2, j = state.history.length - 1; i >= 0; i--, j--) {
+      const edge = state.history[j];
+      if (edge.routeId || edge.abilityId !== path[i] || clock - edge.clock > config.window) return false;
+      // An old jump cannot lend its airtime to a new sequence after landing.
+      if (edge.abilityId === 'jump' && state.jumpId !== edge.inputId &&
+          !state.queue.some(queued => queued.inputId === edge.inputId)) return false;
+      clock = edge.clock;
+    }
+    return true;
+  }
+
+  function draw(state, config, {ids,ends,sum,integer}) {
+    state.rng = (Math.imul(state.rng, 1664525) + 1013904223) >>> 0;
+    let roll = (state.rng / 4294967296) * sum;
+    if (integer) {
+      let lo = 0, hi = ends.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (roll < ends[mid]) hi = mid;
+        else lo = mid + 1;
+      }
+      return ids[lo];
+    }
+    // Preserve the original subtraction order for fractional thresholds.
+    for (const id of ids) {
+      if (roll < config.weights[id]) return id;
+      roll -= config.weights[id];
+    }
+    return ids.at(-1);
+  }
+
+  A.input = (state, config, slot) => {
+    if (state.paused || !Number.isInteger(slot) || slot < 0 || slot > 2) return false;
+    const abilityId = config.slots[slot];
+    const family = ability(abilityId);
+    function reject(text) {
+      A.emit(state, 'rejected', text, {slot, abilityId});
+      return false;
+    }
+    if (!family) return reject('此键尚未装备技能');
+    if (family.kind === 'element' && config.mode === 'growth' && !progression(config,{},singles.get(abilityId)))
+      return reject(A.gate(config,abilityId).reasons.join('，'));
+    const choices = pool(config,family);
+    if (!choices.sum) return reject(family.name + '的招式权重全为零');
+
+    const {queue, history} = state;
+    if (queue.length >= queueLimit) return reject('动作队列已满');
+    // Keep every prefix in order. Only the final edge selects a different outcome.
+    let winner = null;
+    for (const candidate of plan(config).endings.get(abilityId) || []) {
+      if ((!winner || priority(candidate, winner) > 0) && completes(state, config, candidate, abilityId))
+        winner = candidate;
+    }
+    const route = winner && state.clock >= (state.cooldowns[winner.id] || 0) ? winner : null;
+    // Repeated jump edges must never restart a live arc or lend it a new ID.
+    const ordinaryJump = route ? route.outcome === 'jump' : abilityId === 'jump';
+    if (ordinaryJump && (state.jumpId !== null || state.player.z > 0 ||
+        queue.some(edge => edge.outcomeId === 'jump'))) return reject('落地后可再次跳跃');
+    const move = A.outcomeById(route ? route.outcome : draw(state,config,choices));
+    const length = Math.hypot(state.move.x, state.move.y);
+    const edge = {
+      inputId:++state.inputSeq, clock:state.clock, slot, abilityId,
+      outcomeId:move.id, routeId:route?.id ?? null, motionId:move.motionId,
+      masteryOpen:config.mode === 'free' || (config.tier >= 1 && config.awakened),
+      directed:length > 0,
+      dx:length ? state.move.x / length : state.player.fx,
+      dy:length ? state.move.y / length : state.player.fy
+    };
+    if (route) state.cooldowns[route.id] = state.clock + config.cooldown;
+    queue.push(edge);
+    history.push({...edge});
+    if (history.length > historyLimit) history.shift();
+    A.emit(state, route ? 'route' : 'input', route ? '连招 · ' + route.name : '输入 · ' + move.name, {...edge});
+    return true;
+  };
+
+  A.consume = state => state.queue.shift() ?? null;
+})();

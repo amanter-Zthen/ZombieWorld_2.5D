@@ -54,7 +54,7 @@ function attach({state,files,mounted,entries,bind,change,openTune,restore,remove
   }
   function presets(s,rows){
     const {catalog:cat,kit}=s,select=$('presetKit');
-    const list=[{title:'基础体术',slots:['dash','attack','jump']},{title:'火系双连',slots:['dash','attack','fire']}];
+    const list=[{title:'基础体术',slots:['dash','attack','jump']},{title:'火系双连（测试）',slots:['dash','attack','fire']}];
     function append(data,file){
       const seen=new Set();
       const routes=data.routes.length?data.routes:[{path:[data.id]}];
@@ -74,8 +74,11 @@ function attach({state,files,mounted,entries,bind,change,openTune,restore,remove
       cat.compatible(kit).every(k=>!kit.disabledRoutes?.includes(k)));
     const origin=list.find(g=>!g.file&&same(g.slots,kit.slots));
     const custom=kit.slots.every(k=>!k)?'三个按键均为空':origin?origin.title+' · 已调整':'自定义配招';
-    select.replaceChildren(new Option(s.preview?'回放中的装配':custom,''));
-    select.options[0].disabled=true;
+    select.replaceChildren();
+    if(current===-1){
+      const label=new Option(s.preview?'回放中的装配':custom,'');
+      label.disabled=true;select.append(label);
+    }
     const options=list.map((g,i)=>[String(i),g.title,!!g.file&&(s.locked||s.scratch)]);
     optionGroup(select,'内置技能组',options.slice(0,2));
     optionGroup(select,'已载入技能组',options.slice(2,local));
@@ -161,7 +164,7 @@ function attach({state,files,mounted,entries,bind,change,openTune,restore,remove
     const box=$('installed');box.replaceChildren();
     const ids=s.catalog.ids.filter(k=>!BodyKit.ids.includes(k));
     $('installedCount').textContent=ids.length+' 项';
-    if(!ids.length)box.append(el('span','暂无 · 可从预设或按键直接载入','nothing'));
+    if(!ids.length)box.append(el('span',files().some(r=>!r.asset&&!r.error)?'暂无 · 可从预设或按键直接载入':'暂无扩展 · 可在技能工程中导入','nothing'));
     for(const id of ids){
       const pos=s.kit.slots.indexOf(id),r=mounted().find(r=>r.data.id===id);
       const b=button(name(s.catalog,id)+' · '+(pos<0?'备用':'键 '+(pos+1)),respond(()=>{

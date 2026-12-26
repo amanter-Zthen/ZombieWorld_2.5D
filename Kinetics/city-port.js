@@ -4,6 +4,23 @@
 (() => {
 'use strict';
 const C=CitySim;
+// Only historical runs identify a contact by its slot in the generated formation.
+const targetId=t=>t.entityId??t.index;
+function create(layout,scene){
+  const {map,settings}=layout?CityLayout.unpack(layout):{settings:C.defaults()};
+  const options={...settings,slow:false,cooldown:false};
+  if(!scene)return C.create(map||CityLayout.original(),options);
+  // A mutable map wrapper lets a jumper pass low obstacles without editing the snapshot.
+  options.formation=false;
+  const w=C.create({...scene.geometry},options);
+  w.targets=scene.entities.map(entity=>{
+    // Reuse the native initializer once per authored position, including recoil home and cast flags.
+    const [t]=C.create({...w.map,target:entity},options).targets;
+    if(!t||t.r!==entity.enemy.radius)throw new RangeError('无法放置街区目标 '+entity.id);
+    return Object.assign(t,{entityId:entity.id,enemy:entity.enemy});
+  });
+  return w;
+}
 function captureDash(g,action){
   const p=g.w.p;
   g.dash={x:p.x,y:p.y,fx:action.fx,fy:action.fy,length:g.w.settings.stride,speed:0};
@@ -49,10 +66,10 @@ function step(g,x,y,fixed,vx,vy){
       const id=['spray','wall','wing'][i];
       if(g.legacyValues){const amount=[14,36,42][i];t.damage+=amount;g.stats.damage+=amount}
       g.stats.hits++;
-      g.events.push({type:'hit',at:g.clock,id,family:'fire',target:t.index,x:t.x,y:t.y-t.z,
+      g.events.push({type:'hit',at:g.clock,id,family:'fire',target:targetId(t),x:t.x,y:t.y-t.z,
         dx:t.dx,dy:t.dy,cast:t[tag],kind:tag});
     }
   }
 }
-globalThis.CityBodyPort=Object.freeze({captureDash,step});
+globalThis.CityBodyPort=Object.freeze({create,targetId,captureDash,step});
 })();

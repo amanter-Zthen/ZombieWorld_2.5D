@@ -56,8 +56,9 @@ function start(){
           return send(embedded,page);
         }
         if(route==='/play')return send(game(id||e.live(),url.searchParams.get('run')),page);
-        if(route==='/api/skill-files'){
+        if(route==='/api/skill-files'||route==='/api/field-files'){
           if(req.headers['x-city']!==code)return send({error:'需要重新打开技能开发区'},undefined,403);
+          if(route==='/api/field-files')return send(require('../Kinetics/field-files.cjs').scan(root));
           return send(require('../tools/skills.cjs').scan(root));
         }
         if(route==='/api/pulse')return send({v:e.version(),live:e.live()});

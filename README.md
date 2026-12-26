@@ -1,8 +1,8 @@
 # 2.5D 僵尸世界
 
-这里同时维护 **Story v4.0** 和 **临江街区技能开发区**。剧情、地图、系统设定、动作、特效和引擎都在这个仓库。完整工程含后续剧情与作者用地图，请留意剧透。
+这里同时维护 **Story v4.1.1** 和 **临江街区 · 素体试炼（Arena）**。剧情、地图、系统设定、动作、特效和引擎都在这个仓库。完整工程含后续剧情与作者用地图，请留意剧透。
 
-[下载完整工程](https://github.com/amanter-Zthen/ZombieWorld_2.5D/archive/refs/heads/main.zip)　·　[故事总入口](Story/00_导航与协作规范.md)　·　[技能开发区](Skills/README.md)　·　[依赖与分区](CONTRIBUTING.md#dependencies)　·　[查看待合并内容](https://github.com/amanter-Zthen/ZombieWorld_2.5D/pulls)
+[下载公开主分支](https://github.com/amanter-Zthen/ZombieWorld_2.5D/archive/refs/heads/main.zip)　·　[故事总入口](Story/00_导航与协作规范.md)　·　[技能开发区](Arena/README.md)　·　[依赖与分区](CONTRIBUTING.md#dependencies)　·　[查看待合并内容](https://github.com/amanter-Zthen/ZombieWorld_2.5D/pulls)
 
 ## 只要把链接和想法发给你的 AI
 
@@ -10,7 +10,7 @@
 
 ```text
 https://github.com/amanter-Zthen/ZombieWorld_2.5D
-请先读仓库根目录的 AGENTS.md、workspaces.json 和 CONTRIBUTING.md。
+请先读仓库根目录的 AGENTS.md、workspaces.json、CONTRIBUTING.md，以及 Story/00_导航与协作规范.md 和 Story/GameSystems/关卡结构与副本循环.md。
 按我的目标准备独立工作区，用中文告诉我会改哪里、会影响谁、我怎么查看效果。
 请你负责检查和准备 PR，把需要作者决定的内容单独列出来。提交前给我看改动范围。
 我的想法是：在第一部北上途中加一段可跳过的救援事件。
@@ -19,23 +19,40 @@ https://github.com/amanter-Zthen/ZombieWorld_2.5D
 | 你想做什么 | 智能体从哪里开始 | 你怎样看结果 |
 | --- | --- | --- |
 | 只想说个点子 | [提剧情或设定](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new?template=story.yml) · [提技能或动作](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new?template=skill.yml) · [反馈问题](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new?template=feedback.yml) | 直接填想法，编号和技术细节可以后补 |
-| 写插曲、改主线或人物 | [协作规范](Story/00_导航与协作规范.md) · [第一部](Story/StorySkeleton/01A_第1部核心骨架.md) · [第二部](Story/StorySkeleton/01B_第2部宏观骨架.md) · [人物与阵营](Story/StorySkeleton/人物与阵营档案.md) | 先看插入位置、前后衔接和人物知道了什么 |
-| 改世界线、装备或战斗设定 | [创作铁律](Story/03_创作与游戏铁律.md) · [全球时钟](Story/World/00_全球时钟与共同事件.md) · [游戏系统](Story/GameSystems/) · [待决策项](Story/Sandbox/00_待决策与留白.md) | 对照受影响的剧情、地图和玩法，未拍板的设定单列 |
+| 写插曲、改主线或人物 | [协作规范](Story/00_导航与协作规范.md) · [关卡与副本](Story/GameSystems/关卡结构与副本循环.md) · [插曲模板](Story/Content/Episodes/README.md) · [第一部](Story/StorySkeleton/01A_第1部核心骨架.md) · [第二部](Story/StorySkeleton/01B_第2部宏观骨架.md) · [人物与阵营](Story/StorySkeleton/人物与阵营档案.md) | 先看挂载方式（`slot` / `transit_beat` / `hub_commission`）、前后衔接和人物知道了什么 |
+| 改世界线、装备或战斗设定 | [创作铁律](Story/03_创作与游戏铁律.md) · [引擎契约](Story/Contracts/README.md) · [全球时钟](Story/World/00_全球时钟与共同事件.md) · [关卡与副本](Story/GameSystems/关卡结构与副本循环.md) · [游戏系统](Story/GameSystems/) · [待决策项](Story/Sandbox/00_待决策与留白.md) | 对照受影响的剧情、地图和玩法，未拍板的设定单列 |
 | 看地图或调整路线 | [战前地图](Story/MapEngine/Assets/SLICE-00_PREWAR_layered_2k.png) · [地图数据](Story/MapEngine/Atlas.json) · [生产规范](Story/MapEngine/地图生产与切片规范.md) | 普通读者先看战前地图。作者用切片含剧透 |
-| 做技能、动作或特效 | [一份文件的震踏](Skills/Packs/Body/Impact/quake.json) · [引用独立动作和特效的岚掌](Skills/Packs/Elements/Wind/gale.json) · [动作区](Skills/Packs/Actions/) · [特效区](Skills/Packs/Effects/) | 在临江查看引用关系，装配后试招 |
-| 改引擎或验证回放 | [引擎入口](Kinetics/runtime.cjs) · [模拟核心](Kinetics/engine.js) · [输入记录](Kinetics/tape.js) · [原版试炼](Play/) | 比较动作、碰撞、连招窗口和历史回放 |
+| 做技能、动作或特效 | [试炼指南](Arena/README.md) · [智能体实验样板](Arena/samples/README.md) · [动作与招式表](Arena/samples/catalog.js) · [连招配方](Arena/samples/routes/README.md) · [演出](Arena/core/view.js) | 在同一窗口配招，查看动作与衔接，回到街区试打 |
+| 改引擎或验证回放 | [接口](Arena/INTERFACE.md) · [模拟与回放](Arena/core/game.js) · [输入与连招](Arena/core/logic.js) · [移动与接触](Arena/core/world.js) | 对照相同按键下的位移、命中、落地和收招 |
 
 ## 先试玩，再决定怎么改
 
-下载并解压后，Windows 上有 Node 24 可双击 [Skills/Open.cmd](Skills/Open.cmd)。没有 Node 时直接用浏览器打开 [Kinetics/index.html](Kinetics/index.html)，点「同步」选择解压后的 Skills 文件夹。GitHub 上的 HTML 文件页用于查看源码。
+保留完整目录。Windows 上有 Node 24 时，双击 [Skills/Open.cmd](Skills/Open.cmd) 进入试炼场。也可以用浏览器直接打开 [Arena/index.html](Arena/index.html) 试玩内置内容。桌面入口还可读取本机的场地文件和扩展配方。
 
-用 WASD 移动，1 冲刺、2 攻击、3 跳跃。试试先按 1、3，再在提示亮起时按 2。右侧可以选整套预设、单键换招或留空，点「调手感」同时调整多个动作池。按 F9 留下刚才那次操作。
+用 **WASD** 移动，基础体术默认 **1 位移、2 攻击、3 跳跃**。按 **Q / E** 切换面板，**Esc** 收起，**空格** 暂停，**R** 重试。
 
-**故事设计与试玩进度分开看。** [RULE-15 和战斗系统](Story/GameSystems/战斗与成长体系.md)里的五类体术属于设计归类。临江当前提供三个可替换的操作键。数值模型仍是提案参考。完整战役、正式角色制作与成长系统仍待开发。
+打开时默认进入创造模式。点左上角或进入「试验」切换模式。「试验 → 调配」只修改规则模式的条件，切换前后各自保留配招。
+
+- **规则模式** 下，加点影响配招，系统按当前阶位和已满足的条件选择被动样板。打开「试验 → 调配」，分别选「一阶觉醒」和「二阶突破」。用基础体术试 **1 → 2**，对比滑步突刺的推开效果和腾跃震击的落点。
+- **创造模式** 下，可以自由组合已实装的招式。选择基础体术，快速按 **1 → 3 → 2** 试试上勾气冲。想混搭被动，先在「战力加点」选好要修改的阶位，再去「被动样板」切换「样板来源」。切换来源只改变可选的卡片，选中的样板仍放进刚才那一阶的方案。
+
+进入「招式 → 按阶选招」查看 K0–K5 的体术、单系与混合路线。规则模式会列出缺少的条件。创造模式下，先看键位和「详情」，再点 **装配并试招**。想恢复原来的配招，在下一次调配前点 **撤销**。标有「候选 · 未实装」的招式仍需制作。
+
+想在规则模式试 **风雷折击**，选「试验 → 调配 → 二阶突破」。只开启「获得风系」和「获得雷系」，把两系精通度都调到至少 30。在「战力加点」中给异能至少两次，让它高于速度和体质的加点次数。看清键位后，按 **风系 → 雷系** 的顺序出招。见[试炼指南](Arena/README.md)。
+
+在「动作」中检查衔接，打开「场景」后直接点选人偶来调配标签。按 **F9** 保存本轮并写备注，在「记录」里回放或导出。
+
+桌面版发现配方变动时会提示「招式有更新」。想继续打就选「暂不载入」。选「重新载入」会重开本轮，临时布置和未保存的试算也会重置。
+
+左侧的「战力」和「被动」用于试算。点「记住本阶」可把当前模式、当前阶位的试算保存在浏览器里。「重置本阶」只清除这份试算。面板数值和被动样板不直接增加伤害，也不解锁剧情。
+
+**试玩范围**　当前优先打磨 `BODY-001` 的动作、命中反馈和 K1、K2 短连。试验设置只模拟条件，升阶不会自动获得元素。完整战役、角色原画和正式数值平衡仍待开发。剧情解锁以[战役契约](Story/Contracts/README.md)和[战斗与成长体系](Story/GameSystems/战斗与成长体系.md)为准。
+
+**历史版本**　[Kinetics](Kinetics/index.html) 和 [Workbench](Workbench/README.md) 已归档。旧技能包、存档和回放请在对应版本中查看，Arena 使用独立格式。
 
 ## 怎么把成果交给作者
 
-- **改剧情**时让智能体读取完整工程。它会先确定归属文件和依赖，再列出改动前后、关联事件和待决定项。独立插曲可以只交一份 `Story/Content/Episodes/EP-*.md`。查看[剧情 PR 步骤](CONTRIBUTING.md#story-pr)。
+- **改剧情**时让智能体读取完整工程。它会先确定归属文件和依赖，再列出改动前后、关联事件和待决定项。独立插曲请按 [Story/Content/Episodes/README.md](Story/Content/Episodes/README.md) 规范提交一份 `Story/Content/Episodes/EP-*.md`。查看[剧情 PR 步骤](CONTRIBUTING.md#story-pr)。
 - **做动作、特效或技能**时可让智能体只取[制作分区](CONTRIBUTING.md#workspaces)，试做放在本机，定稿只交改过的源文件。改核心机制用独立引擎分区。
 - **准备好后**由智能体在你的分支或 [Fork](https://github.com/amanter-Zthen/ZombieWorld_2.5D/fork) 上[发起 PR](https://github.com/amanter-Zthen/ZombieWorld_2.5D/compare)，目标选本仓库的 `main`。PR 是请作者查看并决定是否合并的改动单。没有写权限也可以交补丁和说明。
 

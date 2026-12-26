@@ -21,7 +21,7 @@ body:
     id: idea
     attributes:
       label: 你的想法
-      description: 用自己的话说就行。若涉及后期剧情，请在开头提示剧透。
+      description: 用自己的话说就行。若涉及后期剧情，请在开头提示剧透。（注：地图 1–2 为纯副本线性推关、无安全屋与游离支线；过渡带 B1-E07 可插播线性短关；地图 3 城主府起开放自由步行主城）
       placeholder: 想在北上途中加入一段救援，玩家也可以绕开。希望保留现有路线。
     validations:
       required: true

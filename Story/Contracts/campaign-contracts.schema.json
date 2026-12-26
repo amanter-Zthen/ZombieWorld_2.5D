@@ -1,0 +1,395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ZombieWorld 2.5D · Campaign contracts v1",
+  "oneOf": [
+    {"$ref": "#/$defs/story_episode_v1"},
+    {"$ref": "#/$defs/layer_registry_v1"},
+    {"$ref": "#/$defs/carrier_item_v1"},
+    {"$ref": "#/$defs/campaign_state_v1"},
+    {"$ref": "#/$defs/combat_event_v1"}
+  ],
+  "$defs": {
+    "instance_id": {"type": "string", "pattern": "^INST-[A-Z0-9-]+$"},
+    "return_cost_class": {"enum": ["CH1", "CH2", "CH3", "CH4"]},
+    "mount_kind": {"enum": ["slot", "transit_beat", "hub_commission"]},
+    "story_episode_v1": {
+      "type": "object",
+      "required": ["schema", "id", "revision", "readiness", "status", "mount", "entry", "instances", "knowledge_delta", "skip", "rule_refs"],
+      "properties": {
+        "schema": {"const": "story-episode/1"},
+        "id": {"type": "string", "pattern": "^EP-[A-Z0-9-]+$"},
+        "revision": {"type": "integer", "minimum": 1},
+        "readiness": {"enum": ["narrative_proposal", "playable_content"]},
+        "status": {
+          "type": "object",
+          "required": ["retention", "approval", "verification"],
+          "properties": {
+            "retention": {"enum": ["PRESERVE", "ARCHIVE"]},
+            "approval": {"enum": ["LOCKED", "PROPOSED", "OPEN", "RESOLVED", "DEFERRED"]},
+            "verification": {"enum": ["CHECKED", "PARTIAL", "UNVERIFIED"]}
+          },
+          "additionalProperties": true
+        },
+        "mount": {
+          "type": "object",
+          "required": ["kind", "mid_id"],
+          "properties": {
+            "kind": {"$ref": "#/$defs/mount_kind"},
+            "mid_id": {"type": "string", "pattern": "^MID-[A-Z0-9-]+$"},
+            "slot_id": {"type": "string", "pattern": "^B[0-9]+-SLOT-[A-Z0-9-]+$"},
+            "beat_id": {"type": "string", "pattern": "^B[0-9]+-E[0-9]+$"},
+            "layer_id": {"type": "string", "pattern": "^LAYER-[A-Z0-9-]+$"}
+          },
+          "additionalProperties": true,
+          "allOf": [
+            {"if": {"properties": {"kind": {"const": "slot"}}}, "then": {"required": ["slot_id"]}},
+            {"if": {"properties": {"kind": {"const": "transit_beat"}}}, "then": {"required": ["beat_id"]}}
+          ]
+        },
+        "entry": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "min_tier": {"type": "string", "pattern": "^K[0-9]+$"},
+            "after_beats": {"type": "array", "items": {"type": "string", "pattern": "^B[0-9]+-E[0-9]+$"}}
+          }
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "role", "scene_ref", "reward_refs", "cutscene_refs"],
+            "properties": {
+              "id": {"$ref": "#/$defs/instance_id"},
+              "role": {"enum": ["required", "optional"]},
+              "scene_ref": {"type": ["string", "null"], "minLength": 1},
+              "reward_refs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+              "cutscene_refs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+              "return_cost_class": {"$ref": "#/$defs/return_cost_class"}
+            },
+            "additionalProperties": true
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "knowledge_delta": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["actor_id", "fact_id"],
+            "properties": {"actor_id": {"type": "string", "minLength": 1}, "fact_id": {"type": "string", "pattern": "^FACT-[A-Z0-9-]+$"}},
+            "additionalProperties": true
+          }
+        },
+        "skip": {"type": "object", "additionalProperties": true, "properties": {"allowed": {"type": "boolean"}}},
+        "rule_refs": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "minItems": 1}
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {"properties": {"readiness": {"const": "playable_content"}}},
+          "then": {
+            "properties": {
+              "instances": {
+                "items": {
+                  "required": ["return_cost_class"],
+                  "properties": {
+                    "scene_ref": {"type": "string", "minLength": 1},
+                    "reward_refs": {"minItems": 1},
+                    "cutscene_refs": {"minItems": 1}
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"mount": {"properties": {"kind": {"const": "transit_beat"}}}}},
+          "then": {
+            "properties": {
+              "instances": {"items": {"properties": {"role": {"const": "optional"}}}},
+              "skip": {"properties": {"allowed": {"const": true}}, "required": ["allowed"]}
+            }
+          }
+        }
+      ]
+    },
+    "layer_registry_v1": {
+      "type": "object",
+      "required": ["schema", "compatible_story_version", "compatible_atlas_schema", "layers"],
+      "properties": {
+        "schema": {"const": "campaign-layers/1"},
+        "compatible_story_version": {"type": "string", "minLength": 1},
+        "compatible_atlas_schema": {"const": "4.0.0"},
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "layer_id",
+              "mid_id",
+              "topology",
+              "return_cost_class",
+              "free_walk_hub",
+              "required_instance_ids",
+              "optional_instance_ids",
+              "climax_instance_id",
+              "allowed_episode_mounts",
+              "instances"
+            ],
+            "properties": {
+              "layer_id": {"type": "string", "pattern": "^LAYER-[A-Z0-9-]+$"},
+              "mid_id": {"type": "string", "pattern": "^MID-[A-Z0-9-]+$"},
+              "topology": {"enum": ["tutorial", "parallel_climax", "linear_transit", "hub_commission", "boss_sequence"]},
+              "return_cost_class": {"$ref": "#/$defs/return_cost_class"},
+              "free_walk_hub": {"type": "boolean"},
+              "required_instance_ids": {"type": "array", "items": {"$ref": "#/$defs/instance_id"}, "uniqueItems": true},
+              "optional_instance_ids": {"type": "array", "items": {"$ref": "#/$defs/instance_id"}, "uniqueItems": true},
+              "climax_instance_id": {"$ref": "#/$defs/instance_id"},
+              "allowed_episode_mounts": {"type": "array", "items": {"$ref": "#/$defs/mount_kind"}, "uniqueItems": true},
+              "instances": {
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": {"$ref": "#/$defs/instance_id"},
+                "additionalProperties": {
+                  "type": "object",
+                  "required": ["required", "return_cost_class"],
+                  "properties": {
+                    "beat_id": {"type": "string", "pattern": "^B[0-9]+-E[0-9]+$"},
+                    "slot_id": {"type": "string", "pattern": "^B[0-9]+-SLOT-[A-Z0-9-]+$"},
+                    "world_slot_id": {"type": "string", "pattern": "^SLOT-[A-Z0-9-]+$"},
+                    "required": {"type": "boolean"},
+                    "return_cost_class": {"$ref": "#/$defs/return_cost_class"}
+                  },
+                  "additionalProperties": true,
+                  "anyOf": [{"required": ["beat_id"]}, {"required": ["slot_id"]}]
+                }
+              },
+              "prerequisites": {
+                "type": "object",
+                "propertyNames": {"$ref": "#/$defs/instance_id"},
+                "additionalProperties": {"type": "array", "items": {"$ref": "#/$defs/instance_id"}, "uniqueItems": true}
+              },
+              "post_clear_beat_ids": {"type": "array", "items": {"type": "string", "pattern": "^B[0-9]+-E[0-9]+$"}, "uniqueItems": true}
+            },
+            "additionalProperties": true
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "carrier_item_v1": {
+      "type": "object",
+      "required": [
+        "carrier_id",
+        "source_kind",
+        "energy_class",
+        "element_components",
+        "purity_band",
+        "clean_energy",
+        "allowed_dispositions",
+        "origin_actor_kind",
+        "tutorial_only"
+      ],
+      "properties": {
+        "carrier_id": {"type": "string", "pattern": "^ITEM-[A-Z0-9-]+$"},
+        "source_kind": {"type": "string", "minLength": 1},
+        "energy_class": {"enum": ["clean", "elemental", "mixed"]},
+        "element_components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "E_elem"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^E-0([1-79]|3b)$"},
+              "E_elem": {"type": "number", "exclusiveMinimum": 0},
+              "rel": {"type": "string", "minLength": 1}
+            },
+            "additionalProperties": true
+          },
+          "uniqueItems": true
+        },
+        "purity_band": {"enum": ["turbid", "coarse", "high", "ultra"]},
+        "clean_energy": {"type": "number", "minimum": 0},
+        "allowed_dispositions": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "origin_actor_kind": {"type": "string", "minLength": 1},
+        "tutorial_only": {"type": "boolean"}
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {"not": {"properties": {"origin_actor_kind": {"const": "human"}, "source_kind": {"const": "physical_core"}}}},
+        {
+          "if": {"properties": {"tutorial_only": {"const": true}}},
+          "then": {"properties": {"allowed_dispositions": {"maxItems": 0}}}
+        },
+        {
+          "if": {"properties": {"energy_class": {"const": "clean"}}},
+          "then": {"properties": {"element_components": {"maxItems": 0}, "clean_energy": {"exclusiveMinimum": 0}}},
+          "else": {"properties": {"element_components": {"minItems": 1}}}
+        },
+        {
+          "if": {"properties": {"energy_class": {"const": "elemental"}}},
+          "then": {"properties": {"clean_energy": {"const": 0}, "element_components": {"maxItems": 1}}}
+        },
+        {
+          "if": {"properties": {"energy_class": {"const": "mixed"}}},
+          "then": {
+            "anyOf": [{"properties": {"clean_energy": {"exclusiveMinimum": 0}}}, {"properties": {"element_components": {"minItems": 2}}}]
+          }
+        }
+      ]
+    },
+    "campaign_state_v1": {
+      "type": "object",
+      "required": ["campaign_meta", "progression", "narrative_state", "player_build", "inventory", "recovery", "active_attempt", "tx_ledger"],
+      "properties": {
+        "campaign_meta": {
+          "type": "object",
+          "required": ["save_id", "story_version", "profile_ids"],
+          "properties": {
+            "save_id": {"type": "string", "minLength": 1},
+            "story_version": {"type": "string", "minLength": 1},
+            "profile_ids": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "minItems": 1}
+          },
+          "additionalProperties": true
+        },
+        "progression": {
+          "type": "object",
+          "required": ["layer_id", "cleared_instance_ids", "optional_open", "realm_state"],
+          "properties": {
+            "layer_id": {"type": "string", "pattern": "^LAYER-[A-Z0-9-]+$"},
+            "cleared_instance_ids": {"type": "array", "items": {"$ref": "#/$defs/instance_id"}, "uniqueItems": true},
+            "optional_open": {"type": "array", "items": {"$ref": "#/$defs/instance_id"}, "uniqueItems": true},
+            "realm_state": {"type": "object", "additionalProperties": true}
+          },
+          "additionalProperties": true
+        },
+        "narrative_state": {
+          "type": "object",
+          "required": ["completed_beats", "knowledge_facts"],
+          "properties": {
+            "completed_beats": {"type": "array", "items": {"type": "string", "pattern": "^B[0-9]+-E[0-9]+$"}, "uniqueItems": true},
+            "knowledge_facts": {
+              "type": "object",
+              "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^FACT-[A-Z0-9-]+$"}, "uniqueItems": true}
+            }
+          },
+          "additionalProperties": true
+        },
+        "player_build": {
+          "type": "object",
+          "required": ["tier", "awakened", "primary_element_id", "acquired_elements", "G_left", "G_right", "M_elem", "E_eff", "Aff"],
+          "properties": {
+            "tier": {"type": "integer", "minimum": 0},
+            "awakened": {"type": "boolean"},
+            "primary_element_id": {"type": ["string", "null"], "pattern": "^E-0([1-79]|3b)$"},
+            "acquired_elements": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+            "G_left": {"type": "object", "additionalProperties": true},
+            "G_right": {"type": "object", "additionalProperties": true},
+            "M_elem": {"type": "object", "additionalProperties": true},
+            "E_eff": {"type": "object", "additionalProperties": true},
+            "Aff": {"type": "object", "additionalProperties": true}
+          },
+          "additionalProperties": true
+        },
+        "inventory": {
+          "type": "object",
+          "required": ["items", "equipment", "staged_items"],
+          "properties": {"items": {"type": "array"}, "equipment": {"type": "object", "additionalProperties": true}, "staged_items": {"type": "array"}},
+          "additionalProperties": true
+        },
+        "recovery": {
+          "type": "object",
+          "required": ["HP", "STM", "companion_cooldowns"],
+          "properties": {
+            "HP": {"type": "number", "minimum": 0},
+            "STM": {"type": "number", "minimum": 0},
+            "companion_cooldowns": {"type": "object", "additionalProperties": true}
+          },
+          "additionalProperties": true
+        },
+        "active_attempt": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["attempt_id", "instance_id", "return_cost_class", "entry_snapshot", "engaged", "recoil_due", "pending"],
+              "properties": {
+                "attempt_id": {"type": "string", "minLength": 1},
+                "instance_id": {"$ref": "#/$defs/instance_id"},
+                "return_cost_class": {"$ref": "#/$defs/return_cost_class"},
+                "entry_snapshot": {"type": "object", "additionalProperties": true},
+                "engaged": {"type": "boolean"},
+                "recoil_due": {"type": "number", "minimum": 0},
+                "pending": {"type": "object", "additionalProperties": true}
+              },
+              "additionalProperties": true
+            }
+          ]
+        },
+        "tx_ledger": {
+          "type": "object",
+          "required": ["settlements", "mastery"],
+          "properties": {
+            "settlements": {"type": "object", "additionalProperties": true},
+            "mastery": {"type": "object", "additionalProperties": true}
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "combat_event_v1": {
+      "type": "object",
+      "required": ["type", "attempt_id", "clock", "tick", "no_recursion"],
+      "properties": {
+        "type": {
+          "enum": [
+            "attack_start",
+            "potential_contact",
+            "evasion_or_spatial_immune",
+            "resolved_damage_or_control",
+            "status_applied",
+            "mastery_contribution",
+            "attempt_terminal"
+          ]
+        },
+        "attempt_id": {"type": "string", "minLength": 1},
+        "fight_id": {"type": "string", "minLength": 1},
+        "cast_id": {"type": "string", "minLength": 1},
+        "hit_id": {"type": "string", "minLength": 1},
+        "source_id": {"type": "string", "minLength": 1},
+        "target_id": {"type": "string", "minLength": 1},
+        "clock": {"type": "integer", "minimum": 0},
+        "tick": {"type": "integer", "minimum": 0},
+        "no_recursion": {"type": "boolean"},
+        "channel": {"type": "string", "minLength": 1},
+        "outcome": {"enum": ["clear", "defeat", "quit", "tutorial_restart"]},
+        "tags": {
+          "type": "array",
+          "items": {"enum": ["tag:armored", "tag:metal", "tag:human", "tag:training", "tag:invulnerable", "tag:boss"]},
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "attempt_terminal"}}},
+          "then": {"required": ["outcome"]},
+          "else": {"required": ["fight_id", "cast_id", "source_id"]}
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {"enum": ["potential_contact", "evasion_or_spatial_immune", "resolved_damage_or_control", "status_applied"]}
+            }
+          },
+          "then": {"required": ["hit_id", "target_id"]}
+        },
+        {"if": {"properties": {"type": {"const": "mastery_contribution"}}}, "then": {"required": ["channel"]}}
+      ]
+    }
+  }
+}

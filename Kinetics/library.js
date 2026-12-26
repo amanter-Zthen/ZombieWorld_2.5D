@@ -129,6 +129,19 @@ async function digest(text){
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
   return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
+// Existing skill-build/1 manifests identify the exact four retired shared
+// sources by their canonical SHA-256 values. Leave renamed local copies,
+// changed files, mixed builds and all saved blobs available to their owner.
+const retiredSources=new Set([
+  '9c0232893895b8e0a289bb90cbb70c6b04f8918b49b7ca961455604de6512bbb',
+  '440fc2a4d3f87dd2197dd2d3e39a6e39e3184b1720f4478e57c2a118811b22f8',
+  '8518b4a8522002f354ef91c21917f7ebdfa6810b7e5821f57d2c8c1bf8533178',
+  '9f100064dbebf9088a3f9e76d53116e217c434186aad532550aaa06b38af4361'
+]);
+function archivedTrial(entry){
+  const files=entry.body.files;
+  return files.length>0&&files.every(f=>f.path.startsWith('Packs/')&&retiredSources.has(f.sha256));
+}
 // There is one immutable JSON object per distinct saved content, regardless
 // of the number of named loadouts referencing it. Scans never write versions.
 async function pin(store,rows,kit,label,practice=null,layout=null){
@@ -172,5 +185,5 @@ async function restore(entry,blobs,available=[]){
   const ready=prepare(rows.filter(r=>!r.asset));
   return {...ready,kit:ready.catalog.normalize(body.kit),practice:body.practice,layout:body.layout};
 }
-globalThis.SkillLibrary=Object.freeze({parse,status,graph,prepare,active,source,contribution,difference,canonical,digest,pin,restore,forget});
+globalThis.SkillLibrary=Object.freeze({parse,status,graph,prepare,active,source,contribution,difference,canonical,digest,pin,restore,forget,archivedTrial});
 })();

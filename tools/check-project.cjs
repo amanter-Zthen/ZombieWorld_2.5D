@@ -1,8 +1,10 @@
-/* Repository structure only. Narrative decisions and the independent story
-   review remain with the creator and designated readers. No network or writes. */
+/* Repository structure, Arena integration and archived smoke checks.
+   Story decisions remain with the creator and designated readers. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
+const {execFileSync}=require('node:child_process');
+const vm=require('node:vm');
 const root=path.dirname(__dirname);
 const local=f=>path.join(root,f);
 const read=f=>fs.readFileSync(local(f),'utf8').replace(/^\uFEFF/,'');
@@ -10,7 +12,7 @@ const json=f=>JSON.parse(read(f));
 const manifest=json('workspaces.json'),profile=process.argv[2]||'full';
 assert.equal(manifest.schema,'zombie-workspaces/1');
 assert(Object.hasOwn(manifest.profiles,profile),'Use full, studio or engine');
-const complete=profile==='full',folders=manifest.profiles[profile].folders;
+const complete=profile==='full';
 const names=new Map();
 function checkFile(file,from){
   const parts=file.replace(/\/$/,'').split('/');
@@ -68,13 +70,120 @@ if(complete){
   console.log('Local Markdown links:',links,'Legacy modules:',legacy.modules.length,'References:',legacy.references.length);
   checkStory();
 }
+checkArena();
 const runtime=require('../Kinetics/runtime.cjs');
-const {simulation,catalog}=runtime.engine();
+const {simulation,catalog,field}=runtime.engine();
+const scenes=field.compile(require('../Kinetics/field-files.cjs').scan(root));
+for(const {id} of scenes.maps){
+  const scene=field.resolve(scenes,id);
+  const trial=simulation.create({scene});
+  assert.deepEqual(trial.w.targets.map(t=>t.entityId),scene.entities.map(t=>t.id),id);
+}
+console.log('Field:',scenes.maps.length,'layouts,',scenes.enemies.length,'enemy prototypes');
 const g=simulation.create({catalog,seed:713});
 simulation.step(g,{edges:[{slot:1}]});
 assert.equal(g.stats.actions,1);
 const bundle=runtime.bundle(root);
-console.log('Workspace:',profile,'tasks:',tasks,'studio bundle:',bundle.revision,'headless input OK');
+console.log('Workspace:',profile,'tasks:',tasks,'archived Kinetics bundle:',bundle.revision,'headless input OK');
+
+function checkArena(){
+  const {play,engine}=manifest.tasks;
+  assert.equal(play.entry,'Arena/index.html');
+  assert.match(read('Skills/Open.cmd'),/Arena[\\/]desktop\.cjs/i,'Windows launcher must open Arena');
+  const declared=new Set([...play.requires,...engine.requires].filter(file=>
+    /\.(?:js|css)$/.test(file)&&file!=='Arena/desktop-client.js'));
+  const {readField,readRouteBatch,bundle}=require('../Arena/runtime.cjs');
+  const field=readField(root),{routes,sources}=readRouteBatch(root);
+  assert.equal(routes.length,sources.length,'Every route needs a source file');
+  const order=engine.requires.filter(f=>f.endsWith('.js')&&f!=='Arena/desktop-client.js')
+    .concat(play.requires.filter(f=>f.startsWith('Arena/ui/')&&f.endsWith('.js')));
+  const scripts=[];
+  // Load in page order with the actual desktop sources. A friendly fallback in
+  // the player must still fail a submission if a map or route was rejected.
+  const ctx=vm.createContext({ARENA_FIELD:field,ARENA_ROUTES:routes,ARENA_ROUTE_SOURCES:sources,structuredClone});
+  for(const [,src] of read(play.entry).matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"/gi)){
+    const file=path.posix.join('Arena',src);
+    assert(declared.delete(file),'Duplicate or undeclared Arena dependency: '+file);
+    checkFile(file,play.entry);
+    if(!file.endsWith('.js'))continue;
+    scripts.push(file);
+  }
+  assert.equal(declared.size,0,'Missing from Arena/index.html: '+[...declared].join(', '));
+  assert.deepEqual(scripts,order,'Arena script order differs from engine and play requirements');
+  assert.equal(scripts.at(-1),'Arena/ui/arena.js','Load the shell after its panels');
+  // Register the real panels in page order. Only the final shell needs a DOM.
+  ctx.window=ctx;
+  for(const file of scripts){
+    const script=new vm.Script(read(file),{filename:file});
+    if(file!==scripts.at(-1))script.runInContext(ctx,{timeout:3000});
+  }
+  const api=ctx.Arena;
+  assert(!api.fieldError,api.fieldError);
+  assert(!api.routeError,api.routeError);
+  assert.equal(api.maps.length,field.maps.length);
+  assert.equal(api.catalog.routes.filter(r=>r.extension).length,routes.length);
+  const menu=ctx.ArenaRecipes();
+  assert.equal(menu.byId.size,api.catalog.routes.length,'The menu must index every recipe');
+  for(const row of api.catalog.routes)assert.equal(menu.byId.get(row.id)?.route,row,row.id+' menu binding');
+  checkSamples(api,routes,sources);
+  for(const {id} of field.maps){
+    const game=api.create({mapId:id,seed:713});
+    assert.equal(game.state.mapId,id);
+    assert.equal(game.state.player.bodyId,'BODY-001');
+    assert.equal(game.config.slots.length,3);
+    assert(game.press(1),'Arena attack rejected on '+id);
+    game.step();
+    assert(game.state.action?.motionId,'Missing motion on '+id);
+  }
+  console.log('Arena bundle:',bundle(root).revision,'Field maps:',field.maps.length);
+  const {abilities,motions,tags}=api.catalog;
+  const singles=new Set(abilities.flatMap(a=>a.outcomes));
+  console.log('Arena catalog:',abilities.length,'abilities,',singles.size,'single moves,',
+    menu.builtIns.length,'built-in recipes,',routes.length+'/'+api.routeLimits.maxRoutes,'optional recipes,',
+    motions.length,'motion slots,',tags.length,'tags');
+  // Each suite owns its globals and runs without starting a desktop host.
+  for(const file of ['Arena/core-test.cjs','Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
+    'Arena/builds-test.cjs','Arena/capacity-test.cjs','Arena/recording-test.cjs','Arena/desktop-test.cjs']){
+    execFileSync(process.execPath,[file],{cwd:root,stdio:'inherit',windowsHide:true,timeout:60000});
+  }
+}
+
+function checkSamples({shelf,catalog,maps,builds,presets,tierGuide,absorptionProfile},routes,sources){
+  assert.equal(shelf.title,'智能体实验样板');
+  const ids=new Set(shelf.items.map(item=>item.id));
+  assert(ids.size&&ids.size===shelf.items.length,'Empty or duplicate sample identifiers');
+  const owners=new Set();
+  for(const item of shelf.items){
+    assert.equal(item.status,'sample',item.id);
+    assert.equal(item.approved,false,item.id+' requires a separate creator decision');
+    assert(item.owner&&item.upstream.length,item.id+' needs a source');
+    for(const ref of item.upstream)if(supported(profile,ref.source))checkFile(ref.source,item.id);
+    if(item.kind!=='field'&&!item.id.startsWith('policy:tag:')){
+      assert(item.owner.startsWith('Arena/samples/'),item.id+' must be defined in Arena/samples/');
+    }
+    if(!owners.has(item.owner))checkFile(item.owner,item.id);
+    owners.add(item.owner);
+    for(const id of item.dependencies)assert(ids.has(id),item.id+' → missing sample '+id);
+  }
+  for(const [kind,rows] of Object.entries({ability:catalog.abilities,outcome:catalog.outcomes,
+    route:catalog.routes,motion:catalog.motions,visual:catalog.visuals,bridge:catalog.bridges,
+    effect:catalog.outcomes.filter(o=>o.hit),field:maps,passive:builds.registry.flat(),
+    discipline:tierGuide.disciplines,policy:catalog.tags,profile:[builds.profile,absorptionProfile]})){
+    for(const {id} of rows)assert(shelf.find(kind,id),'Missing sample '+kind+':'+id);
+  }
+  for(const [group,rows] of Object.entries(presets)){
+    for(const row of rows)assert(shelf.find('preset',group+'.'+row.id),'Missing '+group+' preset '+row.id);
+  }
+  for(const [i,row] of routes.entries()){
+    assert.match(sources[i],/^Arena\/samples\/routes\/[^/\\]+\.json$/i);
+    assert.equal(shelf.find('route',row.id).owner,sources[i],row.id+' source mismatch');
+  }
+  const tags=new Set(catalog.tags.map(t=>t.id));
+  for(const key of ['armored','metal','human','training','invulnerable','boss']){
+    assert(tags.has('tag:'+key),'Missing baseline tag:'+key);
+  }
+  console.log('Arena samples:',ids.size,'items,',owners.size,'sources, dependency references OK');
+}
 
 function checkStory(){
   const scope='Story/',atlas=json(scope+'MapEngine/Atlas.json');

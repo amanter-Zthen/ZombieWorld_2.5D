@@ -1,0 +1,13 @@
+{
+  "schema": "street-encounter/1",
+  "id": "city-07-targets",
+  "mapId": "city-07",
+  "entities": [
+    {"id":"center", "enemyId":"training-dummy", "x":470, "y":232},
+    {"id":"south", "enemyId":"training-dummy", "x":491, "y":298},
+    {"id":"near", "enemyId":"training-dummy", "x":387, "y":261},
+    {"id":"north", "enemyId":"training-dummy", "x":421, "y":162},
+    {"id":"east-north", "enemyId":"training-dummy", "x":623, "y":183},
+    {"id":"east-south", "enemyId":"training-dummy", "x":623, "y":281}
+  ]
+}

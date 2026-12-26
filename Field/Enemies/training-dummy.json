@@ -1,0 +1,7 @@
+{
+  "schema": "street-enemy/1",
+  "id": "training-dummy",
+  "name": "训练人偶",
+  "visualId": "city-target",
+  "radius": 10
+}

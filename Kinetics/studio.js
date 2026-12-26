@@ -29,11 +29,13 @@ async function readFiles(files){
 }
 async function fromDirectory(dir){
   const list=[];
+  let recognized=false;
   async function read(folder,root,depth){
     for await(const [key,h] of folder.entries()){
       if(!root&&!['Packs','Local'].includes(key)||key.startsWith('.'))continue;
       const path=root?root+'/'+key:key;
       if(h.kind==='directory'){
+        if(!root)recognized=true;
         if(depth>6)throw Error('分支层级太深');
         await read(h,path,depth+1);
       }else if(root&&/\.json$/i.test(key)){
@@ -43,7 +45,7 @@ async function fromDirectory(dir){
     }
   }
   await read(dir,'',0);
-  if(!list.length)throw Error('请选择包含 Packs 的 Skills 文件夹');
+  if(!recognized)throw Error('请选择包含 Packs 的 Skills 文件夹');
   return readFiles(list);
 }
 function download(name,obj){
@@ -59,7 +61,8 @@ function attach({state,install,equip,change,openTune}){
   const closed=new Set(),opened=new Set(),flashes=new Map();
 
   const seed=$('skillSeed');
-  const source=()=>directory?'本机目录':token?'项目目录':seed?'内置样例':'离线';
+  let folderSelected=false;
+  const source=()=>directory||folderSelected?'本机目录':token?'项目目录':seed?'内置样例':'离线';
   try{
     const raw=localStorage.getItem(openKey);
     if(raw){
@@ -142,7 +145,7 @@ function attach({state,install,equip,change,openTune}){
       const item=node(r.data?.name||file,r.path,status,r.error?'error':status==='已载入'?'mounted':'',r.data?.version);
       item.title='Skills/'+r.path;parent.append(item);
     }
-    if(!rows.length)tree.append(create('p','打开独立窗口，或点「同步」选择项目的 Skills 文件夹。也能直接导入一份 PR 文件。'));
+    if(!rows.length)tree.append(create('p','当前目录暂无扩展。可直接使用基础体术，或导入技能文件。'));
     else if(!tree.childElementCount)tree.append(create('p','当前筛选没有匹配项。'));
     $('loadedList').textContent='当前载入 · '+live.length;
     $('refreshMounted').disabled=!live.length||state().locked;
@@ -315,6 +318,7 @@ function attach({state,install,equip,change,openTune}){
   function synced(next,passive=false){
     const old=files;sourceFiles=next;
     files=L.parse([...next,...loose],previewAssets);
+    if(!files.length&&!live.length)choice='base';
     if(!old.length&&choice==='base'&&files.length)choice=files.find(r=>!r.error&&!r.asset)?.path||files[0].path;
     const changes=files.filter(r=>!old.some(o=>o.path===r.path&&o.key===r.key&&o.error===r.error)).length;
     const removed=old.filter(o=>!files.some(r=>r.path===o.path)).length;
@@ -324,7 +328,9 @@ function attach({state,install,equip,change,openTune}){
       refreshed='目录更新 · '+changes+' 份新增或改动'+(removed?' · 移出 '+removed:'');
       $('studioBar').classList.add('changed');
     }
-    render();note('读到 '+files.length+' 份 · 新增或变化 '+changes+' · 移出 '+removed+(errors?' · 异常 '+errors:'')+'。当前试跑保留。',!!errors);
+    render();
+    note(!files.length&&!removed?'已同步 · 暂无扩展文件。':
+      '读到 '+files.length+' 份 · 新增或变化 '+changes+' · 移出 '+removed+(errors?' · 异常 '+errors:'')+'。当前试跑保留。',!!errors);
   }
   async function scan(choose=false,passive=false){
     if(loading)return;
@@ -344,9 +350,10 @@ function attach({state,install,equip,change,openTune}){
   $('chooseFolder').onclick=wrap(()=>scan(true));
   $('localFolder').onchange=wrap(async e=>{
     const list=[...e.target.files].map(file=>({file,path:file.webkitRelativePath.split('/').slice(1).join('/')}))
-      .filter(f=>/^(Packs|Local)\/.+\.json$/i.test(f.path));
+      .filter(f=>/^(Packs|Local)\//.test(f.path));
     e.target.value='';if(!list.length)throw Error('请选择项目下的 Skills 目录');
-    synced(await readFiles(list));
+    const next=await readFiles(list.filter(f=>/\.json$/i.test(f.path)));
+    folderSelected=true;synced(next);
   });
   $('intake').onclick=()=>{$('looseFiles').click();show(true)};
   $('looseFiles').onchange=wrap(async e=>{
@@ -388,7 +395,8 @@ function attach({state,install,equip,change,openTune}){
       div.append(info);
       div.append(btn('取回',wrap(()=>restore(e))),btn('导出清单',()=>download('loadout-'+e.key.slice(0,10)+'.json',e)),
         btn('移除',wrap(()=>{if(confirm('移除这份本机寄存和仅由它引用的内容？'))persist(L.forget(saved,e.key))})));
-      div.append(btn(saved.start===e.key?'取消启动装配':'下次打开用这套',wrap(()=>{
+      if(L.archivedTrial(e))div.append(create('small','旧试验 · 仅手动取回'));
+      else div.append(btn(saved.start===e.key?'取消启动装配':'下次打开用这套',wrap(()=>{
         persist({...saved,start:saved.start===e.key?'':e.key});
         note(saved.start?'下次打开临江时恢复这套寄存。':'下次按默认配招启动。');
       })));
@@ -411,7 +419,7 @@ function attach({state,install,equip,change,openTune}){
     $('pin').disabled=true;
     try{
       await saveBuild($('buildName').value);$('buildName').value='';
-      note('本机寄存 '+next.entries.length+' 套，复用后占 '+Object.keys(next.blobs).length+' 份技能内容。');
+      note('本机寄存 '+saved.entries.length+' 套，复用后占 '+Object.keys(saved.blobs).length+' 份技能内容。');
     }finally{$('pin').disabled=false}
   });
   $('takeBuild').onclick=()=>$('buildFile').click();
@@ -440,7 +448,7 @@ function attach({state,install,equip,change,openTune}){
     }
   }
   const rack=SkillRack.attach({
-    state,files:all,mounted:()=>live,entries:()=>saved.entries,openTune,change,restore,save:saveBuild,
+    state,files:all,mounted:()=>live,entries:()=>saved.entries.filter(e=>!L.archivedTrial(e)),openTune,change,restore,save:saveBuild,
     remove:row=>mount(row,null,true),
     bind(file,transform){
       const s=state();
@@ -452,7 +460,7 @@ function attach({state,install,equip,change,openTune}){
     }
   });
   showPins();show(false);render();
-  const opening=saved.entries.find(e=>e.key===saved.start);
+  const opening=saved.entries.find(e=>e.key===saved.start&&!L.archivedTrial(e));
   if(opening)wrap(()=>restore(opening,true))();
   if(token||seed)wrap(()=>scan())();
   else note('点「同步」定位 Skills，或导入下载的 JSON 技能文件。');

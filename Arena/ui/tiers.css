@@ -1,0 +1,92 @@
+/* A tier is a view, not an edit. Keep live keys distinct from the proposal. */
+.tg{container-type:inline-size;--ink-accent:var(--mint);font-size:14px;line-height:1.45}
+.tg .icon,.tg svg{width:20px;height:20px;flex:none}
+.tg-sub,.tg-lead,.tg-pager,.tg-cta{display:flex;align-items:center;gap:8px}
+.tg-lead{justify-content:space-between}
+.tg-sub>span,.tg p,.tg-empty,.tg small,.tg-trail{color:var(--muted);font-size:13px}
+.tg-target,.tg-stages,.tg-groups,.tg-routes,.tg-singles{display:grid;gap:5px}
+.tg-target,.tg-singles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tg-stages{grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;background:#061722;border-radius:7px}
+.tg-groups{grid-template-columns:repeat(5,minmax(0,1fr));margin:8px 0 12px}
+.tg :is(.tg-stages,.tg-groups,.tg-routes,.tg-singles,.tg-target) button{
+  position:relative;display:flex;align-items:center;min-width:0;justify-content:center;gap:5px;
+  min-height:42px;padding:4px 2px;background:#20384570;border:1px solid #82aabd40;border-radius:5px;font-weight:600}
+.tg .tg-stages button{font:bold 16px/1.25 Consolas,monospace;min-height:44px;background:transparent;border-color:transparent}
+.tg-stages i{height:7px;width:7px;transform:rotate(45deg);background:#879cab;box-shadow:0 0 0 1px #fff2}
+.tg-stages [data-tier="0"] i{background:transparent;border:1px solid var(--muted)}
+.tg-stages [data-tier="1"] i{background:#927669}
+.tg-stages [data-tier="2"] i{background:#6fa16e}
+.tg-stages [data-tier="3"] i{background:#efae48}
+.tg-stages [data-tier="4"] i{background:#fff}
+.tg-stages [data-tier="5"] i{background:#fc5268}
+.tg .tg-groups button{font-size:14px;gap:3px;min-height:44px}
+.tg .tg-groups [data-discipline="body"] .icon{display:none}
+.tg [data-discipline="wind"],.tg [data-track="wind"]{--ink-accent:#90dbff}
+.tg [data-discipline="thunder"],.tg [data-track="thunder"]{--ink-accent:#c9acff}
+.tg [data-discipline="fire"],.tg [data-track="fire"]{--ink-accent:var(--amber)}
+.tg-groups>button>svg{width:16px;height:16px;color:#b4ced7}
+.tg-sub{min-height:24px;margin-bottom:6px;flex-wrap:wrap}
+.tg .tg-trials{margin-left:auto;font-size:13px;padding:4px 8px;min-height:30px}
+.tg .tg-trials[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
+.tg-pager{margin-left:auto;gap:5px;font:13px/1.25 Consolas,monospace}
+.tg-pager button{padding:5px 7px;color:var(--mint)}
+.tg [data-tier-find]{width:100%;margin-bottom:7px}
+.tg .tg-routes button{padding:6px 10px;text-align:left;justify-content:flex-start;gap:10px}
+.tg-routes small:last-child{margin-left:auto;white-space:nowrap}
+.tg-routes b{flex:1;min-width:0}
+.tg-routes b .tg-id{display:block;white-space:normal;overflow-wrap:anywhere}
+.tg small{font-weight:500;font-size:12px}
+.tg small.tg-ok{color:var(--mint)}
+.tg-singles{margin-top:5px}
+.tg-singles:not([data-track="body"]){grid-template-columns:1fr}
+.tg .tg-singles:not([data-track="body"]) button{padding:6px 10px;justify-content:flex-start;gap:10px}
+.tg-singles:not([data-track="body"]) :is(small,kbd){margin-left:auto}
+.tg .tg-singles[data-track="body"] button{gap:4px;font-size:14px}
+.tg :is(.tg-stages,.tg-groups,.tg-routes,.tg-singles,.tg-target) button:hover{background:#31515b9e;border-color:#96c5cd99}
+.tg :is(.tg-stages,.tg-groups,.tg-routes,.tg-singles,.tg-target) button[aria-pressed=true]{
+  color:var(--mint);border-color:#71f6d1bc;background:#71f6d118;box-shadow:inset 0 -2px #71f6d188}
+.tg [aria-pressed=true]>svg{color:var(--mint)}
+.tg-lead>span{font-size:13px;color:var(--muted);flex:none}
+.tg-lead>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg .tg-description,.tg details p{margin:8px 0;line-height:1.55}
+.tg-target{margin:7px 0 2px}
+.tg .tg-target button{gap:4px;font-size:13px;font-weight:600}
+.tg-target s{text-decoration:none;font-weight:400;color:var(--muted)}
+.tg-cta{margin-top:5px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--navy)}
+.tg-cta button{flex:1 1 auto}
+.tg-cta .primary:disabled{background:#263c49;border-color:var(--line);color:var(--muted);opacity:1}
+.tg-empty,.tg-draft{padding:12px;border:1px dashed #82aabd56;border-radius:5px;background:#16293380}
+.tg-draft{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.tg-draft span{color:var(--amber);font-size:13px}
+.tg [data-tier-reference]{margin:6px 0 10px;border-color:#ffc27188}
+.tg details{margin:8px 0 0;padding-top:4px;border-top:1px solid var(--line)}
+.tg summary{min-height:37px;font-size:14px}
+.tg .tg-changes{margin:0;padding:0;border:0}
+.tg .tg-changes summary,.tg .tg-info{min-height:30px;font-size:13px;color:var(--amber);font-weight:500;display:flex;align-items:center}
+.tg .tg-changes summary span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg .tg-changes summary b{margin-left:auto;color:var(--ivory);flex:none}
+.tg .tg-changes>div{max-height:120px;overflow:auto;scrollbar-width:thin;user-select:text}
+.tg .tg-changes p{margin:2px 0}
+.tg-trail>div{display:grid;grid-template-columns:minmax(66px,auto) 1fr;align-items:baseline;gap:10px;margin:6px 0}
+.tg-trail b{color:#cce1df;font-weight:600}
+@container (max-width:345px){
+  .tg .tg-groups button{flex-direction:column;min-height:51px;font-size:13px}
+  .tg .tg-groups [data-discipline="body"] .icon{display:inline-flex}
+  .tg .tg-singles[data-track="body"] button{flex-wrap:wrap;gap:2px 4px}
+  .tg-singles[data-track="body"] small{flex-basis:100%}
+  .tg .tg-stages button{font-size:14px;gap:4px}
+  .tg-stages,.tg-groups{gap:3px}
+  .tg .tg-target button{font-size:12px;gap:2px}
+  .tg .tg-target kbd{padding-inline:2px;min-width:16px}
+  .tg .tg-singles[data-track="body"] kbd{font-size:11px;min-width:16px;padding-inline:2px}
+}
+@media(pointer:coarse){
+  .tg :is(.tg-routes,.tg-singles,.tg-target) button,.tg summary,.tg-pager button{min-height:44px}
+}
+@media(max-height:560px) and (min-width:761px){
+  .tg .tg-stages button,.tg .tg-groups button,.tg .tg-routes button,.tg .tg-target button{min-height:34px}
+  .tg .tg-groups button{flex-direction:row}
+  .tg .tg-groups [data-discipline="body"] .icon{display:none}
+  .tg-groups{margin-block:5px}
+  .tg-lead{line-height:1.2}
+}

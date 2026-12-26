@@ -4,7 +4,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const files=['../Lab/stage.js','../Lab/core.js','../Lab/layout.js','../Lab/figure.js',
-  'registry.js','catalog.js','assembly.js','city-port.js','engine.js','tape.js','poses.js','view.js','street.js','library.js','rack.js','studio.js','arena.js'];
+  'registry.js','catalog.js','assembly.js','field.js','city-port.js','engine.js','tape.js','poses.js','view.js','street.js',
+  'library.js','rack.js','studio.js','field-sync.js','field-panel.js','arena.js'];
 function bundle(root){
   const read=name=>fs.readFileSync(path.join(root,'Kinetics',name),'utf8');
   let next=0;
@@ -23,6 +24,6 @@ function engine(){
     if(file!=='../Lab/figure.js')require(path.join(__dirname,file));
   }
   require('./library.js');
-  return {catalog:BodyKit,simulation:BodySim,assembly:BodyAssembly,tapes:BodyTape,library:SkillLibrary};
+  return {catalog:BodyKit,simulation:BodySim,assembly:BodyAssembly,tapes:BodyTape,library:SkillLibrary,field:CityField};
 }
 module.exports={bundle,engine};
