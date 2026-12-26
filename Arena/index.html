@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="ui/motions.css">
 <link rel="stylesheet" href="ui/tools.css">
 <link rel="stylesheet" href="ui/shelf.css">
+<link rel="stylesheet" href="ui/review.css">
 </head>
 <body>
 <main id="arena" aria-label="临江街区 · 素体试炼">
@@ -45,6 +46,13 @@
         <button type="button" id="pause" aria-label="暂停" title="暂停（空格）"></button>
         <button type="button" id="restart" aria-label="重试" title="重试（R）"></button>
       </div>
+      <div id="playerHud">
+        <div id="playerTiers" class="plate" role="group" aria-label="角色阶位">
+          <span aria-hidden="true">阶位</span>
+        </div>
+        <button type="button" id="focusToggle" class="plate tool-switch" role="switch" aria-checked="true"
+          title="收招时机出现时自动放慢动作，保持按键计时">子弹时间<span aria-hidden="true"></span></button>
+      </div>
     </header>
     <div id="build-panel"></div>
     <div id="messages">
@@ -60,6 +68,11 @@
       <button type="button" id="trialCue" hidden title="收起试招提示"></button>
       <button type="button" class="signal" id="recoverKit" hidden>无招可用 · 恢复体术</button>
       <div id="pathHint" hidden></div>
+      <div id="comboOffer" hidden>
+        <strong id="offerKeys" role="status"></strong>
+        <span id="offerTime" aria-hidden="true"></span>
+        <div id="offerGauge" role="progressbar" aria-label="剩余接招时间"><i></i></div>
+      </div>
       <div id="dock" class="plate" role="group" aria-label="招式按键"></div>
     </div>
   </div>
@@ -108,10 +121,29 @@
 <script src="content/routes.js"></script>
 <script src="content/field.js"></script>
 <script src="content/shelf.js"></script>
+<script src="samples/joins.js"></script>
+<script src="samples/designs.js"></script>
+<script src="samples/lift.js"></script>
+<script src="samples/dive.js"></script>
+<script src="samples/punch.js"></script>
+<script src="samples/accents.js"></script>
 <script src="core/logic.js"></script>
 <script src="core/world.js"></script>
 <script src="core/game.js"></script>
 <script src="core/view.js"></script>
+<script src="content/art-library.js"></script>
+<script src="samples/windstep.js"></script>
+<script src="samples/strata.js"></script>
+<script src="samples/metal.js"></script>
+<script src="samples/briar.js"></script>
+<script src="samples/thunder.js"></script>
+<script src="samples/tide.js"></script>
+<script src="samples/fire.js"></script>
+<script src="samples/cinder.js"></script>
+<script src="samples/performance.js"></script>
+<script src="samples/wind.js"></script>
+<script src="core/direction.js"></script>
+<script src="core/sequence.js"></script>
 <script src="ui/icons.js"></script>
 <script src="ui/recipes.js"></script>
 <script src="ui/tiers.js"></script>
@@ -122,6 +154,7 @@
 <script src="ui/records.js"></script>
 <script src="ui/builds.js"></script>
 <script src="ui/shelf.js"></script>
+<script src="ui/review.js"></script>
 <script src="ui/arena.js"></script>
 </body>
 </html>

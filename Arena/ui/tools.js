@@ -185,14 +185,6 @@
   const conditions = [['awakened', '觉醒'], ['story', '剧情达标']];
   let selectedElement = 'fire', checksOpen = false;
 
-  // Only the built-in examples belong in this short explanation. The skill
-  // browser lists all user recipes, including large imported collections.
-  const examples = () => ['drive', 'breakthrough', 'ember', 'storm'].map(window.Arena.routeById);
-
-  // The rule editor sends only explicit progression values. The host validates
-  // the active loadout and reports any binding repairs before the next input.
-  const presets = window.Arena.presets.rules.map(({name,patch}) => [name,patch]);
-
   function meter(id, label, value, description) {
     return `<div class="tool-meter">
       <label for="tool-${id}">${label}</label>
@@ -207,8 +199,12 @@
     const {game, escape: esc} = ui;
     const config = ui.ruleConfig;
     const creative = game.config.mode === 'free';
-    const routes = examples(), breakthrough = routes.find(r => r.id === 'breakthrough');
-    const kits = presets;
+    const routes = ui.guidedRoutes;
+    // Only the explicit tier and awakening belong to the guided preset.
+    // The legacy route's story and proficiency overrides stay in the archive.
+    const kits = window.Arena.presets.rules
+      .map(({id,name,routeId,patch:{tier,awakened}},index) => ({id,name,routeId,index,patch:{tier,awakened}}))
+      .filter(row => row.id==='awakened' && routes.some(route=>route.id===row.routeId));
     const abilities = window.Arena.catalog.abilities.filter(a => a.kind === 'element' && Object.hasOwn(elements, a.id));
     const gateFor = id => window.Arena.gate(config, id);
     const checks = routes.map(route => {
@@ -219,45 +215,38 @@
     const meterId = id => id === 'fire' ? 'mastery' : 'mastery-' + id;
     const acquired = id => config.acquired[id];
     function elementEditor({id, outcomes}) {
-      const route = routes.find(r => r.path.includes(id) && r.requirements.mastery);
       const gate = gateFor(id), slot = config.slots.indexOf(id);
       const ready = slot >= 0 && outcomes.some(o => config.weights[o] > 0);
       const status = !gate.ok ? gate.reasons.join(' · ') : slot < 0 ? '已获得，当前战力方案未装备。' :
         ready ? '已装备 · 第 ' + (slot + 1) + ' 键可用' : '已装备，招式权重全为零';
-      const threshold = route ? 'K' + route.requirements.tier + ' · ' + esc(route.name) + '需' +
-        route.requirements.elements.map(key => elements[key]).join('、') +
-        '精通度' + (route.requirements.elements.length > 1 ? '各' : '') + '达到 ' + route.requirements.mastery + '。' : '';
       return `<div class="tool-element">
         <div class="tool-trait">
           ${choice(id, '获得' + elements[id], acquired(id), id + '-help')}
           <span class="hint ${gate.ok && ready ? 'tool-ready' : ''}" id="tool-${id}-help">${esc(status)}</span>
         </div>
-        ${meter(meterId(id), elements[id] + '精通度', config.masteries[id], threshold)}
+        ${meter(meterId(id), elements[id] + '精通度', config.masteries[id], '异能投入最多时，优先装备精通度较高的已获元素。')}
       </div>`;
     }
     const current = abilities.find(a => a.id === selectedElement) || abilities[0];
-    const tierHint = ['常人可练单招。', '一阶可接短连，最多装备一系。', '二阶可进阶，最多装备两系。'][config.tier]
-      || '高阶沿用已解锁招式，最多装备两系。';
+    const tierHint = ['常人可练单招。', '一阶最多装备一系。'][config.tier] || '二阶起最多装备两系。';
     host.innerHTML = `<fieldset class="tool-body tool-growth" aria-label="规则调配" ${game.state.replaying ? 'disabled' : ''}>
       <section class="section tool-set">
         <div class="row spread"><span class="label">试验预设</span>
           <button id="tool-absorption" type="button" class="minor" aria-haspopup="dialog">吸收试算${icon(ui, 'right')}</button>
         </div>
         <span class="hint">${creative ? '只改规则试验值，当前仍为创造模式。' : '调整试验值后，按规则重新检查配招。'}</span>
-        <div class="tool-options tool-presets">${kits.map(([label, patch], i) => {
-          const effect = 'K' + patch.tier + ' · 觉醒和剧情达标 · 熟练度 ' + patch.proficiency +
-            (patch.fire ? ' · 获得火系 · 火系精通度 ' + patch.mastery : '');
+        <div class="tool-options tool-presets" ${kits.length ? '' : 'hidden'}>${kits.map(({name,patch,index}) => {
+          const effect = 'K' + patch.tier + ' · 开启觉醒，保留剧情、熟练度与元素设置';
           const active = Object.keys(patch).every(key => patch[key] === config[key]);
-          return `<button type="button" id="tool-preset-${i}" class="choice" aria-pressed="${active}"
-            title="${effect}" aria-description="${effect}">${label}</button>`;
+          return `<button type="button" id="tool-preset-${index}" class="choice" aria-pressed="${active}"
+            title="${esc(effect)}" aria-description="${esc(effect)}">${esc(name)}</button>`;
         }).join('')}</div>
-        <div class="tool-options tool-tiers" role="group" aria-label="模拟阶位">${tierNames.map((_, t) => choice('tier-' + t, 'K' + t, config.tier === t)).join('')}</div>
-        <span class="hint">${tierHint}升阶不会获得元素。</span>
+        <div class="tool-options tool-tiers" role="group" aria-label="规则模式阶位">${tierNames.map((_, t) => choice('tier-' + t, 'K' + t, config.tier === t)).join('')}</div>
+        <span class="hint">${tierHint}升阶只改变阶位。</span>
         <div class="tool-options tool-modes">${conditions.map(([key, label]) =>
           choice(key, label, config[key], 'conditions')).join('')}</div>
-        <span class="hint" id="tool-conditions">觉醒后可练短连。剧情影响短连与元素技。</span>
-        ${meter('proficiency', '体术熟练度', config.proficiency, 'K2 熟练度达 ' +
-          breakthrough.requirements.proficiency + ' 时，滑步突刺变为' + esc(breakthrough.name) + '。')}
+        <span class="hint" id="tool-conditions">K1 起，两种模式均可练习位移接直拳，无需觉醒或剧情进度，不计入战役解锁。规则模式的元素配招与成长扩展仍需觉醒和剧情达标。</span>
+        ${meter('proficiency', '体术熟练度', config.proficiency, '仅调整本次规则试验的熟练度。')}
       </section>
       <section class="section tool-set">
         <div class="tool-options tool-speed tool-elements" role="group" aria-label="选择要调配的元素">
@@ -269,7 +258,8 @@
       </section>
       <section class="section tool-set">
         <details id="tool-checks" ${checksOpen ? 'open' : ''}>
-          <summary>内置短连条件 · ${routes.filter(r => gateFor(r.id).ok).length} 招可用</summary>
+          <summary>内置连招条件 · ${routes.filter(r => gateFor(r.id).ok).length} 招可用</summary>
+          <span class="hint">扩展配方及条件请到「招式」查看。</span>
           <dl class="tool-list">${checks.join('')}</dl>
         </details>
       </section>
@@ -281,15 +271,15 @@
       input.onchange = () => setRules(patch(input.valueAsNumber));
     };
     click(host, 'absorption', () => ui.tune('吸收试算', window.ArenaAbsorption));
-    kits.forEach(([label, patch], i) => click(host, 'preset-' + i, () => {
-      if (patch.fire) selectedElement = 'fire';
+    kits.forEach(({name,patch,index}) => click(host, 'preset-' + index, () => {
       const message = creative ? '已保存规则试验值，创造模式保持不变' : '已应用规则试验值';
-      ui.configureRules(patch, label + ' · ' + message);
+      ui.configureRules(patch, name + ' · ' + message);
     }));
     find(host, 'checks').ontoggle = event => {
       if (event.currentTarget.isConnected) checksOpen = event.currentTarget.open;
     };
-    tierNames.forEach((_, tier) => click(host, 'tier-' + tier, () => setRules({tier})));
+    tierNames.forEach((_, tier) => click(host, 'tier-' + tier, () =>
+      creative ? setRules({tier}) : ui.setPlayerTier(tier)));
     conditions.forEach(([key]) => click(host, key, () => setRules({[key]:!config[key]})));
     bindMeter('proficiency', proficiency => ({proficiency}));
     abilities.forEach(({id}) => click(host, 'element-' + id, () => {
@@ -300,52 +290,20 @@
     bindMeter(meterId(current.id), value => ({masteries:{[current.id]:value}}));
   }
 
-  // Preview the exact rule-checked result, including any repairs to the slots.
-  function trialFit(config, ui) {
-    if (config.mode !== 'growth' || config.tier < 1 || !config.awakened || !config.story) return;
-    const {catalog, gate} = window.Arena;
-    const fire = window.Arena.routeById('ember');
-    const useFire = config.fire && config.tier >= fire.requirements.tier &&
-      config.mastery >= fire.requirements.mastery;
-    if (gate(config, 'storm').ok || (useFire && gate(config, 'ember').ok)) return;
-    const needed = useFire ? ['attack', 'fire'] : ['dash', 'attack'];
-    const missing = needed.filter(id => !config.slots.includes(id));
-    if (!missing.length) return;
-    const slots = config.slots.slice();
-    const name = id => catalog.abilities.find(a => a.id === id)?.name || '空';
-    for (const id of missing) {
-      let i = slots.findIndex(key => !key);
-      if (i < 0) i = ['dash', 'attack', 'fire'].indexOf(id);
-      if (needed.includes(slots[i]) || (useFire && slots[i] === 'dash')) {
-        i = slots.findIndex(key => !needed.includes(key) && key !== 'dash');
-      }
-      slots[i] = id;
-    }
-    const preview = ui.previewKit({slots});
-    const changes = preview.slots.flatMap((id, i) => id === config.slots[i] ? [] :
-      [(i + 1) + ' ' + name(config.slots[i]) + ' → ' + name(id)]);
-    if (!changes.length) return;
-    const route = useFire ? fire : window.Arena.activeRoutes(preview)
-      .find(r => r.id === 'drive' || r.id === 'breakthrough');
-    if (!route || !gate(preview, route.id).ok) return;
-    return {slots, changes:changes.join('，'), keys:route.path.map(id => (preview.slots.indexOf(id) + 1) + ' ' + name(id)).join(' → ')};
-  }
-
   panels.cheats = function (host, ui) {
     const {game, speed, debug} = ui;
     const {config, state} = game;
-    const routes = examples();
-    const fit = !state.replaying && trialFit(config, ui);
+    const routes = ui.guidedRoutes;
     const free = config.mode === 'free';
-    const unequipped = free || fit || state.replaying ? [] : Object.keys(elements)
+    const unequipped = free || state.replaying ? [] : Object.keys(elements)
       .filter(id => game.gate(id).ok && !config.slots.includes(id));
     const available = routes.filter(r => game.gate(r.id).ok);
     const summary = available.length
-      ? available.slice(0, 2).map(route => {
+      ? '内置连招 · ' + available.slice(0, 2).map(route => {
         const keys = route.path.map(id => config.slots.indexOf(id) + 1).join(' → ');
         return keys + ' ' + ui.escape(route.name);
       }).join(' · ')
-      : '调配中可查看短连条件。';
+      : '调配中可查看内置连招条件，扩展配方请到「招式」查看。';
     host.innerHTML = `
       <fieldset class="tool-body section tool-set" aria-label="试验设置" ${state.replaying ? 'disabled' : ''}>
         <div class="row spread"><span class="label">试验设置</span>
@@ -353,13 +311,8 @@
         <div class="tool-options tool-modes">
           ${choice('growth', '规则模式', !free)}${choice('free', '创造模式', free)}
         </div>
-        <span class="hint">${free ? '可自由组合招式，忽略阶位、剧情与元素获取条件。' :
+        <span class="hint">${free ? (config.tier ? '可自由组合招式，忽略剧情与元素获取条件。' : 'K0 仅限基础体术单招，K1 起可试连招。') :
           tierNames[config.tier] + ' · ' + summary}</span>
-        ${fit ? `<div class="tool-fit">
-          <span class="hint" id="tool-bind-help">试配将调整键位 · ${ui.escape(fit.changes)}</span>
-          <button class="primary" id="tool-bind" type="button" aria-describedby="tool-bind-help">
-            试配 ${ui.escape(fit.keys)}</button>
-        </div>` : ''}
         ${unequipped.length ? `<div class="tool-fit">
           <span class="hint" id="tool-power-help">${unequipped.map(id => elements[id]).join('、')}已获得，尚未装备。异能投入最高时按精通度选取。</span>
           <button type="button" class="minor" id="tool-power" aria-describedby="tool-power-help"
@@ -390,7 +343,6 @@
       checksOpen = false;
       ui.tune('规则调配', rulesPanel);
     });
-    if (fit) click(host, 'bind', () => ui.configure({slots:fit.slots}, '已试配 · ' + fit.keys));
     if (unequipped.length) click(host, 'power', () => ui.openPower());
     for (const mode of ['free', 'growth']) click(host, mode, () => ui.switchMode(mode));
   };

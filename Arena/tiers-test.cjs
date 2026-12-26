@@ -12,6 +12,8 @@ globalThis.window = {Arena:A};
 require('./ui/icons.js');
 require('./ui/recipes.js');
 require('./ui/tiers.js');
+require('./ui/skills.js');
+require('./ui/tools.js');
 const {disciplines, pairs} = A.tierGuide;
 const {ok, equal, deepEqual, match, doesNotMatch} = assert;
 const esc = text => String(text).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
@@ -229,6 +231,45 @@ for (const slot of [0,1,2]) {
   match(host.html,/关闭腾跃震击/); match(host.html,/关闭滑步突刺/);
   ok(game.gate('breakthrough').ok);
   click('tier-apply'); cast('triple'); A.loadRoutes([]);
+}
+// Guided practice is separate from campaign gates. The skills browser covers
+// extensions while the compact tuning summary counts only built-in recipes.
+for (const mode of ['free','growth']) {
+  const {game,host,click} = drawer({mode,guided:true,tier:1,story:false,awakened:false});
+  ok(game.gate('drive').ok);
+  match(host.html,/无需觉醒或剧情进度，不计入战役解锁/);
+  click('discipline','fire');
+  match(host.html,/无需觉醒或剧情进度，不计入战役解锁/);
+  doesNotMatch(host.html,/觉醒、剧情达标后，试炼/);
+}
+{
+  A.loadRoutes([{schema:'arena-route/1',id:'body-three',name:'三步扩展',description:'重复输入',
+    path:['attack','attack','dash'],outcome:'ram',trial:false,
+    requirements:{tier:3,story:true,awakened:true,mastery:0,proficiency:0}}]);
+  try {
+    const {game,ui,host} = drawer({mode:'growth',guided:true,tier:3,story:true,awakened:true});
+    ok(game.gate('body-three').ok);
+    for (const render of [window.ArenaTiers,window.ArenaPanels.skills]) {
+      render(host,ui);
+      match(host.body,/连招 2\/2/);
+      match(host.body,/三步扩展/);
+      match(host.body,/K3 起，规则模式可用达标的三键扩展/);
+    }
+    const nodes = new Map();
+    const tools = {querySelector(id) {
+      if (!nodes.has(id)) nodes.set(id,{});
+      return nodes.get(id);
+    }};
+    ui.guidedRoutes = window.ArenaRecipes({mode:'free',guided:true,tier:5}).builtIns;
+    ui.ruleConfig = game.config;
+    ui.tune = (_,render) => render(tools,ui);
+    window.ArenaPanels.cheats(tools,ui);
+    match(tools.innerHTML,/内置连招 · 1 → 2 位移接直拳/);
+    tools.querySelector('#tool-tune').onclick();
+    match(tools.innerHTML,/内置连招条件 · 1 招可用/);
+    match(tools.innerHTML,/扩展配方及条件请到「招式」查看/);
+    doesNotMatch(tools.innerHTML,/三步扩展/);
+  } finally { A.loadRoutes([]); }
 }
 // The same control supports the full offline extension allowance while keeping
 // a bounded set of options and unique focus keys on screen.

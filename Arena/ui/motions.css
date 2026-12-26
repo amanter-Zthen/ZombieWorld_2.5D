@@ -108,3 +108,10 @@
 .mo-ledger :is(th, td):last-child { text-align: right; }
 .mo-ledger thead th { color: var(--muted); }
 .mo-ledger td:first-child { color: var(--mint); font-family: Consolas, monospace; }
+
+@media (max-width: 350px) {
+  .mo-deck .mo-transport { gap: 4px; }
+  .mo-transport select { width: 61px; padding-inline: 2px; }
+  .mo-transport .choice { padding-inline: 4px; }
+  .mo-transport input[type="range"] { min-width: 32px; }
+}

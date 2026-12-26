@@ -278,6 +278,7 @@ async function checkFixtures(root) {
     ...original, id:'test-' + i, alternative:true
   }));
   write(routeFile, example);
+  await checkReplacement(root, routeFile, example);
   const batch = 'Arena/samples/routes/variants.json';
   const text = '\ufeff' + JSON.stringify(alternatives);
   write(batch, text + ' '.repeat(maxBytes - Buffer.byteLength(text) - Buffer.byteLength(example)));
@@ -337,6 +338,115 @@ async function checkFixtures(root) {
   assert.throws(() => bundle(root), /Unexpected Arena script/);
   write('Arena/index.html', html + '<script>1</script>');
   assert.throws(() => bundle(root), /Unexpected Arena script/);
+}
+
+// Exercise the gap between the last confirmation and the browser navigation.
+// A failed navigation leaves the old client alive and polling, even on a 304.
+async function checkReplacement(root, routeFile, example) {
+  const serve = handler(null, root);
+  const page = call(serve, '/'), session = client(serve, page);
+  const peer = client(serve, call(serve, '/'));
+  const {sandbox, events} = session, desktop = sandbox.ArenaDesktop;
+  const live = sandbox.Arena.catalog.routes;
+  const write = (name, value) => fs.writeFileSync(path.join(root, name), value);
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const catalog = 'Arena/samples/catalog.js', original = read(catalog);
+  const conflict = original.replace("route('flying',", "route('trial-counter',");
+  assert.notEqual(conflict, original);
+  write(routeFile, JSON.stringify({...JSON.parse(example), name:'更新测试'}));
+  await session.tick();
+  await peer.tick();
+  const revision = events.at(-1).revision;
+  async function confirm() {
+    assert.equal(events.at(-1).changed, true);
+    assert.equal(events.at(-1).revision, revision);
+    assert.equal(await desktop.refresh(), true);
+    assert.equal(desktop.apply(revision), true);
+  }
+  async function preserved(reason) {
+    await session.tick();
+    assert.deepEqual(session.calls.at(-1), ['/api/field-files', 304]);
+    assert.equal(events.at(-1).changed, false);
+    assert.match(events.at(-1).message, reason);
+    assert(!events.at(-1).message.includes(root));
+    assert.equal(desktop.apply(revision), false);
+    assert.equal(sandbox.Arena.catalog.routes, live);
+    assert.equal(sandbox.paused, true);
+  }
+  for (const [file, broken] of [
+    ['Arena/ui/test.css', '</style>'],
+    ['Arena/ui/test.js', 'const broken = ;'],
+    ['Arena/index.html', read('Arena/index.html').replace('<script src="content/routes.js"></script>', '')]
+  ]) {
+    const saved = read(file);
+    await confirm();
+    write(file, broken);
+    assert.equal(call(serve, sandbox.location.next).status, 204, file);
+    await preserved(/已保留本轮/);
+    await peer.tick();
+    assert.equal(peer.events.at(-1).changed, true, 'Only the navigating window saw a failure');
+    write(file, saved);
+    await session.tick();
+  }
+
+  await confirm();
+  write(routeFile, example);
+  assert.equal(call(serve, sandbox.location.next).status, 204);
+  await preserved(/已还原/);
+  write(routeFile, JSON.stringify({...JSON.parse(example), name:'更新测试'}));
+  await session.tick();
+
+  const mapFile = 'Field/Maps/custom.json', map = read(mapFile);
+  await confirm();
+  write(mapFile, '{');
+  assert.equal(call(serve, sandbox.location.next).status, 204, 'A failed Field read must not reset a live attempt');
+  await session.tick();
+  assert.equal(events.at(-1).type, 'error');
+  assert.match(events.at(-1).message, /custom\.json/);
+  assert.equal(sandbox.Arena.catalog.routes, live);
+  write(mapFile, map);
+  await session.tick();
+  assert.equal(events.at(-1).type, 'ready');
+  assert.equal(events.at(-2).changed, true);
+
+  // A cached route batch cannot mask a module edit on an ordinary poll.
+  write(catalog, conflict);
+  await preserved(/samples\/catalog\.js/);
+  write(catalog, original);
+  await session.tick();
+
+  await confirm();
+  write(catalog, conflict);
+  assert.equal(call(serve, sandbox.location.next).status, 204, 'Changed catalog invalidates a reviewed batch');
+  await preserved(/samples\/catalog\.js/);
+  await session.tick();
+  assert.match(desktop.routeError, /重新打开/);
+  write(catalog, original);
+  await session.tick();
+
+  // Swap after the scan, while assembling the page. The actual inlined bytes
+  // must agree with the validator even if the next poll sees the old file again.
+  await confirm();
+  const {readFileSync} = fs;
+  try {
+    fs.readFileSync = (file, ...args) => {
+      if (file === path.join(root, 'Arena/index.html')) write(catalog, conflict);
+      return readFileSync(file, ...args);
+    };
+    assert.equal(call(serve, sandbox.location.next).status, 204);
+  } finally {
+    fs.readFileSync = readFileSync;
+    write(catalog, original);
+  }
+  await preserved(/已保留本轮/);
+  await session.tick();
+  await confirm();
+  const replacement = call(serve, sandbox.location.next);
+  assert.equal(replacement.status, 200);
+  const loaded = client(serve, replacement, sandbox.location.next);
+  assert.equal(loaded.sandbox.Arena.catalog.routes.find(r => r.extension).name, '更新测试');
+  for (const current of [session, peer, loaded]) current.hide(false);
+  write(routeFile, example);
 }
 
 // One JSON file per contribution, plus the original counter.json. Count

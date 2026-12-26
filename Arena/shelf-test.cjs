@@ -84,6 +84,10 @@ invalid(c=>{ route(c,'drive').requirements.story=false; });
 invalid(c=>{ route(c,'ember').requirements.fire=false; });
 invalid(c=>{ route(c,'storm').path.reverse(); });
 invalid(c=>{ const same=copy(route(c,'breakthrough')); same.id='clone'; same.requirements.tier=4; c.routes.push(same); });
+invalid(c=>{ const same=copy(route(c,'breakthrough')); same.id='guided-clone'; same.outcome='punch';
+  same.requirements.tier=3; c.routes.unshift(same); });
+invalid(c=>{ const jump=copy(route(c,'rising')); jump.id='double-jump'; jump.outcome='jump';
+  jump.alternative=true; c.routes.push(jump); });
 invalid(c=>{ c.policy.window=0; });
 invalid(c=>{ delete c.policy.weights.rush; });
 const presets=A.presets;
@@ -130,8 +134,10 @@ equal(exist('field',city.id).name,city.name);
 equal(exist('route',example.id).owner,sources[0]);
 const live=S.items, maps=A.maps, origins=A.fieldOrigins;
 const broken=copy(raw);
-broken.encounters[0].entities[0].x=-10;
-throws(()=>A.loadField(broken));
+const encounter=broken.encounters.find(e=>e.mapId==='city-07');
+ok(encounter?.entities.length,'city-07 needs a placement for the out-of-bounds test');
+encounter.entities[0].x=-10;
+throws(()=>A.loadField(broken),/人偶越界/);
 equal(S.items,live);
 equal(A.maps,maps);
 equal(A.fieldOrigins,origins);
@@ -149,7 +155,7 @@ try {
 } finally { C.motions[0].duration=before; }
 A.loadRoutes([]);
 equal(S.find('route',example.id),undefined);
-equal(S.items.length,initial.length);
+equal(S.items.length,live.length-1); // Remove the single extension, retaining all loaded Field maps.
 
 for (const mode of ['free','growth']) {
   const game=A.create({config:{mode,tier:2,story:true,awakened:true,proficiency:40}});

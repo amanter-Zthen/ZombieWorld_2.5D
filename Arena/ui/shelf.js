@@ -10,7 +10,49 @@
     ['场景', ['field']]
   ];
   const pageSize = 8;
-  let kind = '', search = '', page = 1, capacityOpen = false, inventory;
+  let kind = '', search = '', page = 1, capacityOpen = false, inventory, guidedShelf;
+
+  // An inventory spans every guided tier and mode. Inspecting it never writes
+  // this catalog query to the player. Historical samples have no equip links.
+  function shelfFor(config) {
+    const source = window.Arena.shelf;
+    if (!config.guided) return source;
+    if (guidedShelf?.source === source.items) return guidedShelf;
+    const book = window.ArenaRecipes({guided:true,mode:'free',tier:5});
+    const outcomes = new Set(book.outcomes.map(o => o.id));
+    const motions = new Set(book.motions.map(m => m.id));
+    const visuals = new Set(book.motions.map(m => m.visualId));
+    const items = [], archive = [], byId = new Map(), groups = new Map();
+    function historical({kind,key}) {
+      if (kind === 'route') return !book.byId.has(key);
+      if (kind === 'preset') return key !== 'kits.body';
+      if (kind === 'outcome' || kind === 'effect') return !outcomes.has(key);
+      if (kind === 'motion') return !motions.has(key);
+      if (kind === 'visual') return !visuals.has(key);
+      return false;
+    }
+    for (let item of source.items) {
+      if (historical(item)) {
+        item = {...item,archived:true};
+        archive.push(item);
+      } else {
+        if (item.kind === 'route' && !item.extension) {
+          const row = book.byId.get(item.key);
+          const mode = row.trial ? '创造模式试招' : '两键衔接';
+          item = {...item,name:row.name,tier:row.tier,
+            description:`${row.keys} · K${row.tier} 起 · ${mode} · ${row.description}`,
+            dependencies:item.dependencies.map(id => id.startsWith('outcome:') ? 'outcome:' + row.outcome : id)};
+        }
+        items.push(item);
+        if (!groups.has(item.kind)) groups.set(item.kind,[]);
+        groups.get(item.kind).push(item);
+      }
+      byId.set(item.id,item);
+    }
+    groups.set('archive',archive);
+    return guidedShelf = {source:source.items, items, archive, categories:source.categories,
+      get:id => byId.get(id), list:kind => groups.get(kind) || []};
+  }
 
   // Passive names recur at different tiers. The tier is part of the binding.
   function caption(item) {
@@ -22,7 +64,7 @@
     if (inventory?.items === shelf.items) return inventory;
     const categories = new Map(shelf.categories.map(c => [c.id, c.name]));
     const names = new Map(), terms = new Map();
-    for (const item of shelf.items) {
+    for (const item of shelf.archive ? [...shelf.items,...shelf.archive] : shelf.items) {
       const key = nameKey(item);
       names.set(key,(names.get(key) || 0) + 1);
       terms.set(item,[caption(item), item.id, item.code, item.branchId, item.owner,
@@ -45,16 +87,27 @@
       <summary data-focus="shelf-capacity">容量与复用</summary>
       <dl>
         <dt>扩展配方</dt><dd data-capacity="optional">${total - book.builtIns.length} / ${A.routeLimits.maxRoutes} 条 · 内置 ${book.builtIns.length} 条另计</dd>
-        <dt>可用 / 已载入</dt><dd data-capacity="effective">${A.activeRoutes(config).length} / ${total} 条</dd>
+        <dt>${config.guided ? '可用 / 本阶' : '可用 / 已载入'}</dt><dd data-capacity="effective">${A.activeRoutes(config).length} / ${window.ArenaRecipes(config).rows.length} 条</dd>
         <dt>出招顺序</dt><dd data-capacity="paths">${book.pathCount} 种 · 同序只计一次</dd>
         <dt>动作复用</dt><dd data-capacity="reuse">${total} 条配方 · ${book.byMotion.size} 个动作${shared ? ' · ' + shared + ' 个共用' : ''}</dd>
         <dt>全库手绘</dt><dd data-capacity="drawings">${estimates.join(' · ')}</dd>
       </dl>
-      <p>按当前配招和条件统计可用连招。已载入的样板仍待创作者确认。</p>
+      <p>按当前配招和条件统计可用连招。${config.guided ? '全库容量含旧版归档。' : ''}已载入的样板仍待创作者确认。</p>
     </details>`;
   }
 
   function jump(item, ui) {
+    if (item.archived) return '';
+    const config = ui.game.config;
+    if (config.guided) {
+      const book = window.ArenaRecipes(config);
+      if (item.kind === 'route' && !book.byId.has(item.key)) return '';
+      if (item.kind === 'motion' && !book.motions.some(m => m.id === item.key)) return '';
+      if (item.kind === 'visual' && !book.motions.some(m => m.visualId === item.key)) return '';
+      if (['outcome','effect'].includes(item.kind) && !book.outcomes.some(o => o.id === item.key)) return '';
+      if (item.kind === 'ability' && !config.tier && window.Arena.catalog.abilities.some(a =>
+        a.id === item.key && a.kind === 'element')) return '';
+    }
     const label = ui.sampleAction(item), esc = ui.escape;
     return label ? `<button type="button" class="minor shelf-jump" data-sample-jump="${esc(item.id)}"
       data-focus="jump-${esc(item.id)}" aria-label="${esc(label)} · ${esc(caption(item))}">${esc(label)}</button>` : '';
@@ -64,7 +117,7 @@
   function detail(item, ui, nested = false) {
     const state = {};
     ui.tune('样板详情', host => {
-      const shelf = window.Arena.shelf, esc = ui.escape;
+      const shelf = shelfFor(ui.game.config), esc = ui.escape;
       const category = kind => shelf.categories.find(c => c.id === kind)?.name || '样板';
       const links = item.dependencies;
       const link = id => {
@@ -80,7 +133,7 @@
       host.innerHTML = `<article class="shelf-detail">
         <div class="row spread">
           ${nested ? `<button type="button" data-shelf-back><span class="icon">${ui.icon('left')}</span>返回上项</button>` : ''}
-          <span class="shelf-pending">实验样板 · 待创作者确认</span>
+          <span class="shelf-pending">${item.archived ? '旧版归档 · 仅供查阅' : '实验样板 · 待创作者确认'}</span>
         </div>
         <div class="section">
           <div class="row spread"><h3>${esc(caption(item))}</h3>${jump(item, ui)}</div>
@@ -117,16 +170,17 @@
   }
 
   panels.shelf = (host, ui) => {
-    const shelf = window.Arena.shelf, esc = ui.escape;
+    const shelf = shelfFor(ui.game.config), esc = ui.escape;
     const {categories,names,terms} = inventoryFor(shelf);
     let config = ui.game.config;
-    if (!categories.has(kind)) kind = '';
+    if (!categories.has(kind) && !(kind === 'archive' && shelf.archive)) kind = '';
     const other = [...categories.keys()].filter(id => !groups.some(([, ids]) => ids.includes(id)));
     const options = [...groups, ['其他', other]].map(([name, ids]) => {
-      const entries = ids.filter(id => categories.has(id)).map(id =>
+      const entries = ids.filter(id => categories.has(id) && shelf.list(id).length).map(id =>
         `<option value="${esc(id)}">${esc(categories.get(id))} · ${shelf.list(id).length}</option>`);
       return entries.length ? `<optgroup label="${name}">${entries.join('')}</optgroup>` : '';
     });
+    if (shelf.archive?.length) options.push(`<optgroup label="仅供查阅"><option value="archive">旧版归档 · ${shelf.archive.length}</option></optgroup>`);
     host.innerHTML = `<section class="shelf">
       <div class="shelf-filters">
         <select id="shelfKind" aria-label="样板分类"><option value="">全部分类</option>${options.join('')}</select>
@@ -153,9 +207,13 @@
     // search, page and current keyboard target in place when it does.
     ui.onFrame(() => {
       if (ui.game.config === config) return;
+      if (config.guided !== ui.game.config.guided) return ui.refresh();
+      const updateLinks = !ui.watching && config.guided &&
+        (config.tier !== ui.game.config.tier || config.mode !== ui.game.config.mode);
       config = ui.game.config;
       find('[data-capacity="effective"]').textContent =
-        window.Arena.activeRoutes(config).length + ' / ' + window.Arena.catalog.routes.length + ' 条';
+        window.Arena.activeRoutes(config).length + ' / ' + window.ArenaRecipes(config).rows.length + ' 条';
+      if (updateLinks) draw(page);
     });
     let matches = [];
 
@@ -199,6 +257,7 @@
     function filter(target = 1) {
       kind = selector.value;
       search = input.value;
+      find('.shelf-pending').textContent = kind === 'archive' ? '旧版归档 · 仅供查阅' : '样板 · 待创作者确认';
       const query = search.trim().toLowerCase();
       const words = query.split(/\s+/).filter(Boolean);
       matches = kind ? shelf.list(kind) : shelf.items;

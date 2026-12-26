@@ -18,18 +18,25 @@
   // Per-file bindings are captured so a changed route cannot silently steal an old input.
   // A successful route load replaces its array. Reuse the exact protocol bytes
   // across resets. New games and imports also check for edits within a source row.
-  let revision, signature;
-  function rules(verifySource=false) {
+  // Version 3 keeps the exact historical wire format and dispatch. Version 4
+  // records both switches, including changes made during a take.
+  const modernRules = rules => typeof rules === 'string' && rules.startsWith('[4,');
+  const upgrade = rules => '[4,' + rules.slice(3);
+  let revision, signature, guidedSignature;
+  function rules(verifySource=false,modern=false) {
     const sources = [C.routes,C.abilities,C.outcomes,C.motions,C.tags,C.policy,A.shelf?.items,
       C.routes.length,C.abilities.length,C.outcomes.length,C.motions.length,C.tags.length];
-    if (!verifySource && revision?.every((v,i) => v === sources[i])) return signature;
+    if (!verifySource && revision?.every((v,i) => v === sources[i])) return modern ? guidedSignature : signature;
     const current = JSON.stringify([3,C.policy,C.abilities.map(a => [a.id,a.kind,a.outcomes]),
       C.routes.map(r => [r.id,r.path,r.outcome,r.trial,r.requirements,!!r.alternative]),
       C.tags.map(t => [t.id,t.default,t.player,t.target]), C.outcomes.map(o => [o.id,o.motionId,o.hit,o.elements]),
       C.motions.map(m => [m.id,m.duration,m.wind,m.active,m.cancel,m.travel,m.distance,m.height])]);
     revision = sources;
-    if (signature !== current) signature = current;
-    return signature;
+    if (signature !== current) {
+      signature = current;
+      guidedSignature = upgrade(current);
+    }
+    return modern ? guidedSignature : signature;
   }
 
   // Reconstruct trusted records using the live field and configuration validators.
@@ -43,7 +50,7 @@
   }
   function matchesRules(candidate) {
     if (typeof candidate !== 'string') return false;
-    const current = rules(true);
+    const current = rules(true,modernRules(candidate));
     if (candidate === current) return true;
     if (candidate.length !== current.length) return false;
     // The desktop ignores key order in extension requirements. Older tapes
@@ -63,8 +70,15 @@
       return JSON.stringify(data) === current;
     } catch { return false; }
   }
-  function readConfig(raw) {
+  function readConfig(raw,modern) {
     const clean = A.settings(null,raw);
+    if (!modern) {
+      verify(clean.guided === false && clean.focus === true);
+      if (!Object.hasOwn(raw || {},'guided') && !Object.hasOwn(raw || {},'focus')) {
+        delete clean.guided;
+        delete clean.focus;
+      }
+    }
     verify(exact(raw,Object.keys(clean)));
     for (const [key,value] of Object.entries(clean)) {
       if (key === 'slots') verify(Array.isArray(raw.slots) && raw.slots.length === 3 &&
@@ -156,7 +170,7 @@
       integer(raw.duration) && raw.duration >= 0 &&
       Array.isArray(raw.commands) && raw.commands.length <= 200000);
     const map = A.validateMap(raw.map);
-    const config = readConfig(raw.config);
+    const modern = modernRules(raw.rules), config = readConfig(raw.config,modern);
     let previous = 0;
     const commands = Array.from(raw.commands,row => {
       verify(row && integer(row.at) && row.at >= previous && row.at <= raw.duration);
@@ -183,9 +197,13 @@
           verify(shape());
           return {at,type};
         case 'configure':
-          if (shape('patch')) return {at,type,patch:readPatch(row.patch,config)};
+          if (shape('patch')) {
+            const patch = readPatch(row.patch,config);
+            verify(modern || (!Object.hasOwn(patch,'guided') && !Object.hasOwn(patch,'focus')));
+            return {at,type,patch};
+          }
           verify(shape('config'));
-          return {at,type,config:readConfig(row.config)};
+          return {at,type,config:readConfig(row.config,modern)};
         default: verify(false);
       }
     });
@@ -229,6 +247,13 @@
     const old = s.action, m = motion(edge.motionId), o = outcome(edge.outcomeId);
     const transition = old ? {motionId:old.motionId,outcomeId:old.outcomeId,age:old.age,
       duration:old.duration,dx:old.dx,dy:old.dy,blend:C.policy.blend} : null;
+    if (transition && s.guided) {
+      // Keep one outgoing frame, independent of the new cast's facing, height,
+      // contact overlay and clock. Never retain another transition or queue.
+      const {x,y,z,vx,vy,vz,walk,fx,fy,recover,turn} = s.player;
+      Object.assign(transition,{player:{x,y,z,vx,vy,vz,walk,fx,fy,recover,turn},
+        tick:s.tick-1,shape:old.lastShape || null,castId:old.castId,routeId:old.routeId,inputId:old.inputId});
+    }
     const castId = 'cast-' + (++s.castSeq);
     // A finishing press can be buffered before the wind reaches a target.
     // Resolve its evidence at the handoff, never from a nearby unrelated cast.
@@ -246,13 +271,12 @@
   function nextAction(s,config) {
     const current = s.action, next = s.queue[0];
     if (!next) return;
-    // A committed recipe is a sequence of visible cues. Keep each prefix and
-    // shorten only the blend into the next action. A late diving hit may cut
-    // a dash just before landing while a buffered ordinary dash never hovers.
+    // Guided prefixes and normal follow-ups use exactly the same safe join.
+    // Rules v3 recordings require the old shortened and late-dive cancels.
     if (current) {
       const m = motion(current.motionId);
-      let cancel = m.cancel;
-      if (!current.routeId && next.routeId && next.inputId === current.inputId + 1) {
+      let cancel = config.guided ? A.handoff(m) : m.cancel;
+      if (!config.guided && !current.routeId && next.routeId && next.inputId === current.inputId + 1) {
         cancel = current.outcomeId === 'jump' ? m.cancel : Math.min(m.cancel,m.wind + 6);
         if (next.outcomeId === 'slam' && s.player.z > 0 && s.player.z < 11 && s.player.vz < 0)
           cancel = Math.min(cancel,3);
@@ -262,14 +286,24 @@
     cast(s,A.consume(s,config));
   }
   function advance(s,config) {
+    const window = config.guided && config.focus && A.guidedWindow(s,config);
     s.clock++;
     if (s.stop > 0) { s.stop--; return; }
+    // Advance by an exact rational number of world ticks. On a press the
+    // queue closes this window immediately and the next tick runs at 1x.
+    if (window && window.span < window.total) {
+      const a = s.action;
+      a.phase = (a.phase || 0) + window.span;
+      if (a.phase < window.total) return;
+      a.phase -= window.total;
+    }
     s.tick++;
     nextAction(s,config);
     const previousZ = s.player.z;
     A.advance(s,config);
     if (previousZ > 0 && s.player.z <= 0) s.jumpId = null;
     const a = s.action;
+    if (config.guided && a && s.shape) a.lastShape = s.shape;
     if (a?.outcomeId === 'storm' && a.age === motion(a.motionId).wind && !a.confirmedTargets.length)
       emit(s,'link_missed','风雷折击 · 未衔接到回风命中的目标',
         {cast_id:a.castId,linked_cast_id:a.link?.castId ?? null,outcomeId:a.outcomeId,routeId:a.routeId});
@@ -282,16 +316,22 @@
 
   function create(options={}) {
     let config = A.settings(null,options.config), s, recording, defaults, playback, cursor;
-    function start(map,seed,settings,setup,reverted=false) {
+    function start(map,seed,settings,setup,reverted=false,source=null) {
       s = initial(map,seed,setup);
       config = settings;
+      s.guided = config.guided;
       // Keep the original read-only baseline even if another game loads a new
       // catalog. Only a standalone tape needs every flag materialized.
       defaults = A.routeDefaults(config.mode);
       const snapshot = {};
       for (const key of Object.keys(config))
         snapshot[key] = key === 'routes' ? A.routeChanges(null,config) : config[key];
-      recording = {schema,rules:rules(!recording),seed,duration:0,map:clone(map),config:clone(snapshot),commands:[]};
+      const protocol = source?.rules || rules(!recording,config.guided || !config.focus);
+      if (!modernRules(protocol) && !Object.hasOwn(source?.config || {},'guided')) {
+        delete snapshot.guided;
+        delete snapshot.focus;
+      }
+      recording = {schema,rules:protocol,seed,duration:0,map:clone(map),config:clone(snapshot),commands:[]};
       if (setup) recording.setup = clone(setup);
       if (reverted) { s.resetWarning = layoutWarning; recording.revertedSetup = true; }
       playback = null;
@@ -316,9 +356,15 @@
           return A.input(s,config,row.slot);
         case 'configure': {
           const next = prepared || (row.patch ? A.settings(config,row.patch) : A.settings(null,row.config));
-          if (config.mode !== next.mode || config.slots.some((v,i) => next.slots[i] !== v))
+          // Changing the eligible set cannot revive a partly played prefix.
+          // Focus and the cooldown for future commitments leave it intact.
+          const revised = config.guided && (!row.patch ||
+            Object.keys(row.patch).some(key => key !== 'focus' && key !== 'cooldown'));
+          if (config.mode !== next.mode || config.slots.some((v,i) => next.slots[i] !== v) ||
+              config.guided !== next.guided || revised)
             s.history.length = 0;
           config = next;
+          s.guided = config.guided;
           return config;
         }
         case 'place': {
@@ -389,6 +435,14 @@
     function configure(patch) {
       if (playback) return config;
       const next = A.settings(config,patch), delta = changes(config,next);
+      if (!modernRules(recording.rules) && (next.guided || !next.focus)) {
+        // A UI can opt in after spawn, even after resuming an old recording.
+        // Mark its earlier inputs explicitly as legacy before appending edits.
+        recording.rules = upgrade(recording.rules);
+        const legacy = {guided:false,focus:true};
+        Object.assign(recording.config,legacy);
+        for (const row of recording.commands) if (row.config) Object.assign(row.config,legacy);
+      }
       return Object.keys(delta).length ? command('configure',{patch:delta},next) : config;
     }
     reset(options);
@@ -396,6 +450,12 @@
       get state() { return s; },
       get config() { return config; },
       reset,stopReplay,activeOutcomes,configure,
+      offer() {
+        const window = A.guidedWindow(s,config);
+        if (!window) return null;
+        const {keys,left,total,rate} = window;
+        return {keys,left,total,rate};
+      },
       gate(id) { return A.gate(config,id); },
       pause(on = !s.paused) { return (s.paused = !!on); },
       step(ticks=1) {
@@ -447,8 +507,7 @@
       },
       replay(raw) {
         const tape = validateTape(raw);
-        start(tape.map,tape.seed,tape.config,tape.setup,tape.revertedSetup);
-        recording.rules = tape.rules;
+        start(tape.map,tape.seed,A.settings(null,tape.config),tape.setup,tape.revertedSetup,tape);
         playback = tape;
         s.replaying = true;
         playDue();

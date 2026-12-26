@@ -2,7 +2,58 @@
 
 Open [Skills/Open.cmd](../Skills/Open.cmd) on Windows with Node 24, or run `node Arena/desktop.cjs` from the project root. The read-only host uses `127.0.0.1:47632`. If no window opens, use the address it prints. For built-in play without Node, open [index.html](index.html) in a browser. Keep the adjacent project folders in place.
 
+Choosing a skill to develop? Start with the [creator skill candidates](samples/README.md#creator-skill-candidates) and [current assignments](../Coordination/Dispatch.md). Reserved concepts stay outside the playable list.
+
 ## First comparison
+
+Open **招式 → 招式监制** for the [current visual pass](samples/README.md#art-direction-pass). **待监制** lists ready main studies awaiting approval in completion order. Use the arrows or select a name directly. New studies join the list when the updated scripts load. The same browser tab remembers the active pending study when session storage is available. Linked techniques appear under their parent. Select one to play it on its own. Repeat its displayed keys in order or choose **整招** to return.
+
+Each new study labels its buttons with the base technique and its family, **体术** or **元素**. Open **按键来源** to see the source and the role of each press in **设计档案**. Each elemental technique has its own one-key performance under the main move. **基础待定** or **待补单招** flags missing or unverified source data in an incomplete bundle. Rehearsing a sequence leaves the street loadout unchanged.
+
+## Approved visual library
+
+Choose **招式 → 招式监制 → 已入库**. The [registry](content/art-library.js) records creator decisions in the order shown here. Approval covers the visual performance only. The tiers describe its presentation. Campaign unlocks, balance and street bindings remain separate.
+
+| Order | Performance | Element and visual tier | Rehearsal inputs | Source and additional dependencies |
+| --- | --- | --- | --- | --- |
+| 1 | 上勾气冲 `rising` | E-06 风 · K4 | 1 位移 → 2 掌中孕风 → 3 跳跃 | [lift](samples/lift.js) · [wind](samples/wind.js) · [joins](samples/joins.js) · [accents](samples/accents.js) |
+| 2 | 坠地震击 `falling` | E-05 土 · K3 | 1 跳跃 → 2 前扑 → 3 震地 | [dive](samples/dive.js) · [joins](samples/joins.js) · [accents](samples/accents.js) |
+| 3 | 位移接直拳 `drive` | E-06 风 · K3 | 1 位移 → 2 风拳 | [punch](samples/punch.js) · [wind](samples/wind.js) · [joins](samples/joins.js) · [accents](samples/accents.js) |
+| 4 | 掌中孕风 `orb` | E-06 风 · K3–4 | 2 掌中孕风 | [wind](samples/wind.js) |
+| 5 | 游藤绞缚 `briar` | E-02 木 · K2 | 1 位移 → 2 缠藤 | [briar](samples/briar.js) · [catalog](samples/catalog.js) |
+
+**掌中孕风** is an approved standalone throw. Under **游藤绞缚**, select **2 缠藤** (`briarbind`) to play the linked close bind. It has no separate approval. Choose **整招** to return.
+
+All entries share [sequence](core/sequence.js), [performance](samples/performance.js), [direction](core/direction.js) and [view](core/view.js). Run `node Arena/review-test.cjs` from the project root to verify library playback, linked moves and layer controls. Run `node tools/check-project.cjs studio` for the wider project including drafts.
+
+## Pending review
+
+These main studies remain in **待监制**. The numbered buttons below are the active slots. Each linked move plays in the same viewer with its own layers, seek points and feedback.
+
+| Main study | 1 | 2 | 3 | Linked performances |
+| --- | --- | --- | --- | --- |
+| 崩岳裂地 · K4 | 浮岩 | 跳跃 | 撼地 | 1 浮岩 (K3), 3 撼地 (K3) |
+| 踏风折返 · K3 | 跳跃 | 踏风 | 攻击 | 2 踏风 (K3) |
+| 踏浪翻踢 · K3 | 引潮 | 位移 | 跳跃 | 1 引潮 (K2) |
+| 紫霄雷庭 · K5 | 贯星雷梭 | 位移 | 凌霄引雷 | 1 贯星雷梭 (K3), 3 凌霄引雷 (K4) |
+| 孤锋凝刃 · K4 | 凝刃 | 跳跃 | 攻击 | 1 凝刃, 1 → 3 持刀斜劈, 1 → 2 位移 → 3 横冲长斩 |
+| 焰凰掠地 · K4 | 火焰附身 | 跳跃 | 攻击 | 1 火焰附身, 1 → 2 附焰跳跃, 1 → 3 附焰横扫, 1 → 2 附焰冲刺 (2 位移) |
+
+Under **焰凰掠地**, let **附焰跳跃** land on its own or press **3** to branch into the airborne release. Watch the caster recoil as the phoenix dives and skims through the dummy. **附焰冲刺** uses the alternate slot 2 loadout **位移**. Each preview keeps its own layer selection. The street's **喷焰** remains unchanged.
+
+Under **崩岳裂地**, press **1** in **浮岩** to send the gathered stones forward. The first hit drives the upright dummy halfway into the street. The stones pile into a compact mound with its tilted head peeking out of the upper slope. The mound fractures and the dummy rises back to street level. Press **3** in **撼地** to break the ground around the caster. The full move carries those stones into the jump and drives them down with the palm strike to split the street.
+
+Under **孤锋凝刃**, select **凝刃** and press **1**. The saber forms and remains in the hand without hitting the dummy. While armed, press **3** or choose **接持刀斜劈** to use a diagonal saber cut in place of the unarmed sweep. **持刀斜劈** also plays the short sequence **1 → 3** from the beginning.
+
+Choose **横冲长斩** for the grounded **1 凝刃 → 2 位移 → 3 攻击** combo. The shoulder-led rush carries a low, level sweep into a forward gathering step. Choose **整招** for the airborne **1 凝刃 → 2 跳跃 → 3 攻击** combo. These choices apply only in rehearsal.
+
+## Playback controls
+
+Choose **播放整招** or enter the numbered cues at your own pace. Each performance starts at its first pose after the final input. The **子弹时间** switch shares the street setting and lets you compare the surrounding motion at the same frame. The **1×** button changes playback speed independently. Use **只看素体** to inspect movement, **独看** to jump to an effect’s representative frame or **设计档案** for intent, tier and pose notes. Each study keeps one optional local draft of its layers and feedback. Only the creator decides which studies enter the library.
+
+## Street controls and earlier physical trials
+
+The isolated performance uses a staged dummy and authored reactions. **街区试旧版体术** returns to the physical street test with a reversible kit. The street still uses the following keys and timing.
 
 Move with **WASD** or drag the street. Use **1 / 2 / 3** or **← / ↓ / →** for 位移 / 攻击 / 跳跃. **Space** pauses, **R** retries, **Q / E** switch panels and **Esc** dismisses the current dialog or panel. Detailed settings open on demand.
 
@@ -12,14 +63,11 @@ Arena opens in **创造模式**. Switch at the top left or in **试验**. **规�
 | --- | --- | --- |
 | 创造模式 · 基础体术 | 1 → 3 → 2 | 上勾气冲 lifts a nearby target. |
 | Same setup, reversed opening | 3 → 1 → 2 | 坠地震击 lands and strikes the ground. Compare where the impact begins. |
-| 基础体术 · 试验 → 调配 → 一阶觉醒 | 1 → 2 | Check the brief contact pause and light push of 滑步突刺. |
-| Same bindings · 试验 → 调配 → 二阶突破 | 1 → 2 | 腾跃震击 vaults and lands with a radial impact. |
-| 试验 → 调配 → 二阶控火 · choose 异能 once from a fresh allocation | 火焰 → 攻击 | 焰弧横扫 sweeps a fire arc. Lower 火系精通度 below 30 and check the gate reason. |
-| 二阶突破 · acquire only 风系 and 雷系 · set both masteries to 30 or above · choose 异能 twice from a fresh allocation | 风系 → 雷系 | Check how wind sets up a small lightning follow-through in 风雷折击. This trial grants no campaign F2 unlock. |
+| Both modes · K1 and higher | 1 → 2 | Practice 位移接直拳 with the existing straight punch. The guided street allows this drill before awakening. The campaign still requires awakening and story progress. |
 
-Use **规则模式** for the four progression examples. Press **Esc** after selecting a preset and check the displayed keys before trying a move. **试验 → 调配** separates tier, awakening, story, acquisition, proficiency and individual mastery. Changing tier alone grants no element. K3–K5 currently retain qualified lower-tier moves. [Story v4.1.1](../Story/Contracts/README.md) owns campaign progression, saves and unlocks.
+K0 has basic singles. The left tier and **招式 → 按阶选招** share the current player's selection. **子弹时间** slows eligible windows. Press the highlighted final key during the gauge. Turning it off leaves the physical opening intact. The guided player keeps older recipe experiments under **样板 → 旧版归档** for reference. [Story v4.1.1](../Story/Contracts/README.md) owns campaign progression, saves and unlocks.
 
-For [move acceptance](samples/README.md#move-acceptance), compare the three elemental singles on one target. Look for a short wind crescent, a sustained close fire jet and a pointed lightning discharge. In the K2 sequence, aim the follow-through at a target actually hit by wind. Compare a whiff, immunity, turning away and a late press. The sequence should add at most one linked lightning hit.
+Use [move acceptance](samples/README.md#move-acceptance) for a later implementation pass. The legacy K2 wind and lightning sequence remains available to historical tests and recordings.
 
 The built-in catalog covers the three physical pillars, fire, wind and thunder. The project check prints current totals for moves, recipes and motion slots. Those slots include locomotion and target reactions. The [long-term production estimate](../Coordination/Dispatch.md) counts active techniques separately from motion slots and drawings.
 
@@ -45,9 +93,11 @@ In **创造模式**, review the proposed keys and **详情**. **返回招式** o
 
 1. Edit [tiers.js](samples/tiers.js) for design references. `stages` holds tier guidance, `disciplines` groups candidates by story ID and `pairs` lists potential combinations. Keep ice under water (`E-03b` under `E-03`). Unbound candidates carry display text only.
 2. For playable content, bind a [catalog](samples/catalog.js) ability to its explicit story ID and register the outcome and motion. Add the recipe with its input order and gates. The [tier browser](ui/tiers.js) reads the resulting skills and growth routes.
-3. An upgrade uses the same input with a different authored outcome and a higher eligibility gate. For example, `drive` becomes `breakthrough` when qualified. Verify the change to movement, contact or follow-through, then check the winner with `game.gate(routeId)`. Stat tuning alone leaves the technique count unchanged.
+3. An upgrade uses the same input with a different authored outcome and a higher eligibility gate. The [archived unguided example](JOURNEY.md#archived-regression-cases) replaces `drive` with `breakthrough`. The guided street keeps its own practice set. Verify the change to movement, contact or follow-through, then check the winner with `game.gate(routeId)`. Stat tuning alone leaves the technique count unchanged.
 
 Add or edit [route JSON](samples/routes/README.md) for recipes using existing outcomes. The desktop checks for changes alongside Field. Open **招式有更新** to review counts and example files. **暂不载入** keeps playing. Finish recording or replay before choosing **重新载入**. Only the reviewed revision can load. An invalid or superseded edit leaves the attempt intact. Reloading starts a new attempt and clears temporary placements, rule settings and unsaved previews. Saved records remain in browser storage, but playback may require the earlier route files.
+
+The desktop can pick up recipe JSON while open. When a confirmed replacement fails to assemble, the previous window stays on the current attempt and reports the failure on its next check. Changes to `content/tags.js`, `samples/catalog.js` or `content/routes.js` require saving the current take and reopening the desktop after all its windows have closed.
 
 ## Power and passive previews
 

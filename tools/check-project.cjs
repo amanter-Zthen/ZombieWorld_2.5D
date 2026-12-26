@@ -4,6 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
+const {checkCampaign,checkArenaStory}=require('./check-alignment.cjs');
 const vm=require('node:vm');
 const root=path.dirname(__dirname);
 const local=f=>path.join(root,f);
@@ -13,6 +14,18 @@ const manifest=json('workspaces.json'),profile=process.argv[2]||'full';
 assert.equal(manifest.schema,'zombie-workspaces/1');
 assert(Object.hasOwn(manifest.profiles,profile),'Use full, studio or engine');
 const complete=profile==='full';
+// A missing document or an unfinished rehearsal should not hide regressions
+// in independent workspaces. Every failed check still fails the command.
+const failures=[];
+function audit(label,check){
+  try{check();}
+  catch(error){
+    failures.push(label);
+    const reason=error.code==='ERR_ASSERTION' ? error.message :
+      (Number.isInteger(error.status) ? 'exit '+error.status : error.stack);
+    console.error('FAILED',label,reason);
+  }
+}
 const names=new Map();
 function checkFile(file,from){
   const parts=file.replace(/\/$/,'').split('/');
@@ -57,7 +70,7 @@ if(complete){
       if(!target||/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target))continue;
       target=path.posix.normalize(path.posix.join(path.posix.dirname(f),decodeURIComponent(target)));
       if(f==='AGENTS.md'&&target==='WorkspaceData/Publish/README.md')continue;
-      checkFile(target,f);links++;
+      audit(f+' → '+target,()=>{checkFile(target,f);links++;});
     }
   }
   for(const f of ['.github/ISSUE_TEMPLATE/skill.yml','.github/ISSUE_TEMPLATE/story.yml','.github/ISSUE_TEMPLATE/feedback.yml']){
@@ -68,23 +81,33 @@ if(complete){
   for(const file of legacy.catalogs)checkFile(file,'legacy sources');
   for(const ref of legacy.references)assert(read(ref[3]).includes(ref[4]),'Check historical reference '+ref[0]);
   console.log('Local Markdown links:',links,'Legacy modules:',legacy.modules.length,'References:',legacy.references.length);
-  checkStory();
+  audit('Story atlas and anchors',checkStory);
 }
-checkArena();
-const runtime=require('../Kinetics/runtime.cjs');
-const {simulation,catalog,field}=runtime.engine();
-const scenes=field.compile(require('../Kinetics/field-files.cjs').scan(root));
-for(const {id} of scenes.maps){
-  const scene=field.resolve(scenes,id);
-  const trial=simulation.create({scene});
-  assert.deepEqual(trial.w.targets.map(t=>t.entityId),scene.entities.map(t=>t.id),id);
+audit('Campaign layers',()=>checkCampaign(json('Story/GameSystems/Campaign/layers.json'),
+  json('Story/Contracts/campaign-contracts.schema.json').$defs,complete?json('Story/MapEngine/Atlas.json'):null));
+audit('Arena bundle',checkArena);
+audit('Archived runtime',checkRuntime);
+if(failures.length){
+  console.error('Failed checks ('+failures.length+'):',failures.join(', '));
+  process.exitCode=1;
 }
-console.log('Field:',scenes.maps.length,'layouts,',scenes.enemies.length,'enemy prototypes');
-const g=simulation.create({catalog,seed:713});
-simulation.step(g,{edges:[{slot:1}]});
-assert.equal(g.stats.actions,1);
-const bundle=runtime.bundle(root);
-console.log('Workspace:',profile,'tasks:',tasks,'archived Kinetics bundle:',bundle.revision,'headless input OK');
+
+function checkRuntime(){
+  const runtime=require('../Kinetics/runtime.cjs');
+  const {simulation,catalog,field}=runtime.engine();
+  const scenes=field.compile(require('../Kinetics/field-files.cjs').scan(root));
+  for(const {id} of scenes.maps){
+    const scene=field.resolve(scenes,id);
+    const trial=simulation.create({scene});
+    assert.deepEqual(trial.w.targets.map(t=>t.entityId),scene.entities.map(t=>t.id),id);
+  }
+  console.log('Field:',scenes.maps.length,'layouts,',scenes.enemies.length,'enemy prototypes');
+  const g=simulation.create({catalog,seed:713});
+  simulation.step(g,{edges:[{slot:1}]});
+  assert.equal(g.stats.actions,1);
+  const bundle=runtime.bundle(root);
+  console.log('Workspace:',profile,'tasks:',tasks,'archived Kinetics bundle:',bundle.revision,'headless input OK');
+}
 
 function checkArena(){
   const {play,engine}=manifest.tasks;
@@ -126,6 +149,8 @@ function checkArena(){
   assert.equal(menu.byId.size,api.catalog.routes.length,'The menu must index every recipe');
   for(const row of api.catalog.routes)assert.equal(menu.byId.get(row.id)?.route,row,row.id+' menu binding');
   checkSamples(api,routes,sources);
+  audit('Story and Arena bindings',()=>checkArenaStory(api,read('Story/GameSystems/战斗与成长体系.md'),
+    read('Story/GameSystems/Reference/战斗量化模型.md')));
   for(const {id} of field.maps){
     const game=api.create({mapId:id,seed:713});
     assert.equal(game.state.mapId,id);
@@ -142,9 +167,10 @@ function checkArena(){
     menu.builtIns.length,'built-in recipes,',routes.length+'/'+api.routeLimits.maxRoutes,'optional recipes,',
     motions.length,'motion slots,',tags.length,'tags');
   // Each suite owns its globals and runs without starting a desktop host.
-  for(const file of ['Arena/core-test.cjs','Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
+  for(const file of ['Arena/core-test.cjs','Arena/guided-test.cjs','Arena/joins-test.cjs','Arena/review-test.cjs',
+    'Arena/focus-test.cjs','Arena/input-test.cjs','Arena/seven-test.cjs','Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
     'Arena/builds-test.cjs','Arena/capacity-test.cjs','Arena/recording-test.cjs','Arena/desktop-test.cjs']){
-    execFileSync(process.execPath,[file],{cwd:root,stdio:'inherit',windowsHide:true,timeout:60000});
+    audit(file,()=>execFileSync(process.execPath,[file],{cwd:root,stdio:'inherit',windowsHide:true,timeout:60000}));
   }
 }
 
@@ -221,8 +247,22 @@ function checkStory(){
       for(const [key,val] of Object.entries(r))if(key.endsWith('_location_id'))assert(loc.has(val),r.id+' → '+val);
     }
   }
+  const endings=atlas.time_slices.find(s=>s.id==='SLICE-03_ENDGAME')?.post_shot_chronicle_refs;
+  const regions=atlas.macro_entities;
+  for(const region of [...regions.nations_west_to_east,...regions.public_domains]){
+    assert.equal(endings?.[region.id],region.worldline_file+'#T5','Missing or stale regional ending '+region.id);
+  }
+  const anchors=new Map();
   function walk(node){
-    if(typeof node==='string'&&/^[^\s#]+\.(md|py|png|jpg)(?:#.*)?$/i.test(node))checkFile(scope+node.split('#')[0],'Atlas');
+    if(typeof node==='string'&&/^[^\s#]+\.(md|py|png|jpg)(?:#.*)?$/i.test(node)){
+      const [file,fragment]=node.split('#');
+      checkFile(scope+file,'Atlas');
+      if(fragment && file.endsWith('.md')){
+        if(!anchors.has(file))anchors.set(file,new Set(Array.from(
+          story(file).matchAll(/<a\s+id=["']([^"']+)["']/gi),m=>m[1])));
+        assert(anchors.get(file).has(fragment),'Atlas → missing story anchor '+node);
+      }
+    }
     if(!node||typeof node!=='object')return;
     for(const [key,val] of Object.entries(node)){
       if(['story_beat_refs','free_slot_ids'].includes(key))for(const id of val)assert(events.has(id),'Unknown event or slot '+id);

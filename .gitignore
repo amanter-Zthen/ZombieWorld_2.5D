@@ -18,3 +18,6 @@ __pycache__/
 .cache/
 .DS_Store
 Thumbs.db
+
+# Local WorldCube assets are maintained separately.
+/WorldCube/

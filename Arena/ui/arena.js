@@ -13,18 +13,25 @@
   const arrows = ['←','↓','→'], moves = ['KeyW','KeyA','KeyS','KeyD'];
   const skills = {Digit1:0,Digit2:1,Digit3:2,ArrowLeft:0,ArrowDown:1,ArrowRight:2,Numpad1:0,Numpad2:1,Numpad3:2};
   const bindings = new Map(), stamps = [0,0,0];
-  const storageKey = 'zw.arena.kit.v1';
+  const storageKey = 'zw.arena.kit.v1', focusKey = 'zw.arena.focus.v1';
+  const playerTiers = byId('playerTiers'), focusToggle = byId('focusToggle');
+  const offerPanel = byId('comboOffer'), offerKeys = byId('offerKeys'), offerTime = byId('offerTime');
+  const gauge = byId('offerGauge'), gaugeBar = gauge.firstElementChild;
+  const guidedRoutes = () => window.ArenaRecipes({mode:'free',guided:true,tier:5}).builtIns;
   const seed = () => Math.floor(Math.random()*4294967296);
   const kit = ({slots,weights,routes}) => ({slots,weights,routes});
+  const creativeDefaults = A.settings(null,{mode:'free',guided:true});
   // The v1 reader accepts both old full switch maps and sparse overrides.
   // Keep the full in-memory kit for undo and for switching between modes.
   const storedKit = config => JSON.stringify({
-    slots:config.slots, weights:config.weights, routes:A.routeChanges(null,config)
+    slots:config.slots, weights:config.weights, routes:A.routeChanges(creativeDefaults,config)
   });
-  let config, storageOk = true;
+  let config, storageOk = true, focusEnabled = true;
+  try { focusEnabled = localStorage.getItem(focusKey) !== 'off'; }
+  catch { /* The default applies even when browser storage is blocked. */ }
   try { config = kit(JSON.parse(localStorage.getItem(storageKey) || '{}')); }
   catch { storageOk = false; }
-  const live = A.create({config:{...config,mode:'free'},seed:seed()});
+  const live = A.create({config:{...config,mode:'free',guided:true,focus:focusEnabled},seed:seed()});
   let rememberedKit = storedKit(live.config);
   // A session retains two independent profiles. Only the creative kit is
   // automatically remembered between launches. Rule edits are trial inputs.
@@ -42,7 +49,9 @@
     get debug(){return debug;}, get watching(){return watching;}, get panel(){return panel;},
     onFrame(fn){frameHook=fn;}, highlightTarget(id){highlighted=id;}, escape,icon,open,close,refresh,notify,configure,reset,
     defaultPick(fn){picking=fn;}, setPlacement,setTools,resetTools,step,tune,closeTune,play,leaveReplay,focusStage,
-    openTiers,tierFoot,tryKit,switchMode,configureRules,onBuildChange,previewKit,previewRules,sampleAction,inspectSample,
+    openTiers,tierFoot,tryKit,switchMode,setPlayerTier,toggleFocus,configureRules,onBuildChange,previewKit,previewRules,sampleAction,inspectSample,
+    get guidedRoutes(){return guidedRoutes();},
+    openReview(id,view){return window.ArenaReview?.(ui,id,view);},
     openRules(){open('cheats');byId('tool-tune').click();},
     openPower(){byId('build-panel').querySelector('[data-build-open="power"]').click();},
     get ruleConfig(){return profiles.growth;}
@@ -77,9 +86,19 @@
   byId('dismissTune').onclick = closeTune;
   byId('mapButton').onclick = () => open('scene');
   byId('trialCue').onclick = clearCue;
+  A.builds.profile.tiers.forEach((_,tier)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.playerTier=tier;
+    button.textContent='K'+tier;
+    button.onclick=()=>setPlayerTier(tier);
+    playerTiers.append(button);
+  });
+  const tierButtons=[...playerTiers.querySelectorAll('button')];
+  focusToggle.onclick=toggleFocus;
   for(const button of byId('playModes').children) button.onclick=()=>switchMode(button.dataset.mode);
   byId('overrides').onclick = () => open('cheats');
-  byId('recoverKit').onclick = () => configure(kit(A.defaults()),'已恢复基础体术');
+  byId('recoverKit').onclick = () => configure(kit(creativeDefaults),'已恢复基础体术');
   byId('undoKit').onclick = () => {
     if(!undo || watching) return;
     const prior=undo;
@@ -145,6 +164,7 @@
   }
   function sampleAction(item) {
     if(watching) return '';
+    if(item.archived || (item.kind==='preset' && item.key!=='kits.body')) return '';
     if(absorptionSample(item)) return '试算';
     if(item.kind==='policy') {
       const {key}=item;
@@ -216,8 +236,8 @@
         byId('tool-traits')?.click();
         spotlight(byId('tool-tag-'+A.catalog.tags.findIndex(t=>t.id===key)));
       } else if(key.startsWith('stage.')) {
-        open('skills');openTiers();
-        tierBody.querySelector('[data-tier="'+item.tier+'"]')?.click();
+        // The browser's tier buttons now set the actual player tier.
+        tune(item.name,host=>{host.textContent=A.tierGuide.stages[item.tier];});
       } else if(key.startsWith('choice.')) {
         ui.openPower();
         spotlight(tuneBody.querySelector('[data-build-range="'+key.slice(7)+'"]'));
@@ -282,6 +302,8 @@
   }
   function tryKit(patch,name,guide) {
     if(watching) return;
+    if(guide?.routeId && !guidedRoutes().some(r=>r.id===guide.routeId) &&
+       !A.routeById(guide.routeId)?.extension) {notify('此连招仅供旧版回放');return;}
     // Configs are immutable snapshots. Replacing a kit leaves the live clock,
     // deliberate pause state and the current encounter untouched.
     const before=game.config;
@@ -292,44 +314,32 @@
     const keys=guide.path.map(id=>game.config.slots.indexOf(id));
     if(keys.some(key=>key<0)) {notify('当前配招缺少所需技能');return;}
     const el=byId('trialCue');
-    el.innerHTML='<strong>'+escape(name)+'</strong>'+keys.map(i=>
+    el.innerHTML='<strong>练习 · '+escape(name)+'</strong>'+keys.map(i=>
       '<kbd data-key="'+(i+1)+'">'+(i+1)+'</kbd>').join('<em>→</em>')+glyph('close');
-    el.setAttribute('aria-label',name+'，按 '+keys.map(i=>i+1).join('、')+'。收起试招提示');
-    cue={...guide,keys,from:game.state.inputSeq,until:game.state.clock+12*A.Hz,progress:-1};
+    el.setAttribute('aria-label','练习'+name+'，顺序 '+keys.map(i=>i+1).join('、')+'。收起试招提示');
+    cue={...guide,keys,from:game.state.inputSeq,until:game.state.clock+12*A.Hz};
     el.hidden=false;
     hints(performance.now());
   }
   function clearCue() {
     cue=null;
     byId('trialCue').hidden=true;
-    dock.forEach(button=>button.classList.remove('guided'));
   }
-  function guideInput(state,config) {
+  function guideInput(state,offered) {
     if(!cue) return;
-    const {keys,from,until,routeId}=cue;
+    const {keys,from,until}=cue;
     const lastEdge=state.history.at(-1);
-    const complete=lastEdge?.inputId>from && (routeId ?
-      lastEdge.routeId===routeId : lastEdge.slot===keys[0]);
-    if(complete || state.clock>=until) {clearCue();return;}
-    let progress=Math.min(keys.length-1,state.history.length);
-    for(;progress>0;progress--) {
-      const edges=state.history.slice(-progress);
-      if(edges.every((e,i)=>e.inputId>from && !e.routeId && e.slot===keys[i] &&
-        (edges[i+1]?.clock ?? state.clock)-e.clock<=config.window &&
-        (e.abilityId!=='jump' || e.inputId===state.jumpId || state.queue.some(a=>a.inputId===e.inputId)))) break;
-    }
-    if(progress===cue.progress) return;
-    cue.progress=progress;
-    byId('trialCue').querySelectorAll('kbd').forEach((el,i)=>{
-      el.classList.toggle('current',i===progress);
-      el.classList.toggle('done',i<progress);
-    });
-    dock.forEach((button,i)=>button.classList.toggle('guided',i===keys[progress]));
+    // A trial ends on an attempted final key, even if it rolled an ordinary
+    // attack. Only the accepted edge below can supply the resulting label.
+    const attempted=lastEdge?.inputId>from && (lastEdge.routeId || lastEdge.slot===keys.at(-1));
+    if(attempted || state.clock>=until) {clearCue();return;}
+    byId('trialCue').hidden=offered;
   }
   function tune(title,render) {
     if(typeof render!=='function') return;
     releaseAll();
-    const focusRoot=tuning ? tuneBody : byId('build-panel').contains(document.activeElement) ? byId('build-panel') : body;
+    const focusRoot=tuning ? tuneBody : [tierFoot,tierBody,byId('build-panel'),body,byId('hud')]
+      .find(root=>root.contains(document.activeElement)) || owner;
     tuning = {title,render,parent:tuning,focusRoot,focus:rememberFocus(focusRoot),scroll:tuneBody.scrollTop};
     byId('tuneTitle').textContent = title;
     byId('tuneSample').hidden=title==='样板详情' || title==='删除本机记录';
@@ -339,6 +349,7 @@
     if(!modal.open) modal.showModal();
     else byId('dismissTune').focus({preventScroll:true});
     tuneBody.scrollTop=0;
+    hints(performance.now());
     resetTime();
   }
   function closeTune(all=false) {
@@ -424,14 +435,14 @@
     }
   }
   function previewRules(patch={},build) {
-    const staged=A.settings(profiles.growth,{...patch,mode:'growth'});
+    const staged=A.settings(profiles.growth,{...patch,mode:'growth',guided:true,focus:focusEnabled});
     const selected=build || buildPanel.buildFor(staged.tier,'growth');
     const prefs=A.builds.recommend(selected,staged);
     return A.ruleLoadout(staged,prefs.applicable ? prefs : {});
   }
   function previewKit(patch={}) {
     return live.config.mode==='growth' ? previewRules(patch).config :
-      A.settings(live.config,patch.mode==='growth' ? {...patch,mode:'free'} : patch);
+      A.settings(live.config,{...patch,mode:'free',guided:true,focus:focusEnabled});
   }
   function infoForSlots(before,after) {
     if(before.every((id,i)=>id===after[i])) return '';
@@ -446,6 +457,28 @@
     const before=profiles[mode];
     const next=mode==='growth' ? previewRules().config : before;
     applyProfile(next,infoForSlots(before.slots,next.slots));
+  }
+  function setPlayerTier(tier) {
+    if(watching || !Number.isInteger(tier) || tier<0 || tier>=tierButtons.length) return false;
+    if(tier!==live.config.tier) configure({tier});
+    return live.config.tier===tier;
+  }
+  // This is one shared presentation preference. Preserve the other mode's
+  // loadout, the active trial and its undo snapshot when switching it.
+  function toggleFocus() {
+    if(watching) return;
+    focusEnabled=!focusEnabled;
+    const patch={guided:true,focus:focusEnabled};
+    live.configure(patch);
+    const mode=live.config.mode, other=mode==='free' ? 'growth' : 'free';
+    profiles[mode]=live.config;
+    profiles[other]=A.settings(profiles[other],patch);
+    // An open rehearsal resamples its world in place. Keep its transport,
+    // selected layers, draft and keyboard handler mounted.
+    if(tuning) updateHud();
+    else refresh();
+    try {localStorage.setItem(focusKey,focusEnabled ? 'on' : 'off');}
+    catch {notify('子弹时间设置仅在本页有效');}
   }
   function configureRules(patch,message,build) {
     if(watching) return;
@@ -529,7 +562,9 @@
     replay.replay(tape);
     if(records.capturing) records.finish();
     clearCue();close();game=replay;
-    watching=true;finished=false;
+    // A zero-tick take already applied its final commands in replay().
+    watching=true;finished=!game.state.replaying;
+    if(finished) game.pause(true);
     backdropDirty=true;
     resetTime();updateHud();
   }
@@ -555,14 +590,22 @@
       button.disabled=watching;
       button.setAttribute('aria-pressed',String(button.dataset.mode===c.mode));
     }
-    if(c.mode==='growth') active.push('K'+c.tier);
+    tierButtons.forEach((button,tier)=>{
+      button.disabled=watching;
+      button.setAttribute('aria-pressed',String(c.tier===tier));
+    });
+    focusToggle.disabled=watching;
+    focusToggle.setAttribute('aria-checked',String(!!c.focus));
     if(speed!==1) active.push(speed+'×');
     if(debug) active.push('判定框');
     if(c.window!==defaults.window || c.cooldown!==defaults.cooldown) active.push('自定时机');
     const overrides = byId('overrides');
     byId('undoKit').hidden=watching || !undo;
     overrides.hidden = !active.length;
-    overrides.textContent = active.join(' · ');
+    overrides.title = active.join(' · ');
+    overrides.setAttribute('aria-label',overrides.title);
+    overrides.innerHTML = '<span>'+escape(overrides.title)+'</span>';
+    overrides.dataset.brief = speed!==1 ? speed+'×' : '试验';
     const custom=speed!==1 || debug || c.window!==defaults.window || c.cooldown!==defaults.cooldown;
     overrides.classList.toggle('custom',custom);
     buttons[3].classList.toggle('is-lit',custom);
@@ -589,12 +632,14 @@
     byId('routeWarning').title=routeError;
     renderDock();
     buildPanel?.render();
+    hints(performance.now());
   }
 
   function renderDock() {
     if(game.config===lastKit) return;
     const {slots}=lastKit=game.config;
     const wrap=byId('dock');
+    const focus=rememberFocus(wrap);
     wrap.replaceChildren();
     let hasSkill=false;
     dock = slots.map((id,i) => {
@@ -605,6 +650,8 @@
       if(ability && !blocked) hasSkill=true;
       const el=document.createElement('button');
       el.type='button';el.className='skill';el.dataset.skill=id || 'empty';el.dataset.slot=i;
+      el.dataset.focus='dock-'+i;
+      el.disabled=watching;
       if(blocked) el.classList.add('blocked');
       const suffix=blocked ? ' · '+blocked : '';
       el.title=(i+1)+' / '+arrows[i]+' · '+name+suffix;
@@ -622,22 +669,31 @@
       wrap.append(el);
       return el;
     });
+    restoreFocus(wrap,focus);
     byId('recoverKit').hidden=watching || hasSkill;
   }
   function activate(index,token) {
     if(watching || tuning || bindings.has(token)) return;
-    if(!game.config.slots[index]) {open('skills');return;}
-    if(ui.paused) {notify('按空格继续试炼');return;}
+    if(ui.paused) {
+      if(!game.config.slots[index]) open('skills');
+      else notify('按空格继续试炼');
+      return;
+    }
     advance(performance.now());
     bindings.set(token,index);
     stamps[index]=performance.now()+110;
     if(!game.press(index)) {
+      // The engine records the rejected edge and invalidates a guided prefix.
+      if(!game.config.slots[index]) {open('skills');return;}
       const event=game.state.events.at(-1);
       if(event?.type==='rejected') notify(event.text);
     }
+    hints(performance.now());
   }
-  function updateMove() {
+  function updateMove(sync=true) {
     if(watching) return;
+    // Consume held movement up to each device edge before changing the vector.
+    if(sync) advance(performance.now());
     const x=Number(bindings.has('KeyD'))-Number(bindings.has('KeyA'));
     const y=Number(bindings.has('KeyS'))-Number(bindings.has('KeyW'));
     const dx=drag?.dx || x,dy=drag?.dy || y;
@@ -648,7 +704,7 @@
   function releaseAll() {
     drag=null;bindings.clear();stamps.fill(0);
     byId('thumb').style.transform='';
-    updateMove();
+    updateMove(false); // UI cleanup keeps the current pause, reset or single-step boundary.
   }
   function movePointer(e) {
     if(!drag || drag.id!==e.pointerId) return;
@@ -729,7 +785,6 @@
     if(key==='F9') {records.mark();return;}
     if(Object.hasOwn(skills,key)) {activate(skills[key],key);return;}
     if(!ui.paused) {
-      advance(performance.now());
       bindings.set(key,key);updateMove();
     }
   });
@@ -748,49 +803,46 @@
   window.addEventListener('blur',suspend);
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) suspend();else resetTime(); });
 
-  // Resolve only live prefixes. A completed route and a landed jump break a sequence.
+  // The engine alone owns eligibility and the input clock. Never infer a
+  // finisher from the visible animation, a trial recipe or a recent prefix.
   function hints(now) {
-    const s=game.state,c=game.config, latest=s.history.at(-1);
-    guideInput(s,c);
-    const remaining=latest ? c.window-(s.clock-latest.clock) : -1;
-    const next=new Set();
-    let length=0;
-    if(remaining>=0 && !latest.routeId) {
-      for(const route of A.activeRoutes(c)) {
-        if((s.cooldowns[route.id] || 0)>s.clock) continue;
-        for(let n=Math.min(route.path.length-1,s.history.length);n>=Math.max(length,1);n--) {
-          const edges=s.history.slice(-n);
-          if(edges.some((e,i)=>e.routeId || e.abilityId!==route.path[i] ||
-            (i>0 && e.clock-edges[i-1].clock>c.window) ||
-            (e.abilityId==='jump' && s.jumpId!==e.inputId && !s.queue.some(x=>x.inputId===e.inputId)))) continue;
-          if(n>length) {length=n;next.clear();}
-          next.add(c.slots.indexOf(route.path[n]));
-          break;
-        }
-      }
-    }
-    if(cue) {
-      next.clear();
-      if(cue.progress>0) next.add(cue.keys[cue.progress]);
+    const s=game.state, latest=s.history.at(-1);
+    const locked=watching || tuning || document.hidden || (browsing && tierMobile.matches);
+    const offer=locked ? null : game.offer?.();
+    const keys=offer?.keys || [], ready=keys.length>0;
+    const fraction=ready ? Math.min(1,Math.max(0,offer.left/offer.total)) : 0;
+    guideInput(s,ready);
+    offerPanel.hidden=!ready;
+    focusToggle.classList.toggle('running',ready && !s.paused && offer.rate<1);
+    if(ready) {
+      const label=(s.paused ? '继续后按 ' : '按 ')+keys.map(i=>i+1).join(' 或 ');
+      if(offerKeys.textContent!==label) offerKeys.textContent=label;
+      // The general playback multiplier changes real-time duration. The
+      // offer's world rate never scales the input window a second time.
+      const time=(offer.left/(A.Hz*speed)).toFixed(2)+' 秒';
+      if(offerTime.textContent!==time) offerTime.textContent=time;
+      gauge.setAttribute('aria-valuenow',String(Math.round(100*fraction)));
+      gaugeBar.style.transform='scaleX('+fraction+')';
+    } else if(offerKeys.textContent) {
+      offerKeys.textContent=offerTime.textContent='';
+      gauge.setAttribute('aria-valuenow','0');
     }
     const held=[...bindings.values()];
     for(const [index,button] of dock.entries()) {
       button.classList.toggle('held',held.includes(index));
       button.classList.toggle('fired',now<stamps[index]);
-      button.classList.toggle('next',next.has(index));
-      const fraction=next.has(index)?Math.max(0,remaining/c.window):0;
-      button.querySelector('.timing').style.transform='scaleX('+fraction+')';
+      const next=keys.includes(index);
+      button.classList.toggle('next',next);
+      button.querySelector('.timing').style.transform='scaleX('+(next?fraction:0)+')';
     }
     const hint=byId('pathHint');
-    const active=s.action;
-    const route=latest?.routeId && s.clock-latest.clock<110 ? latest.routeId : active?.routeId;
     let label='';
-    if(length) {
-      label=s.history.slice(-length).map(e=>e.slot+1).join(' → ')+' → '+[...next].sort().map(i=>i+1).join(' / ');
-    } else if(route) label=A.routeById(route)?.name || '';
-    else if(active) label=A.outcomeById(active.outcomeId)?.name || '';
+    if(latest && (s.action?.inputId===latest.inputId || s.clock-latest.clock<110)) {
+      const route=latest.routeId && window.ArenaRecipes(game.config).byId.get(latest.routeId);
+      label=route ? '连招 · '+route.name : A.outcomeById(latest.outcomeId)?.name || '';
+    }
     if(hint.textContent!==label) hint.textContent=label;
-    hint.hidden=!!cue || !label;
+    hint.hidden=ready || !!cue || !label;
   }
   function layout() {
     const view=byId('viewport');
@@ -819,12 +871,12 @@
       if(!panel && width>600) x-=Math.max(0,98-(width-(p.x*scale+x)));
       const edge=Math.min(p.x*scale+x-160,width-(p.x*scale+x));
       const clearHud=Math.min(1,Math.max(0,(225-edge)/65));
-      y+=clearHud*Math.max(0,Math.min(height*.14,74)-((p.y-48)*scale+y));
+      y+=clearHud*Math.max(0,Math.min(height*.24,118)-((p.y-48)*scale+y));
     }
     const left=Math.round(x)+'px',top=Math.round(y)+'px';
     const head=(p.y-p.z-60)*scale+y;
-    owner.classList.toggle('hero-near-build',p.x*scale+x<250 && head<355);
-    owner.classList.toggle('hero-on-left',p.x*scale+x<132 && head<170);
+    owner.classList.toggle('hero-near-build',p.x*scale+x<250 && head<405);
+    owner.classList.toggle('hero-on-left',p.x*scale+x<132 && head<220);
     if(stage.style.left!==left) stage.style.left=left;
     if(stage.style.top!==top) stage.style.top=top;
     const marker=byId('targetMarker');
@@ -841,15 +893,17 @@
   new ResizeObserver(layout).observe(byId('viewport'));
   new ResizeObserver(([entry])=>{
     const h=Math.ceil(entry.contentRect.height);
-    byId('playArea').style.setProperty('--hud-row-height',h+'px');
-    byId('playArea').classList.toggle('crowded',h>55);
+    byId('playArea').classList.toggle('crowded',h>104);
   }).observe(byId('hud'));
   function advance(now) {
-    const delta=Math.min(.15,Math.max(0,(now-previous)/1000));
+    // A frame timestamp can precede an input already processed in that frame.
+    if(now<previous) return;
+    const delta=Math.min(.15,(now-previous)/1000);
     previous=now;
     if(ui.paused || tuning || (browsing && tierMobile.matches) || document.hidden) return;
     elapsed+=delta*A.Hz*speed;
-    const ticks=Math.floor(elapsed);
+    // Splitting a hold across frames can round an exact tick just below its boundary.
+    const ticks=Math.floor(elapsed+1e-9);
     if(ticks) {elapsed-=ticks;game.step(ticks);}
     if(watching && !game.state.replaying && !finished) {
       finished=true;game.pause(true);refresh();
@@ -865,7 +919,10 @@
       byId('backdrop').getContext('2d').drawImage(stage,0,0,200,112);
       backdropDirty=false;
     }
-    if(watching && lastKit!==game.config) updateHud();
+    if(watching && lastKit!==game.config) {
+      if(panel==='skills' || panel==='cheats') refresh();
+      else updateHud();
+    }
     position();hints(now);
     if(frameHook && !tuning) frameHook(now);
     requestAnimationFrame(frame);
@@ -926,8 +983,6 @@
     if(event.type==='ready') fieldError='';
     updateHud();
   });
-  owner.classList.add('entrance');
-  setTimeout(()=>owner.classList.remove('entrance'),800);
   updateHud();layout();resetTime();frame(previous);
   const warning=A.routeError || window.ArenaDesktop?.routeError || fieldError;
   if(warning) notify(warning);

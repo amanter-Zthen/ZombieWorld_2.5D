@@ -3,6 +3,8 @@
 .shelf-filters{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);gap:7px}
 .shelf-filters input::placeholder{color:var(--muted)}
 .shelf-filters select{width:100%;padding-inline:5px}
+.shelf-filters select:has(option[value="archive"]:checked){color:var(--amber);border-color:#ffc27188}
+.shelf-filters select:has(option[value="archive"]:checked) optgroup{color:var(--ivory)}
 .shelf-bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;
   gap:5px;min-height:39px;background:#0e202b;border-bottom:1px solid var(--line);font-size:12px}
 .shelf-pending{display:inline-flex;align-items:center;gap:7px;color:var(--amber);font-size:13px}
@@ -51,6 +53,8 @@
 .shelf-detail li+li{margin-top:5px}
 .shelf-detail li b{margin-right:4px;color:var(--mint)}
 @container (max-width:310px){
+  .shelf-filters{gap:4px}
+  .shelf-filters :is(select,input){min-width:0;font-size:13px;padding-inline:4px}
   .shelf-row,.shelf-info,.shelf-pages{gap:4px}
   .shelf-info{padding:0 2px;font-size:13px}
   .shelf-info>small{max-width:4em}

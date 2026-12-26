@@ -9,16 +9,20 @@ const project = path.dirname(__dirname);
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const etag = data => '"' + hash(JSON.stringify(data)) + '"';
+const fileStamp = stat => [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join('/');
 
 // Run the trusted scripts once, in page order. The isolated catalog cannot
 // change a live game or pre-empt the classic Node script loader.
+const catalogSources = new Map();
 function detachedCatalog() {
   const context = vm.createContext({}, {codeGeneration: {strings: false, wasm: false}});
   for (const name of ['content/tags.js', 'samples/catalog.js', 'content/routes.js']) {
     const source = path.join(__dirname, name);
     directory(path.dirname(source));
     if (!fs.lstatSync(source).isFile()) throw Error('需要真实的招式模块');
-    vm.runInContext(fs.readFileSync(source, 'utf8'), context, {filename: name, timeout: 1000});
+    const text = fs.readFileSync(source, 'utf8');
+    vm.runInContext(text, context, {filename: name, timeout: 1000});
+    catalogSources.set(name, text);
   }
   return context.Arena;
 }
@@ -26,6 +30,26 @@ const catalog = detachedCatalog();
 const {routeLimits} = catalog;
 const routeFolder = 'Arena/samples/routes/';
 const byteLimit = '扩展路线合计超过 ' + routeLimits.maxBytes / (1024 * 1024) + ' MiB · ';
+
+// Only JSON is hot-loaded. A changed implementation requires the matching
+// host. Never execute newly edited source in the running validator.
+function checkCatalog(root, stamps, verify) {
+  for (const [name, expected] of catalogSources) {
+    const file = path.join(root, 'Arena', name);
+    try {
+      const stat = fs.lstatSync(file, {bigint:true});
+      const stamp = fileStamp(stat);
+      if (!verify && stamps.get(name) === stamp) continue;
+      if (stat.isFile() && fs.readFileSync(file, 'utf8') === expected) {
+        stamps.set(name, stamp);
+        continue;
+      }
+    } catch { /* Report only the project-relative module below. */ }
+    stamps.delete(name);
+    throw Object.assign(Error('请检查招式模块 Arena/' + name +
+      '。如已更新代码，请保存本轮，关闭所有试炼窗口后重新打开技能开发区。'), {retry:true});
+  }
+}
 
 function readField(root = project) {
   const field = {maps: [], enemies: [], encounters: [], sources: {maps: [], enemies: [], encounters: []}};
@@ -102,7 +126,7 @@ function routeFiles(root, previous) {
     bytes += size;
     if (bytes > routeLimits.maxBytes) throw Error(byteLimit + source);
     const saved = previous?.get(source);
-    const stamp = [stat.ino, size, stat.mtimeNs, stat.ctimeNs].join('/');
+    const stamp = fileStamp(stat);
     if (saved?.stamp === stamp) return saved;
     const entry = {source, file, size, stamp};
     if (saved?.size === size) Object.assign(entry, {digest:saved.digest, batch:saved.batch});
@@ -186,11 +210,13 @@ function routeIndex(rows, sources) {
 }
 
 function routeMonitor(root = project) {
+  const stamps = new Map();
   let previous, cached, retry;
   return (verify = false) => {
     let files;
     try {
       files = routeFiles(root, previous);
+      checkCatalog(root, stamps, verify);
       if (!verify && !retry && previous?.size === files.length &&
           files.every(f => previous.get(f.source) === f)) return cached;
       retry = false;
@@ -211,24 +237,26 @@ function routeMonitor(root = project) {
   };
 }
 
-function bootstrap(root, token, routeSnapshot) {
+function bootstrap(root, token, routeSnapshot, confirmed) {
   const data = {token};
   try {
     data.field = readField(root);
     data.tag = etag(data.field);
   } catch (error) {
+    if (confirmed) throw error;
     data.fieldError = error.code ? '暂时无法读取场地文件' : error.message;
   }
-  const {routes, sources, routeTag, routeError} = routeSnapshot || routeMonitor(root)();
+  const {routes, sources, routeTag, routeError} = routeSnapshot;
   Object.assign(data, {routes, sources, routeTag, routeError});
   // Inert JSON only. Escaping '<' keeps even a literal closing tag inside
   // the data element. No names, paths or values are interpolated into code.
   return JSON.stringify(data).replaceAll('<', '\\u003c');
 }
 
-function bundle(root = project, {desktop = false, token, nonce, routeSnapshot} = {}) {
+function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, confirmed = false} = {}) {
   if (desktop && (!token || !/^[a-zA-Z0-9_-]{22,}$/.test(nonce || '')))
     throw Error('Missing desktop session');
+  if (desktop) routeSnapshot ??= routeMonitor(root)();
   const app = path.join(root, 'Arena');
   const read = name => {
     const file = path.join(app, name);
@@ -242,9 +270,11 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot} =
     return fs.readFileSync(file, 'utf8');
   };
   const scripts = new Set();
+  const modules = catalogSources.keys();
   const legacy = new Set(['../Lab/stage.js', '../Lab/figure.js', '../Kinetics/poses.js']);
   const script = source => {
     if (/<\/script/i.test(source)) throw Error('Unexpected script terminator');
+    if (confirmed) new vm.Script(source);
     return '<script' + (desktop ? ' nonce="' + nonce + '"' : '') + '>\n' + source + '\n</script>';
   };
   let injected = false, styles = 0;
@@ -259,20 +289,27 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot} =
     .replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (_, attrs, body) => {
       const name = /^\s+src="([^"]+)"\s*$/.exec(attrs)?.[1];
       if (!name || body.trim() || scripts.has(name) ||
-          !(legacy.has(name) || /^(content|core|ui)\/[\w-]+\.js$/.test(name) ||
-            /^samples\/(catalog|tiers|builds|presets|absorption)\.js$/.test(name)))
+          !(legacy.has(name) || /^(core|ui)\/[\w-]+\.js$/.test(name) ||
+            /^content\/(tags|routes|field|shelf|art-library)\.js$/.test(name) ||
+            /^samples\/(catalog|tiers|builds|presets|absorption|joins|designs|lift|dive|punch|accents|performance|wind|windstep|strata|metal|briar|thunder|tide|fire|cinder)\.js$/.test(name)))
         throw Error('Unexpected Arena script');
       scripts.add(name);
       let before = '';
       if (desktop && !injected && name.startsWith('content/')) {
         before = '<script id="arena-bootstrap" type="application/json">' +
-          bootstrap(root, token, routeSnapshot) + '</script>\n' + script(read('desktop-client.js')) + '\n';
+          bootstrap(root, token, routeSnapshot, confirmed) + '</script>\n' + script(read('desktop-client.js')) + '\n';
         injected = true;
       }
-      return before + script(read(name));
+      const source = read(name);
+      // Verify the exact strings being sent, even if a save landed after the
+      // scan. A fresh launch with rejected JSON still gets the built-in page.
+      if (desktop && catalogSources.has(name) && (modules.next().value !== name ||
+          (!routeSnapshot.routeError && source !== catalogSources.get(name))))
+        throw Error('Catalog changed during assembly');
+      return before + script(source);
     });
   if (!styles || !scripts.has('core/game.js') || !scripts.has('samples/catalog.js') ||
-      ![...scripts].some(name => name.startsWith('ui/')) || (desktop && !injected))
+      ![...scripts].some(name => name.startsWith('ui/')) || (desktop && (!injected || !modules.next().done)))
     throw Error('Incomplete Arena page');
   return {html, revision: hash(html).slice(0, 16)};
 }

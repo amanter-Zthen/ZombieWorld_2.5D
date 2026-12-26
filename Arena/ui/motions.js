@@ -8,7 +8,7 @@
     return views.get(mode);
   }
   window.ArenaMotionTarget = (game, id) => {
-    if (!window.Arena.motionById(id)) return false;
+    if (!window.ArenaRecipes(game.config).motions.some(m => m.id === id)) return false;
     Object.assign(previewState(game.config.mode), { id, playing:true, phase:0 });
     return true;
   };
@@ -21,7 +21,7 @@
 
   // A slot, a branch, a motion and its underlying pose are separate identities.
   function consumers(game, motion) {
-    const book = window.ArenaRecipes(), {config} = game;
+    const {config} = game, book = window.ArenaRecipes(config);
     const singles = book.singles.get(motion.id) || [], recipes = book.byMotion.get(motion.id) || [];
     const active = new Set(singles.filter(({ability,id}) => config.slots.includes(ability.id) &&
       config.weights[id] > 0 && (ability.kind !== 'element' || game.gate(ability.id).ok)));
@@ -75,7 +75,7 @@
     }
     input.oninput = input.oncompositionend = event => {
       if (event.isComposing) return;
-      rows = window.ArenaRecipes().search(all,input.value);
+      rows = window.ArenaRecipes(ui.game.config).search(all,input.value);
       page = 0;
       refresh();
     };
@@ -93,7 +93,7 @@
 
   const describeMotion = m => [m.name,m.code,m.id].join(' ');
   function workload(host, ui) {
-    const { motions, outcomes } = window.Arena.catalog;
+    const { motions, outcomes } = window.ArenaRecipes(ui.game.config);
     const esc = ui.escape;
     const eligible = new Set(ui.game.activeOutcomes());
     const active = outcomes.filter(o => eligible.has(o.id));
@@ -116,7 +116,7 @@
     host.innerHTML = `
       <dl class="mo-facts">
         <dt>当前配置</dt><dd>${count(active.map(o => o.branchId))} / ${count(outcomes.map(o => o.branchId))} 个分支可用 · 调用 ${called.size} 项动作</dd>
-        <dt>全库动作</dt><dd>${motions.length} 个动作位 · 含移动和受击反应</dd>
+        <dt>${ui.game.config.guided ? '本阶动作' : '全库动作'}</dt><dd>${motions.length} 个动作位 · 含移动和受击反应</dd>
         <dt>动作来源</dt><dd>${sourceCounts}</dd>
         <dt>姿势复用</dt><dd>${count(motions.map(m => m.poseId))} 套姿势 · ${count(motions.map(m => m.visualId))} 种表现</dd>
         <dt>表现处理</dt><dd>${presentation.join(' · ')}</dd>
@@ -134,7 +134,8 @@
   }
 
   function provenance(host, ui, motion) {
-    const { visuals, bridges, outcomes } = window.Arena.catalog;
+    const { visuals, bridges } = window.Arena.catalog;
+    const { outcomes } = window.ArenaRecipes(ui.game.config);
     const esc = ui.escape;
     const visual = visuals.find(v => v.id === motion.visualId);
     const joins = motion.bridges.map(id => bridges.find(b => b.id === id).name);
@@ -159,15 +160,17 @@
   window.ArenaPanels ||= {};
   window.ArenaPanels.motions = function (host, ui) {
     const { game, escape: esc } = ui;
-    const { catalog } = window.Arena;
     const config = game.config;
+    const catalog = window.ArenaRecipes(config);
     const state = previewState(config.mode);
     const used = new Set(catalog.outcomes.map(o => o.motionId));
+    const sample = m => config.guided && catalog.singles.get(m.id)?.some(r => r.ability.kind === 'element');
     const groups = [
       ['基础', catalog.motions.filter(m => !used.has(m.id) && m.visualId !== 'city-target')],
-      ['招式', catalog.motions.filter(m => used.has(m.id))],
+      ['招式', catalog.motions.filter(m => used.has(m.id) && !sample(m))],
+      ['元素单招样板', catalog.motions.filter(sample)],
       ['人偶反应', catalog.motions.filter(m => !used.has(m.id) && m.visualId === 'city-target')]
-    ];
+    ].filter(([,items]) => items.length);
     const motions = groups.flatMap(([, items]) => items);
     const motion = motions.find(m => m.id === state.id) || motions.find(m => used.has(m.id)) || motions[0];
     const index = motions.indexOf(motion);
@@ -220,7 +223,7 @@
         </div>
         <div class="row mo-more">
           <button type="button" class="minor" id="mo-usage" aria-haspopup="dialog">来源与衔接</button>
-          <button type="button" class="minor" id="mo-work" aria-haspopup="dialog">全库工作量</button>
+          <button type="button" class="minor" id="mo-work" aria-haspopup="dialog">${config.guided ? '本阶工作量' : '全库工作量'}</button>
         </div>
       </div>`;
 
@@ -283,7 +286,7 @@
       el('paths').onclick = () => ui.tune(motion.name + ' · 全部用途', (container, tools) => showPaths(container, tools, motion, uses));
     }
     el('usage').onclick = () => ui.tune(motion.name + ' · ' + motion.code, (container, tools) => provenance(container, tools, motion));
-    el('work').onclick = () => ui.tune(body + ' · 全库工作量', workload);
+    el('work').onclick = () => ui.tune(body + (config.guided ? ' · 本阶工作量' : ' · 全库工作量'), workload);
     play.onclick = () => setPlaying(!state.playing);
     el('speed').onchange = event => { state.speed = Number(event.target.value); };
     canvas.classList.toggle('mo-flip', state.flip);

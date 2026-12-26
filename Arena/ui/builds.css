@@ -4,7 +4,7 @@
   font-variant-numeric:tabular-nums
 }
 #build-panel{
-  position:absolute;left:var(--gutter);top:calc(var(--gutter) + var(--hud-row-height,44px) + 10px);
+  position:absolute;grid-row:2;left:var(--gutter);top:10px;
   display:grid;width:188px;gap:8px;pointer-events:none
 }
 .build-pane{--ink:var(--mint);pointer-events:auto;background:linear-gradient(125deg,#142d39f5,#081821ee)}
@@ -53,6 +53,13 @@
 @media(max-width:420px),(max-height:360px){
   .is-open #build-panel{display:none}
 }
+@media(max-width:760px) and (max-height:400px){
+  .is-open .crowded #build-panel{display:none}
+}
+@media(max-width:600px) and (max-height:360px){
+  #build-panel{display:flex}
+  .crowded #build-panel{display:none}
+}
 
 /* Both pages share the standard modal, including its pause and focus handling. */
 #tuning:has(.build-editor){width:min(474px,calc(100vw - 22px))}
@@ -63,7 +70,9 @@
 .build-tabs [data-build-tab=passive][aria-pressed=true]{color:#dccbff;background:#c1aaff15;border-color:#c1aaffb5}
 .build-switch,.build-controls,.build-footer,.build-controls label{display:flex;align-items:center;gap:8px}
 .build-switch,.build-controls{justify-content:space-between}
-.build-switch{min-height:28px;margin-bottom:-7px;font-size:13px}
+.build-switch{min-height:28px;margin-bottom:-7px;font-size:13px;flex-wrap:wrap;row-gap:3px}
+.build-switch>b{white-space:nowrap}
+.build-tiers [data-build-tier][aria-pressed=true]{background:var(--mint);color:var(--shade)}
 .build-switch button{color:var(--mint);padding:6px}
 .build-switch button:hover{text-decoration:underline}
 .build-controls{border-top:1px solid var(--line);padding-top:11px}

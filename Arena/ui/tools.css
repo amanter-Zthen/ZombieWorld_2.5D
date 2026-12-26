@@ -256,6 +256,11 @@
   gap: 6px;
 }
 
+.tool-growth .tool-tiers .choice[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--shade);
+}
+
 .tool-growth .section:not(:first-child) {
   padding-top: 10px;
 }

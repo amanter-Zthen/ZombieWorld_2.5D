@@ -169,9 +169,7 @@
       check([req.elements,o.elements].every(ids => Array.isArray(ids) && ids.length === elements.length &&
         elements.every(id => ids.includes(id))),r.id,'配方与元素标识不符');
       const group=[r.trial,req.tier,...r.path].join('/');
-      const bound=[r.trial,r.outcome,...r.path].join('/');
-      check(!bindings.has(bound) || bindings.get(bound)===req.tier,r.id,'同一配方升阶须有独立结果');
-      bindings.set(bound,req.tier);
+      A.reserveRouteBinding(bindings,r,message => check(false,r.id,message));
       if (!r.alternative) {
         check(!preferred.has(group),r.id,'默认配方与 '+preferred.get(group)+' 冲突');
         preferred.set(group,r.id);

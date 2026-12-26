@@ -1,0 +1,563 @@
+// node Arena/seven-test.cjs [--available] · trusted classic scripts, no DOM or host.
+'use strict';
+const {ok,equal,deepEqual,notDeepEqual}=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const partial=process.argv.includes('--available');
+const mains={windstep:'E-06',strata:'E-05',metal:'E-01',briar:'E-02',thunder:'E-07',tide:'E-03',cinder:'E-04'};
+// These are source IDs, independent of the artist's choice of beat names.
+const slots={
+  briar:['slide','briarbind'],strata:['stratalift','jump','stratabreak'],
+  windstep:['jump','windstepbase','kick'],tide:['tidecall','slide','jump'],
+  thunder:['thunderseed','rush','thunderfall'],metal:['metalform','jump','sweep'],
+  cinder:['cindercoat','jump','sweep']
+};
+const physical={slide:'BP-DASH',rush:'BP-DASH',jump:'BP-JUMP',sweep:'BP-ATK',kick:'BP-ATK'};
+const children={
+  cinderjump:{parent:'cinder',keys:[1,2]},
+  cinderstrike:{parent:'cinder',keys:[1,3]},
+  cinderdash:{parent:'cinder',keys:[1,2],slotOverrides:{2:'rush'}},
+  metalcut:{parent:'metal',keys:[1,2,3],slotOverrides:{2:'rush'}},
+  metalstrike:{parent:'metal',keys:[1,3]}
+};
+for(const [parent,refs] of Object.entries(slots))refs.forEach((id,index)=>{
+  if(!physical[id])children[id]={parent,keys:[index+1]};
+});
+const wanted=[...Object.keys(mains),...Object.keys(children)];
+const files=Object.keys(mains).map(id=>'samples/'+id+'.js');
+const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+const scripts=Array.from(read('index.html').matchAll(/<script src="([^"]+)"/g),m=>m[1]);
+const registry='content/art-library.js',start=scripts.indexOf(registry);
+ok(start>=0 && start<scripts.indexOf('samples/performance.js'));
+for(const file of files){
+  const at=scripts.indexOf(file);
+  ok(at>start && at<scripts.indexOf('samples/performance.js'),file+' must register before pose tracks');
+  equal(scripts.lastIndexOf(file),at,file+' loaded twice');
+}
+const writes=[];
+const ctx=vm.createContext({structuredClone,localStorage:{
+  getItem:()=>null,setItem:k=>writes.push(k),removeItem:k=>writes.push(k),clear:()=>writes.push('*')
+}});
+ctx.window=ctx;
+let catalog,street,baseline;
+const snapshot=()=>JSON.stringify([street.state,street.config,street.tape()]);
+const owners=new Map();
+for(const src of scripts){
+  if(src.startsWith('ui/') && !['ui/recipes.js','ui/review.js'].includes(src))continue;
+  if(partial && files.includes(src) && !fs.existsSync(path.join(__dirname,src)))continue;
+  if(src===registry){
+    catalog=JSON.stringify(ctx.Arena.catalog);
+    street=ctx.Arena.create({config:{mode:'free',guided:true,tier:2}});
+    ok(street.press(0));street.step(2);
+    baseline=snapshot();
+  }
+  const before={...ctx.Arena?.arts};
+  vm.runInContext(read(src),ctx,{filename:src,timeout:3000});
+  if(!files.includes(src))continue;
+  for(const [id,record] of Object.entries(before))equal(ctx.Arena.arts[id],record,src+' replaced '+id);
+  for(const id of wanted)if(Object.hasOwn(ctx.Arena.arts,id) && !Object.hasOwn(before,id)){
+    equal(src,'samples/'+(children[id]?.parent||id)+'.js',id+' source');
+    owners.set(id,src);
+  }
+}
+const A=ctx.Arena,D=A.direction;
+const decisions=['rising','falling','drive','orb','briar'],approved=Array.from(A.artLibrary,r=>r.id);
+ok(Object.isFrozen(A.artLibrary));
+deepEqual(approved.slice(0,decisions.length),decisions);
+const wood=A.artLibrary[4];
+deepEqual([wood.title,wood.tier,wood.element,wood.kind,wood.source],['游藤绞缚',2,'E-02','combo','Arena/samples/briar.js']);
+ok(Object.isFrozen(wood.linked));
+deepEqual([...wood.linked],['briarbind']);
+equal(A.arts.briarbind.parent,wood.id);
+equal(A.arts.briar.ready,1798312975879);
+ok(!approved.includes('briarbind'),'the linked single has no separate visual approval');
+equal(new Set(approved).size,approved.length,'duplicate library entry');
+for(const row of A.artLibrary){
+  ok(Object.isFrozen(row) && Object.isFrozen(row.dependencies));
+  equal(row.scope,'visual');equal(row.status,'approved');equal(row.approved,true);
+  ok(row.title && row.element && row.tier && row.kind);
+  for(const file of [row.source,...row.dependencies])ok(scripts.includes(path.posix.relative('Arena',file)),row.id+' needs '+file);
+  ok(A.sequence.cut(row.id)?.frames.length && D.layers(row.id)?.length,row.id+' unavailable');
+}
+const missing=wanted.filter(id=>!A.arts[id]?.ready);
+for(const id of Object.keys(A.arts))ok(wanted.includes(id) || approved.includes(id),id+' needs an input contract');
+if(!partial)deepEqual(missing,[],'Unfinished performances. Use --available during authoring.');
+const queue=Object.values(A.arts).filter(a=>a.ready>0 && !a.parent && !approved.includes(a.id))
+  .sort((a,b)=>a.ready-b.ready).map(a=>a.id);
+for(const id of Object.keys(mains))equal(queue.includes(id),A.arts[id]?.ready>0 && !approved.includes(id),id);
+for(const id of Object.keys(children))ok(!queue.includes(id),id+' appeared as a main card');
+const incomplete=new Set(missing.map(id=>children[id]?.parent||id));
+const inspect=id=>A.artInputs.inspect(id);
+function checkInputs(id){
+  const a=A.arts[id],parent=children[id]?.parent||id;
+  const keys=children[id]?.keys||slots[id].map((_,i)=>i+1);
+  const report=inspect(id);
+  if(partial && incomplete.has(parent) && report.status!=='complete'){
+    ok(report.issues.length && !approved.includes(id));
+    console.log('Incomplete bindings:',id,report.issues.join(' / '));
+    return;
+  }
+  equal(report.status,'complete',id+' '+report.issues.join(' / '));
+  equal(report.issues.length,0);
+  const {rows,counts}=report;
+  deepEqual(Array.from(rows,r=>r.key),keys);
+  equal(counts.total,keys.length);
+  equal(counts.total,counts.body+counts.element);
+  const expected=k=>children[id]?.slotOverrides?.[k] ?? slots[parent][k-1];
+  equal(counts.element,keys.filter(k=>!physical[expected(k)]).length);
+  for(const [i,row] of rows.entries()){
+    const source=expected(keys[i]);
+    equal(row.status,'complete');
+    equal(row.key,a.study.inputs[i][0]);
+    ok(row.detail && row.label && row.source);
+    if(physical[source]){
+      equal(row.kind,'body');
+      ok(row.source.includes(physical[source]) && row.source.includes('motion.'+source));
+      equal(row.label,A.catalog.abilities.find(b=>b.storyId===physical[source]).name);
+    }else{
+      equal(row.kind,'element');
+      ok(row.source.includes(source) && row.source.includes(mains[parent]));
+      equal(row.label,A.arts[source].study.inputs[0][1]);
+      if(source==='cindercoat'){
+        equal(row.label,'火焰附身');
+        ok(row.source.includes('K4') && !row.source.includes('motion.spray'));
+        equal(A.motionById(A.outcomeById('spray').motionId).code,'M-0010');
+      }
+    }
+  }
+}
+for(const id of wanted)if(A.arts[id])checkInputs(id);
+// A readable word or a cached positive lookup must not validate a stale
+// record. All mutations below are confined to this disposable VM.
+function invalidFixtures(){
+  equal(inspect('missing').status,'invalid');
+  equal(inspect('__proto__').status,'invalid');
+  const parent=Object.keys(mains).find(id=>!incomplete.has(id));
+  if(!parent)return;
+  const main=A.arts[parent], single=slots[parent].find(id=>!physical[id]), base=A.arts[single];
+  const verify=()=>equal(inspect(parent).status,'invalid');
+  try{
+    for(const patch of [{id:'wrong'},{parent:'missing'},{element:'E-99'},{tier:6},{kind:'combo'},
+      {ready:0},{ready:base.ready+1},{layers:[]},{draw:null},{poses:null},{title:{}},
+      {study:{...base.study,inputs:[[4,base.title,0]]}},{study:{...base.study,inputs:[null]}},
+      {study:{...base.study,inputs:[[1,'握拳蓄力',0]]}},{study:{inputs:base.study.inputs}}]){
+      A.arts[single]={...base,...patch};verify();
+    }
+    delete A.arts[single];verify();
+    A.arts[single]=base;
+    const inputs=main.study.inputs, rest=inputs.slice(1);
+    for(const list of [null,[],[null,...rest],[[4,inputs[0][1],0],...rest],[[1,'未知',Symbol()],...rest],
+      [[1,'握拳蓄力',0],...rest],[inputs[0],[1,inputs[1][1],12],...inputs.slice(2)],
+      [...inputs,[4,'收势',main.study.end]],[[1,{},0],...rest]]){
+      A.arts[parent]={...main,study:{...main.study,inputs:list}};verify();
+    }
+  }finally{A.arts[parent]=main;A.arts[single]=base;}
+  const catalog=A.catalog, branch=slots[parent].find(id=>physical[id]);
+  const family=catalog.abilities.find(v=>v.storyId===physical[branch]);
+  for(const [list,id] of [['abilities',family.id],['outcomes',branch],['motions','motion.'+branch]]){
+    const source=catalog[list].find(v=>v.id===id);
+    try{
+      A.catalog={...catalog,[list]:catalog[list].filter(v=>v!==source)};verify();
+      A.catalog={...catalog,[list]:[...catalog[list],source]};verify();
+    }finally{A.catalog=catalog;}
+  }
+  equal(inspect(parent).status,'complete');
+  if(!incomplete.has('metal')){
+    const cut=A.arts.metalcut,armed=A.arts.metalstrike,base=A.arts.metal;
+    try{
+      const rename=(a,key,name)=>({...a,study:{...a.study,inputs:a.study.inputs.map(
+        ([k,label,t])=>[k,key===k?name:label,t])}});
+      for(const label of ['跳跃','攻击','横冲']){
+        A.arts.metalcut=rename(cut,2,label);
+        equal(inspect('metalcut').status,'invalid');
+        equal(inspect('metal').status,'invalid');
+      }
+      A.arts.metalcut=cut;
+      A.arts.metalstrike=rename(armed,3,'位移');
+      equal(inspect('metalstrike').status,'invalid','undeclared override');
+      A.arts.metalstrike=armed;
+      A.arts.metal=rename(base,2,'位移');
+      equal(inspect('metalcut').status,'invalid','parent must retain jump');
+      A.arts.metal=base;
+      A.catalog={...catalog,motions:catalog.motions.filter(m=>m.id!=='motion.rush')};
+      equal(inspect('metalcut').status,'invalid','missing override motion');
+      equal(inspect('metalstrike').status,'complete');
+    }finally{A.arts.metalcut=cut;A.arts.metalstrike=armed;A.arts.metal=base;A.catalog=catalog;}
+  }
+}
+invalidFixtures();
+
+// Stop at the first sheet assignment. This exercises the real review picker
+// including the uncapped list, independent library and linked buttons.
+function picker(id){
+  let nav,sheet;
+  const done={},badge={};
+  const element={set innerHTML(html){sheet=html;throw done;}};
+  const root={set innerHTML(html){nav=html;},querySelector:()=>element,querySelectorAll:()=>[],
+    closest:()=>({querySelector:()=>badge})};
+  ctx.document={createElement:tag=>tag==='div'?root:{}};
+  ctx.MutationObserver=class{observe(){}};
+  try{
+    ctx.ArenaReview({game:street,tune(title,build){
+      equal(title,'招式监制');build({append(){},closest:()=>({addEventListener(){}})});
+    }},id);
+  }catch(err){if(err!==done)throw err;}
+  finally{delete ctx.document;delete ctx.MutationObserver;}
+  ok(sheet,'review failed to open '+id);
+  if(approved.includes(id))equal(badge.textContent,'已入库');
+  if(queue.includes(id))equal(badge.textContent,'待监制');
+  if(id==='briarbind'){
+    equal(badge.textContent,'关联单招');
+    ok(sheet.includes('data-parent="briar"'),'missing return to the approved parent');
+  }
+  deepEqual(Array.from(nav.matchAll(/data-study="([^"]+)"/g),m=>m[1]),queue);
+  deepEqual(Array.from(nav.matchAll(/data-library="([^"]+)"/g),m=>m[1]),approved);
+  if(A.arts[id]){
+    const report=inspect(id);
+    ok(sheet.includes('data-input-status="'+report.status+'"'),id+' source visibility');
+    deepEqual(Array.from(sheet.matchAll(/data-input="([123])"/g),m=>+m[1]),Array.from(report.rows,row=>row.key));
+    const text=sheet.replace(/<[^>]*>/g,'');
+    for(const row of report.rows)ok(text.includes(row.label) && text.includes(row.source),id+' source '+row.key);
+    if(report.status==='complete'){
+      ok(text.includes('体术 '+report.counts.body) && text.includes('元素 '+report.counts.element),id+' slot counts');
+    }
+    if(A.arts[id].study.contact<0)ok(!sheet.includes('data-hit'),id+' spurious hit button');
+  }
+  return Array.from(sheet.matchAll(/data-base="([^"]+)"/g),m=>m[1]);
+}
+function checkLinks(parent){
+  const linked=Object.values(A.arts).filter(a=>a.parent===parent && a.ready>0 && !approved.includes(a.id)).map(a=>a.id);
+  for(const id of [parent,...linked])deepEqual(picker(id).sort(),[...linked].sort());
+}
+checkLinks('rising');
+for(const id of Object.keys(mains))if(A.arts[id]?.ready)checkLinks(id);
+
+// Record paint calls and geometry only when comparing frames. The exhaustive
+// pass still rejects bad coordinates, unbalanced state and invisible solos.
+const stack=[],paint=new Set(['fill','stroke','fillRect','strokeRect','drawImage','fillText','strokeText']);
+let trace=null,marks=0,layerCount=0,frameCount=0;
+const c=new Proxy({globalAlpha:1},{
+  get(obj,k){
+    if(k in obj)return obj[k];
+    return (...args)=>{
+      for(const n of args)if(typeof n==='number')ok(Number.isFinite(n),String(k));
+      if(k==='save')stack.push(obj.globalAlpha);
+      if(k==='restore'){ok(stack.length);obj.globalAlpha=stack.pop();}
+      if(k==='createLinearGradient'||k==='createRadialGradient')return {addColorStop(){}};
+      if(paint.has(k) && obj.globalAlpha>0)marks++;
+      if(trace)trace.push([k,obj.globalAlpha,...args.filter(v=>typeof v==='number')]);
+    };
+  }
+});
+const canvas={width:800,height:450,getContext:()=>c,ownerDocument:{createElement:()=>({getContext:()=>c})}};
+function record(fn){
+  trace=[];fn();equal(stack.length,0);
+  const result=trace;trace=null;return result;
+}
+
+// Keep the reaction contract independent of a particular artist's timing.
+// Deliberately put this probe's first impact inside a half-speed interval.
+function checkReaction(){
+  const ages=[],probe=Symbol('reaction probe');
+  A.arts[probe]={
+    study:{join:1,contact:2,peak:4,end:6,hold:2,focus:[0,1,4,5,.6],
+      beats:[[0,'probe']],inputs:[[1,'probe',0]],x:[[0,360]],z:[[0,0]],
+      response:{push:0,span:12,lift:0,hang:0},dust:[]},
+    react(age,base){
+      ages.push(age);
+      deepEqual([base.x,base.y,base.z,base.flash],[458,232,0,0]);
+      if(age===0)return {control:'spin',x:460,y:234,z:8,roll:1.5};
+      if(age<1)return {control:'pinned',bury:18,flash:4};
+      return {};
+    }
+  };
+  let cut;
+  try{cut=A.sequence.cut(probe,{window:72});}
+  finally{delete A.arts[probe];}
+  deepEqual(ages,[0,.5,1,2,3]);
+  const [spin,pin,free]=cut.frames.slice(2,5).map(f=>f.targets[0]);
+  deepEqual([spin.flash,spin.vx,spin.vy,spin.vz],[23,2,2,8]);
+  deepEqual([pin.flash,pin.roll,pin.vx,pin.vy,pin.vz],[4,undefined,-2,-2,-8]);
+  deepEqual([free.bury,free.control,free.flash],[undefined,undefined,22]);
+  const state=A.sequence.cut('rising').frames[0];
+  const draw=target=>record(()=>A.draw(canvas,{state:{...state,targets:[target]},config:cut.config}));
+  const rotated=draw(spin), turn=rotated.findIndex(([key,,r])=>key==='rotate' && r===spin.roll);
+  ok(turn>0);
+  deepEqual(rotated[turn-1].slice(2),[0,-9]);
+  deepEqual(rotated[turn+1].slice(2),[0,9]);
+  const buried=draw(pin), edge=buried.findIndex(([key])=>key==='clip');
+  ok(edge>0);
+  deepEqual(buried[edge-1].slice(2),[0,0,800,pin.y]);
+  deepEqual(buried[edge+1].slice(2),[0,pin.bury]);
+}
+checkReaction();
+
+function checkBriar(id,cut,off,pose){
+  const single=id==='briarbind',release=single?136:204;
+  const {frames,contact}=cut, at=t=>frames[t].targets[0], ticks=[];
+  equal(frames[0].player.x,single?425:360,'wood rehearsal starting range');
+  ok(frames.every(f=>f.player.z===0 && f.player.x<=(single?427:395)));
+  if(single){
+    const main=A.sequence.cut('briar').frames;
+    const palm=f=>A.performance.hand(f.player,f.sequence);
+    const close=palm(frames[cut.join]),far=palm(main[A.arts.briar.study.join]);
+    ok(Math.abs(close.y-far.y)<.01 && Math.abs(close.x-far.x-32)<.01,'shared planted hand');
+    ok(at(0).x-close.x<21 && at(0).x-far.x>50,'different runner reach');
+  }
+  for(const [t,f] of frames.entries()){
+    const d=at(t);
+    equal(f.targets.length,1);
+    equal(d.z,0,'briar must remain grounded');
+    ok(Math.abs(d.x-458)<2 && d.y===232);
+    if(t<contact)continue;
+    equal(d.control,t<release?'bound':null);
+    equal(d.pulse,off.frames[t].targets[0].pulse);
+    ok(Number.isInteger(d.pulse));
+    if(d.pulse>(at(t-1).pulse||0))ticks.push(t);
+  }
+  deepEqual(ticks,single?[52,84,116]:[92,137,182]);
+  deepEqual(pose(ticks[0]+16),pose(0),'caster returns to guard before the last two pulses');
+  const solo=(layer,t)=>record(()=>{
+    const f=frames[t];
+    for(const front of [false,true])A.arts[id].draw(c,f.player,f,front,key=>key===layer);
+  });
+  for(const t of ticks){
+    ok(at(t).flash>0 && !at(t-1).flash && at(t+1).x!==at(t).x);
+    ok(solo('pulse',t).length && !solo('pulse',t-1).length);
+    ok(!solo('drain',t-1).length && solo('drain',t+5).length && !solo('drain',t+20).length,
+      'brief drain at each squeeze');
+  }
+  equal(at(release).stun,0);
+  for(const layer of D.layers(id))equal(solo(layer.id,frames.length-1).length,0);
+}
+// The full jump should feed the same plant as the single's intrinsic hop.
+function checkWind(){
+  const main=A.sequence.cut('windstep'),solo=A.sequence.cut('windstepbase');
+  const jump=A.motionById('motion.jump'),call=main.inputs[1].at,plant=main.inputs[2].at;
+  const pose=f=>record(()=>A.performance.draw(c,{x:0,y:0,z:0},f.sequence));
+  const effects=(cut,t)=>record(()=>{
+    const f=cut.frames[t];
+    for(const front of [false,true])A.arts[f.sequence.id].draw(c,f.player,f,front,()=>true);
+  });
+  deepEqual(Object.keys(A.arts).filter(id=>A.arts[id].parent==='windstep'),['windstepbase']);
+  equal(A.arts.windstep.tier,3);equal(A.arts.windstepbase.tier,3);
+  equal(main.join,plant);equal(solo.inputs[0].key,2);
+  ok(main.frames[call].player.z>0 && solo.frames[solo.join].player.z>0);
+  for(let t=0;t<=plant;t++){
+    const f=main.frames[t],expected=A.motionSample(jump,t);
+    ok(Math.abs(f.player.x-main.frames[0].player.x-expected.distance)<1e-7);
+    ok(Math.abs(f.player.z-expected.z)<1e-7);
+    if(t<call)equal(effects(main,t).length,0,'wind before key 2');
+  }
+  for(const cut of [main,solo]){
+    const starts=cut.frames.filter((f,t)=>f.player.z>0 && !cut.frames[t-1].player.z);
+    equal(starts.length,1,'one takeoff per cut');
+    ok(effects(cut,cut.join).length && cut.contact>cut.join);
+  }
+  deepEqual(pose(main.frames[plant]),pose(solo.frames[solo.join]));
+  ok(solo.frames[solo.contact+6].targets[0].x>458 && main.frames[plant+18].targets[0].x===458);
+  const push=A.arts.windstepbase.react;
+  ok(push(6,{x:360,y:232}).x<360 && push(6,{x:458,y:232}).x>458);
+  ok(main.frames[main.contact].player.vx<0 && main.frames.some(f=>f.targets[0].z>0 && f.targets[0].roll>=4*Math.PI));
+}
+if(!incomplete.has('windstep'))checkWind();
+
+// A held saber is a safe branch point. Keep the overhead timing archive
+// independent from the replacement grounded choreography.
+function checkMetal(){
+  const air=A.sequence.cut('metal'),ground=A.sequence.cut('metalcut');
+  const form=A.sequence.cut('metalform'),attack=A.sequence.cut('metalstrike');
+  const follow=A.arts.metalform.followUp;
+  deepEqual([follow.id,follow.key,follow.at],['metalstrike',3,attack.join]);
+  const {curves,clockHz}=JSON.parse(read('content/motion-curves.json'));
+  equal(clockHz,120);
+  const oldAir=curves.heavyOverhead.arenaBeforeRevision;
+  const oldGround=curves.groundSweep.arenaBeforeRevision;
+  deepEqual([oldGround.markers.contact,oldGround.markers.hold,oldGround.markers.end],[105,4,182]);
+  deepEqual(Array.from(air.inputs,i=>i.at),oldAir.inputTicks);
+  const study=A.arts.metal.study;
+  for(const k of ['join','contact','hold','peak','end'])equal(study[k],oldAir.markers[k]);
+  deepEqual(Array.from(study.x,([t,x,...rest])=>[t,x-study.x[0][1],...rest]),oldAir.x);
+  deepEqual(Array.from(study.z,row=>[...row]),oldAir.z);
+  ok(air.frames[air.contact].player.z>0);
+  // Key 3 joins the rush while the actor is still accelerating. Measure
+  // the physical drive from the rear-foot push through the collection.
+  const [push,carry]=A.arts.metalcut.study.advance;
+  const rush=A.motionById('motion.rush'),x=t=>ground.frames[t].player.x;
+  equal(rush.code,'M-0004');
+  ok(ground.inputs[1].at<push && push<ground.join && ground.contact<carry);
+  equal(x(carry)-x(push),rush.distance,'full shoulder-led rush');
+  ok(x(ground.contact)-x(ground.inputs[1].at)>30,'advance before blade contact');
+  ok(x(ground.join)>x(push)+20 && x(ground.contact)>x(ground.join)+30);
+  ok(ground.frames.slice(push+1,carry+7).every(f=>f.player.vx>0),'drive continues through follow-through');
+  ok(ground.contact>ground.join && attack.contact<ground.contact);
+  const hand=t=>A.performance.hand(ground.frames[t].player,ground.frames[t].sequence);
+  const level=ground.frames.slice(ground.join,ground.peak+1).map(f=>hand(f.tick).y);
+  ok(Math.max(...level)-Math.min(...level)<6,'low, level crossing');
+  equal(attack.frames.length,attack.timeline.length,'basic follow-through moves without a freeze');
+  ok(attack.frames[71].player.x<attack.frames[attack.join].player.x &&
+    attack.frames[attack.contact].player.x-attack.frames[71].player.x>=20 &&
+    attack.frames[attack.contact+9].player.x>attack.frames[attack.contact].player.x,'load, step and carry');
+  function weapon(f){
+    return record(()=>{
+      A.performance.draw(c,f.player,f.sequence);
+      for(const front of [false,true])A.arts[f.sequence.id].draw(c,f.player,f,front,()=>true);
+    });
+  }
+  for(const t of [0,14,26,32,44,47,54,follow.at]){
+    const expected=weapon(form.frames[t]);
+    for(const cut of [ground,attack])deepEqual(weapon(cut.frames[t]),expected,'one-handed formation '+t);
+  }
+  notDeepEqual(weapon(air.frames[follow.at]),weapon(form.frames[follow.at]),'aerial pickup is independent');
+  for(const t of [follow.at,87,form.frames.length-1]){
+    const held=form.frames[t],start=attack.frames[follow.at];
+    deepEqual(held.player,start.player);
+    deepEqual(weapon(held),weapon({...start,sequence:{...start.sequence,lightTick:t}}),'held saber '+t);
+  }
+}
+if(!incomplete.has('metal'))checkMetal();
+
+function checkCinder(){
+  const main=A.sequence.cut('cinder'),hop=A.sequence.cut('cinderjump'),coat=A.sequence.cut('cindercoat');
+  const turn=main.inputs[2].at,at=main.contact,pose=f=>record(()=>A.performance.draw(c,f.player,f.sequence));
+  equal(coat.contact,-1);equal(hop.contact,-1);
+  equal(A.arts.cinderjump.followUp.id,'cinder');
+  equal(A.arts.cinderjump.followUp.at,turn);
+  for(let t=0;t<=turn;t++){
+    deepEqual(main.frames[t].player,hop.frames[t].player);
+    deepEqual(pose(main.frames[t]),pose(hop.frames[t]));
+    if(t<=main.inputs[1].at)deepEqual(pose(main.frames[t]),pose(coat.frames[t]));
+  }
+  ok(main.frames[turn].player.vx>0 && main.frames[main.join].player.vx<0,'air step reverses travel');
+  ok(main.frames[main.join].player.z>0 && main.frames.at(-1).player.x<main.frames[0].player.x);
+  ok(hop.frames.at(-1).player.x>hop.frames[0].player.x && hop.frames.at(-1).player.z===0);
+  const paints=(id,t,layer)=>{
+    const f=(id==='cinder'?main:hop).frames[t];
+    return record(()=>{for(const front of [false,true])
+      A.arts[id].draw(c,f.player,f,front,key=>key===layer);}).some(([op])=>paint.has(op));
+  };
+  ok(paints('cinder',main.join,'cinder-pressure') && paints('cinder',main.join,'cinder-palm'));
+  ok(!paints('cinder',at,'cinder-palm') && paints('cinder',at,'cinder-kite'));
+  ok(!paints('cinderjump',at,'cinder-kite') && paints('cinderjump',at,'cinder-palm'));
+  ok(!paints('cinder',at-1,'cinder-break') && paints('cinder',at,'cinder-break'));
+  for(let dt=1;dt<=A.arts.cinder.study.hold+1;dt++)
+    ok(paints('cinder',at+dt,'cinder-break'),'missing target ignition at '+(at+dt));
+  ok(paints('cinder',at+60,'cinder-break') && !paints('cinder',main.frames.length-1,'cinder-break'));
+}
+if(!incomplete.has('cinder'))checkCinder();
+
+function check(art){
+  const {id,element,kind,tier,study:s,layers}=art;
+  equal(owners.get(id),'samples/'+(art.parent||id)+'.js');
+  equal(element,mains[art.parent||id]);
+  equal(art.parent,children[id]?.parent);
+  if(art.parent){
+    const parent=A.arts[art.parent];
+    equal(kind,children[id].keys.length===1?'single':'combo');
+    equal(art.ready,parent.ready);
+    ok(art.tier<=parent.tier && s!==parent.study && layers!==parent.layers);
+  }
+  ok(['combo','single'].includes(kind) && Number.isInteger(tier) && tier>=1 && tier<=5,id);
+  ok(Number.isSafeInteger(art.ready) && (art.ready===0 || art.ready>=1e12),id+' readiness');
+  for(const field of ['title','idea','scale','poseNote'])ok(art[field]?.trim(),id+' '+field);
+  const {join,contact,peak,end,hold}=s;
+  ok([join,peak,end,hold].every(n=>Number.isInteger(n)&&n>=0) && Number.isInteger(contact),id+' timing');
+  if(contact===-1){
+    deepEqual([join,hold,s.response],[0,0,null],id+' non-striking setup');
+    ok(peak>0 && peak<end);
+  }else ok(join<=contact && contact<=peak && peak<end,id+' release order');
+  if(id==='metalform')equal(contact,-1);
+  ok(!('strike' in s || 'air' in s || 'dash' in s) && !s.dust.length,id+' must own its effects');
+  if(s.focus){
+    const timing=s.focus.slice(0,4);
+    ok(timing.length===4 && timing.every((n,i)=>n>=0 && n<=end && (!i||n>=timing[i-1])),id+' focus');
+  }
+  for(const keys of [s.beats,s.x,s.z]){
+    equal(keys[0][0],0);
+    ok(keys.every(([at],i)=>Number.isInteger(at) && at<=end && (!i || at>keys[i-1][0])),id+' track order');
+  }
+  ok(s.inputs.length<=3 && (kind==='single'?s.inputs.length===1:s.inputs.length>=2));
+  ok(s.inputs.every(([k,label,t],i)=>[1,2,3].includes(k) && label && Number.isInteger(t) &&
+    t<=end && (i?t>s.inputs[i-1][2]:t===0)),id+' inputs');
+  const cut=A.sequence.cut(id),off=A.sequence.cut(id,{focus:false}),{frames,timeline,config}=cut;
+  const clean=JSON.stringify(cut);
+  if(!partial || art.ready>0){
+    const review=A.rehearsal(id,{focus:false});
+    ok(review && JSON.stringify(review)===JSON.stringify(off),id+' review binding');
+  }
+  deepEqual([cut.join,cut.contact,cut.peak,frames.length],[join,contact,peak,end+1]);
+  deepEqual(Array.from(cut.inputs,i=>[i.key,i.label,i.at]),Array.from(s.inputs,i=>[...i]));
+  const [from,to]=s.decisionSpan || [0,0];
+  const extra=to ? Math.max(0,config.window-(to-from)) : 0;
+  if(extra){
+    deepEqual(timeline.slice(0,from),off.timeline.slice(0,from));
+    deepEqual(timeline.slice(to+extra),off.timeline.slice(to));
+    for(let i=0;i<config.window;i++)equal(timeline[from+i],from+Math.floor(i*(to-from)/config.window));
+  }else deepEqual(timeline,off.timeline);
+  equal(timeline.length,frames.length+hold+extra);
+  const draw=f=>A.draw(canvas,{state:f,config,reviewId:id});
+  const pose=t=>record(()=>A.performance.draw(c,{x:0,y:0,z:0},frames[t].sequence));
+  if(id==='metalform')deepEqual(pose(art.followUp.at),pose(end),'single holds its armed guard');
+  else deepEqual(pose(0),pose(end),id+' guard recovery');
+  notDeepEqual(pose(0),pose(peak),id+' static pose');
+  if(id==='briar' || id==='briarbind')checkBriar(id,cut,off,pose);
+  const rate=Math.min(...frames.map(f=>f.sequence.worldRate));
+  ok(rate>0 && rate<=1);
+  equal(frames[0].player.vx,0,id+' initial mark');
+  for(const [t,f] of frames.entries()){
+    const {player:p,sequence:q,targets:[target]}=f,normal=off.frames[t];
+    equal(q.id,id);equal(q.t,t);equal(q.contact,contact);equal(q.peak,peak);ok(q.phase);
+    equal(off.timeline[t+(contact>=0 && t>contact?hold:0)],t);
+    equal(f.action,null);equal(f.shape,null);equal(f.fx.length,0);
+    equal(normal.sequence.worldTick,t);equal(normal.sequence.worldRate,1);
+    deepEqual(p,normal.player);
+    if(s.decisionSpan){
+      equal(q.worldTick,t);
+      equal(q.worldRate,t>=from && t<to ? (to-from)/(to-from+extra) : 1);
+    }else ok(Math.abs(q.worldTick-(t?frames[t-1].sequence.worldTick+q.worldRate:0))<1e-8);
+    ok(q.worldRate>0 && q.worldRate<=1 && p.z>=0 && p.x>=290 && p.x<580);
+    const hand=A.performance.hand(p,q);
+    ok(Number.isFinite(hand.x) && Number.isFinite(hand.y),id+' palm '+t);
+    if(contact<0 || t<contact)deepEqual([target.x,target.y,target.z,target.flash],[458,232,0,0]);
+    if(contact<0)deepEqual(target,frames[0].targets[0],id+' setup moved the dummy');
+    if(t===contact)ok(target.flash>0,id+' missing contact');
+    draw(f);equal(stack.length,0);frameCount++;
+  }
+  if(contact>=0)ok(timeline.slice(contact+extra,contact+extra+hold+1).every(n=>n===contact));
+  equal(frames[end].player.z,0);
+  if(id==='metalcut'||id==='metalstrike')ok(frames.every(f=>f.player.z===0),'grounded cut');
+  if(id==='thunder'){
+    equal(tier,5);
+    ok(frames.some(f=>f.player.z>0 && f.player.vx>0),'forward airborne travel');
+  }
+  ok(layers.length>=3 && layers.length<=8);
+  equal(new Set(layers.map(l=>l.id)).size,layers.length);
+  deepEqual(D.layers(id),layers);
+  const initial=D.read(id);
+  deepEqual(initial.effects,layers.map(l=>l.id));
+  const full=record(()=>draw(frames[peak]));
+  for(const layer of layers){
+    const f=frames[layer.at];
+    ok(layer.id && layer.name && Number.isInteger(layer.at) && f,id+' solo beat');
+    D.apply(id,{effects:[]});
+    const bare=record(()=>draw(f));
+    marks=0;
+    for(const front of [false,true])art.draw(c,f.player,f,front,()=>false);
+    equal(stack.length,0);equal(marks,0,id+' disabled layer leak');
+    equal(D.apply(id,{effects:['unknown',layer.id]}).effects.join(),layer.id);
+    marks=0;
+    for(const front of [false,true])D.studyPass(c,f.player,f,front);
+    equal(stack.length,0);ok(marks>0,id+' invisible '+layer.id);
+    notDeepEqual(record(()=>draw(f)),bare,id+' missing '+layer.id+' in scene');
+    layerCount++;
+  }
+  deepEqual(D.apply(id,null),initial);
+  deepEqual(record(()=>draw(frames[peak])),full,id+' seek changed the peak');
+  ok(clean===JSON.stringify(cut),id+' mutated a frame');
+}
+for(const id of wanted)if(A.arts[id]){equal(id,A.arts[id].id);check(A.arts[id]);}
+ok(catalog===JSON.stringify(A.catalog),'street catalog changed');
+ok(baseline===snapshot(),'street state, configuration or recording changed');
+deepEqual(writes,[]);
+console.log('Arena visual studies:',frameCount,'frames,',layerCount,'solos. Validated mains:',
+  queue.filter(id=>!incomplete.has(id) && inspect(id).status==='complete').join(', ')||'none');
+if(missing.length)console.log('Draft or absent:',missing.join(', '));

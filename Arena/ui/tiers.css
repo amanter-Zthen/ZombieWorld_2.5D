@@ -1,8 +1,14 @@
-/* A tier is a view, not an edit. Keep live keys distinct from the proposal. */
+/* The guided tier controls change the live player. Slot changes stay staged. */
 .tg{container-type:inline-size;--ink-accent:var(--mint);font-size:14px;line-height:1.45}
+.tg-live{display:flex;align-items:baseline;justify-content:space-between;gap:3px 8px;flex-wrap:wrap;margin-bottom:6px}
+.tg-live b{color:var(--mint)}
+.tg-live span{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.tg-guided .tg-routes b{overflow-wrap:anywhere}
 .tg .icon,.tg svg{width:20px;height:20px;flex:none}
 .tg-sub,.tg-lead,.tg-pager,.tg-cta{display:flex;align-items:center;gap:8px}
 .tg-lead{justify-content:space-between}
+.tg-studies{display:grid;gap:5px;margin:9px 0}
+.tg-studies .minor{color:var(--mint);text-align:left;min-height:36px}
 .tg-sub>span,.tg p,.tg-empty,.tg small,.tg-trail{color:var(--muted);font-size:13px}
 .tg-target,.tg-stages,.tg-groups,.tg-routes,.tg-singles{display:grid;gap:5px}
 .tg-target,.tg-singles{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -69,6 +75,11 @@
 .tg .tg-changes p{margin:2px 0}
 .tg-trail>div{display:grid;grid-template-columns:minmax(66px,auto) 1fr;align-items:baseline;gap:10px;margin:6px 0}
 .tg-trail b{color:#cce1df;font-weight:600}
+.tg-guided .tg-groups{margin:6px 0}
+@media(max-height:760px) and (pointer:fine){
+  .tg-guided :is(.tg-stages,.tg-groups,.tg-routes,.tg-singles) button{min-height:36px}
+  .tg-guided .tg-routes button{padding-block:4px}
+}
 @container (max-width:345px){
   .tg .tg-groups button{flex-direction:column;min-height:51px;font-size:13px}
   .tg .tg-groups [data-discipline="body"] .icon{display:inline-flex}
@@ -81,7 +92,7 @@
   .tg .tg-singles[data-track="body"] kbd{font-size:11px;min-width:16px;padding-inline:2px}
 }
 @media(pointer:coarse){
-  .tg :is(.tg-routes,.tg-singles,.tg-target) button,.tg summary,.tg-pager button{min-height:44px}
+  .tg :is(.tg-stages,.tg-groups,.tg-routes,.tg-singles,.tg-target) button,.tg summary,.tg-pager button{min-height:44px}
 }
 @media(max-height:560px) and (min-width:761px){
   .tg .tg-stages button,.tg .tg-groups button,.tg .tg-routes button,.tg .tg-target button{min-height:34px}

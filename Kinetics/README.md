@@ -2,7 +2,7 @@
 
 Use the [engine profile](../CONTRIBUTING.md#workspaces) for independent runtime work. Run `node tools/check-project.cjs engine` and `node Kinetics/check.cjs` there. Use the studio or full profile for `--all` and historical comparisons.
 
-**Content goes in [Skills](../Skills/README.md).** Use the [read-only Windows launcher](../Skills/Open.cmd) for the independent window. It starts with the street playable and the project panel collapsed. The desktop window scans both skill roots every three seconds, leaves the running session intact and waits for explicit activation. The renderer and file browser are optional for engine use.
+**Archived skill development.** For historical [skill packs](../Skills/README.md), open [Kinetics offline](index.html) or run `node Kinetics/desktop.cjs` from the project root. The archived host and the current Arena desktop both use port 47632. Run one at a time. [Skills/Open.cmd](../Skills/Open.cmd) opens the current Arena, whose extension format is separate.
 
 ```js
 const {simulation, catalog, library, tapes} = require('./Kinetics/runtime.cjs').engine();

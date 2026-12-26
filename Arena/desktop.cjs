@@ -93,19 +93,19 @@ function handler(onIdle, root = project) {
         (req.headers['sec-fetch-site'] && !['none', 'same-origin'].includes(req.headers['sec-fetch-site'])))
       return send(403, {});
     if (req.method !== 'GET') return send(405, {}, {Allow: 'GET'});
+    const requested = /^\/\?routes=([a-f0-9]{64})$/.exec(req.url)?.[1];
     try {
       if (req.url === '/identity') return send(200, identity(root));
       if (req.url === '/favicon.ico') return send(204, '');
       const now = Date.now();
       for (const [id, client] of clients) if (client.expires <= now) clients.delete(id);
-      const requested = /^\/\?routes=([a-f0-9]{64})$/.exec(req.url)?.[1];
       if (req.url === '/' || requested) {
         round = undefined;
         const routes = inspectRoutes(!!requested);
         // A 204 navigation leaves the previous document and its attempt alive.
         if (requested && (routes.routeError || routes.routeTag !== requested)) return send(204, '');
         const token = randomUUID(), nonce = randomBytes(24).toString('base64url');
-        const {html} = bundle(root, {desktop: true, token, nonce, routeSnapshot: routes});
+        const {html} = bundle(root, {desktop: true, token, nonce, routeSnapshot: routes, confirmed: !!requested});
         clients.set(token, {expires:now + timeout, index:routes.index, tag:routes.routeTag});
         touch();
         return send(200, html, {
@@ -141,6 +141,9 @@ function handler(onIdle, root = project) {
       if (req.headers['if-none-match'] === tag) return send(304, '', {ETag: tag});
       return send(200, field, {ETag: tag});
     } catch (error) {
+      // A navigation to a JSON error would destroy the old document. Its
+      // still-running client reports the failed replacement on the next poll.
+      if (requested) return send(204, '');
       if (req.url === '/api/field-files' && !error.code)
         return send(400, {error: error.message.slice(0, 180)});
       return send(500, {error: '无法加载本地训练文件，请检查项目目录。'});

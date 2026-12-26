@@ -15,6 +15,23 @@
   const int = (n,min,max) => Number.isInteger(n) && n >= min && n <= max;
   const label = (v,max) => typeof v === 'string' && v.trim().length && v.length <= max && !/[<>\x00-\x1f]/.test(v);
 
+  const origin = r => r.id + '（' + (r.sourcePath || (r.extension ? '内存输入' : 'Arena/samples/catalog.js')) + '）';
+
+  // The desktop loader and the shelf both validate authored bindings. Reserve
+  // the archived drive outcome and the guided punch without changing tape data.
+  A.reserveRouteBinding = (bindings,route,reject) => {
+    const {id,trial,path,outcome,requirements} = route;
+    if (outcome === 'jump' && path.slice(0,-1).includes('jump'))
+      return reject('前序跳跃须保持腾空，无法再以跳跃收招');
+    const key = [trial,...path].join('/') + ':';
+    for (const result of id === 'drive' ? [outcome,'punch'] : [outcome]) {
+      const prior = bindings.get(key + result);
+      if (prior && prior.requirements.tier !== requirements.tier)
+        return reject('升阶须使用不同于 ' + origin(prior) + ' 的动作结果');
+      bindings.set(key + result,route);
+    }
+  };
+
   function loadRoutes(raw,sources) {
     if (!Array.isArray(raw) || raw.length > limits.maxRoutes)
       throw new Error('扩展配方须为列表，最多 ' + limits.maxRoutes + ' 条');
@@ -22,14 +39,13 @@
       throw new Error('扩展配方与来源文件数量不一致');
     const routes = base.slice(), used = new Map(abilities), primary = new Map(), bindings = new Map();
     const group = (trial,path) => (trial ? 'trial:' : 'growth:') + path.join('/');
-    const origin = r => r.id + '（' + (r.sourcePath || (r.extension ? '内存输入' : 'Arena/samples/catalog.js')) + '）';
-    function register(r) {
+    function register(r,reject) {
       const key = group(r.trial,r.path);
+      A.reserveRouteBinding(bindings,r,reject);
       used.set(r.id,r);
       if (!r.alternative) primary.set(key + ':' + r.requirements.tier,r);
-      bindings.set(key + ':' + r.outcome,r);
     }
-    for (const r of base) register(r);
+    for (const r of base) register(r,message => { throw new Error(origin(r) + ' · ' + message); });
     for (let i = 0; i < raw.length; i++) {
       const row = raw[i];
       const sourcePath = sources?.[i] ?? null;
@@ -76,12 +92,9 @@
         const other = primary.get(key + ':' + g.tier);
         if (other) check(false, '默认配方与 ' + origin(other) + ' 冲突，其余请标为备选');
       }
-      const bound = bindings.get(key + ':' + outcome);
-      if (bound && bound.requirements.tier !== g.tier)
-        check(false, '升阶须使用不同于 ' + origin(bound) + ' 的动作结果');
       const route = {id,name,description,path:path.slice(),outcome,trial,
         requirements:{...g,elements,fire:!trial && elements.includes('fire')},extension:true,alternative,sourcePath};
-      register(route);
+      register(route,message => check(false,message));
       routes.push(route);
     }
     const prior = C.routes;

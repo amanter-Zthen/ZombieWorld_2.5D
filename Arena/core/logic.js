@@ -18,6 +18,19 @@
   const tables = new WeakMap(), plans = new WeakMap();
   const switches = new WeakMap(), views = new WeakMap();
   const pools = new WeakMap();
+  const practice = new Set(['rising','falling','drive']);
+  const retired = Object.fromEntries(A.catalog.routes.filter(r =>
+    !r.extension && !practice.has(r.id)).map(r => [r.id,false]));
+
+  // The source catalog remains available to old recordings. The current practice
+  // set has one two-key control and two creative orders. Extensions keep their
+  // own tier, mode, switches and (in rule mode) progression requirements.
+  A.guidedRoute = (route,config) => !config.guided || (
+    config.tier >= Math.max(1,route.requirements.tier) &&
+    (!route.trial || config.mode === 'free') &&
+    (route.extension === true || practice.has(route.id))
+  );
+  const control = (config,route) => config.guided && route.id === 'drive';
 
   // A reload publishes a new array. Each distinct order belongs to one set
   // of skills, with one switch group per exact combination of type and tier.
@@ -84,7 +97,7 @@
   A.routeDefaults = mode => routeView(routeTable()[mode === 'growth' ? 'growth' : 'free']);
   A.routeEnabled = (config,id) => {
     const table = routeTable(), entry = table.byId.get(id);
-    if (!entry) return false;
+    if (!entry || !A.guidedRoute(entry.route,config)) return false;
     const state = stateOf(config);
     return state?.table === table ? choice(state,entry.group) === entry : !!config.routes[id];
   };
@@ -100,7 +113,7 @@
       get routes() { return routeView(switches.get(config)); },
       acquired:elements(false), masteries:elements(0),
       mode:mode === 'growth' ? 'growth' : 'free', tier:1, awakened:true, proficiency:0, mastery:0, fire:false, story:false,
-      window:policy.window, cooldown:policy.cooldown
+      window:policy.window, cooldown:policy.cooldown, guided:false, focus:true
     };
     switches.set(config,routeTable()[config.mode]);
     return config;
@@ -199,9 +212,13 @@
   A.routeChanges = (before,after) => {
     const reset = !before || before.mode !== after.mode;
     const next = stateOf(after);
-    const prev = reset ? routeTable()[after.mode] : stateOf(before);
+    // Standalone files always use the historical dictionary. A live patch,
+    // however, is applied after changing mode and selecting its guided defaults.
+    const baseline = before && after.guided && (reset || !before.guided) ?
+      A.settings(before,{mode:after.mode,guided:true}) : null;
+    const prev = baseline ? stateOf(baseline) : reset ? routeTable()[after.mode] : stateOf(before);
     if (!prev || !next || prev.table !== next.table || prev.mode !== next.mode) {
-      const base = reset ? A.routeDefaults(after.mode) : before.routes;
+      const base = baseline?.routes || (reset ? A.routeDefaults(after.mode) : before.routes);
       return Object.fromEntries(Object.entries(after.routes).filter(([id,on]) => base[id] !== on));
     }
     return switchChanges(prev,next);
@@ -228,13 +245,16 @@
     for (const edit of [current, partial]) {
       if (!edit || typeof edit !== 'object') continue;
       config.slots = bindings(config.slots, edit.slots);
+      const mode = config.mode, guided = config.guided;
       if ((edit.mode === 'free' || edit.mode === 'growth') && edit.mode !== config.mode) {
         config.mode = edit.mode;
         state = state.table[edit.mode];
       }
-      for (const key of ['awakened', 'story']) {
+      for (const key of ['awakened', 'story', 'guided', 'focus']) {
         if (typeof edit[key] === 'boolean') config[key] = edit[key];
       }
+      if (config.guided && (!guided || mode !== config.mode))
+        state = updateRoutes(state,{routes:{drive:true}});
       for (const [key, min, max] of [
         ['tier', 0, 5], ['window', 1, 240], ['cooldown', 0, 1200],
         ['proficiency', 0, 100]
@@ -244,6 +264,7 @@
       config.weights = updateWeights(config.weights,edit.weights);
       updateElements(config, edit, edit === partial ? current : null);
       state = updateRoutes(state,edit);
+      if (config.guided) state = updateRoutes(state,{routes:retired});
     }
     switches.set(config,state);
     plans.set(config,null); // Only normalized snapshots can cache their dispatch plan.
@@ -303,6 +324,8 @@
   function blockers(config,entry,reasons) {
     const {route,path,required} = entry;
     if (route.trial && config.mode !== 'free') reasons.push('仅限创造模式');
+    else if (!A.guidedRoute(route,config)) reasons.push(Object.hasOwn(retired,route.id) ?
+      '当前试验已停用这条路线' : '需要达到 K' + Math.max(1,route.requirements.tier));
     else if (!A.routeEnabled(config,route.id)) reasons.push('路线已关闭');
     for (const id of path.skills) {
       const family = ability(id);
@@ -310,7 +333,8 @@
       else if (!config.slots.includes(id)) reasons.push('未装备' + family.name);
       else if (!pool(config,family).sum) reasons.push(family.name + '的招式权重全为零');
     }
-    if (config.mode === 'growth' && !route.trial) progression(config,route.requirements,required,reasons);
+    if (config.mode === 'growth' && !route.trial && !control(config,route))
+      progression(config,route.requirements,required,reasons);
   }
 
   // Both the inspector and input resolution use the same winner for a shared recipe.
@@ -344,7 +368,9 @@
     for (const path of compatible(table,config)) {
       let best;
       function consider(entry) {
-        if (!entry || (config.mode === 'growth' && !progression(config,entry.route.requirements,entry.required))) return;
+        if (!entry || !A.guidedRoute(entry.route,config)) return;
+        if (config.mode === 'growth' && !control(config,entry.route) &&
+            !progression(config,entry.route.requirements,entry.required)) return;
         if (!best || priority(entry.route,best.route) > 0) best = entry;
       }
       for (const group of path.groups) {
@@ -363,7 +389,11 @@
     // catalog order for the inspector and deterministic active outcome lists.
     const active = [...winners.values()].filter(({path}) => !winners.has(path.prefix))
       .sort((a,b) => a.order - b.order).map(entry => entry.route);
-    for (const route of active) {
+    for (const [i,original] of active.entries()) {
+      if (control(config,original)) {
+        active[i] = {...original,outcome:'punch',name:'位移接直拳',description:A.outcomeById('punch').description};
+      }
+      const route = active[i];
       const last = route.path.at(-1);
       if (!endings.has(last)) endings.set(last,[]);
       endings.get(last).push(route);
@@ -374,6 +404,7 @@
   }
 
   A.activeRoutes = config => plan(config).active;
+  const gateName = (config,entry) => control(config,entry.route) ? '位移接直拳' : entry.route.name;
   A.gate = (config,id) => {
     const reasons = [];
     const entry = routeTable().byId.get(id);
@@ -382,13 +413,14 @@
       if (!reasons.length) {
         const {winners} = plan(config);
         const winner = winners.get(entry.path.key), prefix = winners.get(entry.path.prefix);
-        if (winner !== entry) reasons.push('同一按键顺序优先触发' + winner.route.name);
+        if (winner !== entry) reasons.push('同一按键顺序优先触发' + gateName(config,winner));
         else if (prefix) reasons.push(config.mode === 'free'
-          ? '前两键先触发「' + prefix.route.name + '」，请关闭对应短连后再试'
-          : '规则模式已自动选用「' + prefix.route.name + '」，这组三键的前两键会先触发短连');
+          ? '前两键先触发「' + gateName(config,prefix) + '」，请关闭对应短连后再试'
+          : '规则模式已自动选用「' + gateName(config,prefix) + '」，这组三键的前两键会先触发短连');
       }
     } else if (isElement(id)) {
       if (config.mode === 'growth') progression(config,{},singles.get(id),reasons);
+      else if (config.guided && !config.tier) reasons.push('K1 起可选元素单招');
     } else reasons.push('未知路线');
     return {ok:!reasons.length,reasons};
   };
@@ -440,7 +472,8 @@
       const changed = Object.entries(weights).filter(([id,value]) => config.weights[id] !== value);
       if (changed.length) patch.weights = Object.fromEntries(changed);
     }
-    const routes = switchChanges(switches.get(config),routeTable().growth);
+    const automatic = config.guided ? updateRoutes(routeTable().growth,{routes:retired}) : routeTable().growth;
+    const routes = switchChanges(switches.get(config),automatic);
     if (Object.keys(routes).length) {
       patch.routes = routes;
       reasons.push('已按当前条件选择连招');
@@ -450,10 +483,20 @@
       reasons:[...new Set(reasons)],slots};
   };
 
-  // Only contiguous, unclaimed input edges can complete a recipe. Clock includes hit stop.
+  // Guided openers must be adjacent, unclaimed casts. A dash slowed for its
+  // two-key control can still feed a jump on its last visible frame. Conversely,
+  // a dash that finished before the jump started cannot be borrowed from history.
   function completes(state, config, route, last) {
     const {path} = route;
     if (path.at(-1) !== last || state.history.length < path.length - 1) return false;
+    if (config.guided) {
+      if (state.action.abilityId !== path.at(-2)) return false;
+      if (path.length === 2) return true;
+      const prior = state.history.at(-2), from = state.action.transition;
+      return !prior.routeId && prior.abilityId === path[0] && from?.inputId === prior.inputId &&
+        (prior.abilityId !== 'jump' || from.player.z > 0);
+    }
+    // Original version 3 recordings measure each gap in input ticks.
     let clock = state.clock;
     for (let i = path.length - 2, j = state.history.length - 1; i >= 0; i--, j--) {
       const edge = state.history[j];
@@ -465,6 +508,69 @@
     }
     return true;
   }
+
+  // Finish contact and displacement before handing off. Jump's authored
+  // takeoff join transfers the ongoing arc to the next action independently.
+  A.handoff = m => m.role === 'jump' ? m.cancel : Math.max(m.cancel,m.wind + m.active);
+  const joinTicks = 12; // Up to 100 ms of recovery or the ascending jump.
+  // Both the live input offer and rehearsals use this ratio. The live clock
+  // still advances by its exact integer numerator and denominator in game.js.
+  A.focusRate = (config, span = Math.min(joinTicks,config.window), total = config.window) =>
+    config.focus ? span / total : 1;
+  function winnerFor(state,config,id) {
+    let winner = null;
+    for (const route of plan(config).endings.get(id) || []) {
+      if ((!winner || priority(route,winner) > 0) && completes(state,config,route,id)) winner = route;
+    }
+    return winner && state.clock >= (state.cooldowns[winner.id] || 0) ? winner : null;
+  }
+
+  // A single read-only decision feeds the HUD, clock and keydown handler.
+  // Never infer a final press from a queue entry when it eventually plays.
+  A.guidedWindow = (state,config) => {
+    const a = state.action;
+    if (!config.guided || !a || a.routeId || state.stop || state.queue.length ||
+        state.history.at(-1)?.inputId !== a.inputId) return null;
+    const m = A.motionById(a.motionId), join = A.handoff(m), elapsed = a.age - join;
+    let span = Math.min(joinTicks,m.duration - join,config.window);
+    let total = config.focus ? config.window : span;
+    if (elapsed < 0 || elapsed >= span) return null;
+
+    const keys = [], routes = [];
+    for (const [slot,id] of config.slots.entries()) {
+      if (!id) continue;
+      const route = winnerFor(state,config,id);
+      if (!route) continue;
+      // Resolve the longest prefix first. A cooling or landed 312 cannot
+      // silently fall through to its 12 suffix.
+      const jump = route.path.indexOf('jump');
+      if (jump >= 0 && jump < route.path.length - 1) {
+        const edge = state.history.at(jump - route.path.length + 1);
+        if (state.jumpId !== edge.inputId || !state.player.z) continue;
+      }
+      if (route.outcome === 'jump' && (state.jumpId !== null || state.player.z > 0)) continue;
+      routes[slot] = route;
+      keys.push(slot);
+    }
+    if (!keys.length) return null;
+    // If this cue is near landing, even its last offered frame must still
+    // be airborne. Both clocks cover the same physical frames.
+    const flight = state.player.flight;
+    if (state.jumpId !== null && flight && keys.every(i => routes[i].path.slice(0,-1).includes('jump'))) {
+      const launch = A.motionById(flight.motionId);
+      const air = elapsed + launch.wind + launch.active - flight.age;
+      if (elapsed >= air) return null;
+      if (air < span) {
+        // Truncate the budget too. Stretching a single pre-landing frame
+        // over a whole focus window would leave the actor hanging in place.
+        total = Math.ceil(total * air / span);
+        span = air;
+      }
+    }
+    const fraction = config.focus ? a.phase || 0 : 0;
+    const left = Math.ceil(((span - elapsed)*total - fraction)/span);
+    return {keys,routes,left,total,span,rate:A.focusRate(config,span,total)};
+  };
 
   function draw(state, config, {ids,ends,sum,integer}) {
     state.rng = (Math.imul(state.rng, 1664525) + 1013904223) >>> 0;
@@ -491,11 +597,13 @@
     const abilityId = config.slots[slot];
     const family = ability(abilityId);
     function reject(text) {
+      if (config.guided) state.history.length = 0;
       A.emit(state, 'rejected', text, {slot, abilityId});
       return false;
     }
     if (!family) return reject('此键尚未装备技能');
-    if (family.kind === 'element' && config.mode === 'growth' && !progression(config,{},singles.get(abilityId)))
+    if (family.kind === 'element' && ((config.guided && !config.tier) ||
+        (config.mode === 'growth' && !progression(config,{},singles.get(abilityId)))))
       return reject(A.gate(config,abilityId).reasons.join('，'));
     const choices = pool(config,family);
     if (!choices.sum) return reject(family.name + '的招式权重全为零');
@@ -503,12 +611,7 @@
     const {queue, history} = state;
     if (queue.length >= queueLimit) return reject('动作队列已满');
     // Keep every prefix in order. Only the final edge selects a different outcome.
-    let winner = null;
-    for (const candidate of plan(config).endings.get(abilityId) || []) {
-      if ((!winner || priority(candidate, winner) > 0) && completes(state, config, candidate, abilityId))
-        winner = candidate;
-    }
-    const route = winner && state.clock >= (state.cooldowns[winner.id] || 0) ? winner : null;
+    const route = config.guided ? A.guidedWindow(state,config)?.routes[slot] : winnerFor(state,config,abilityId);
     // Repeated jump edges must never restart a live arc or lend it a new ID.
     const ordinaryJump = route ? route.outcome === 'jump' : abilityId === 'jump';
     if (ordinaryJump && (state.jumpId !== null || state.player.z > 0 ||

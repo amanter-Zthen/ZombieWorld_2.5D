@@ -18,12 +18,121 @@ samples/absorption.js
 content/routes.js
 content/field.js
 content/shelf.js
+samples/joins.js
+samples/designs.js
+samples/lift.js
+samples/dive.js
+samples/punch.js
+samples/accents.js
 core/logic.js
 core/world.js
 core/game.js
 core/view.js
+content/art-library.js
+samples/windstep.js
+samples/strata.js
+samples/metal.js
+samples/briar.js
+samples/thunder.js
+samples/tide.js
+samples/fire.js
+samples/cinder.js
+samples/performance.js
+samples/wind.js
+core/direction.js
+core/sequence.js
 [UI]
 ```
+
+## Current player and art review
+
+The player opens both profiles with `guided:true` and shared `focus` preference. The left and right selectors use the same live `game.config.tier`. Apply `Arena.guidedRoute(route,config)` to the catalog, then `game.gate(id)` for actual availability. K0 uses singles. From K1, guided `drive` uses `motion.punch` in both modes as a practice control. This bypasses the story and awakening flags for that drill alone. The campaign still requires both flags. Creative includes `rising` and `falling`. The archived route descriptions below apply to unguided use. Optional recipes keep their own gates.
+
+`game.offer()` returns null or `{keys,left,total,rate}` with zero-based eligible inputs. The clock runs at 120 Hz. Focus stretches up to 12 world ticks over the default 72 input ticks. Turning it off keeps the world-frame boundary. Changing tier invalidates the old prefix. Guided recordings use rules v4 in `arena-tape/1`. The v3 reader keeps its original behavior.
+
+### Whole-move rehearsal
+
+The [motion timing archive](content/motion-curves.json) preserves two reusable curves, `heavyOverhead` and `groundSweep`. It separates observations in seconds from the original pre-revision 120 Hz Arena tracks. Reuse the normalized timing, root offsets and weapon angles with a new rig. The archive is an authoring reference and requires no runtime loader.
+
+**招式 → 招式监制** lists ready main studies awaiting approval in ascending readiness order. Linked singles and shorter combinations play independently in the same review box under their parent. The separate [visual library](content/art-library.js) preserves creator decision order. Each frozen `Arena.artLibrary` record has a stable `id`, Chinese `title`, `element`, `tier`, `kind`, project-relative `source` and `dependencies`. Its `scope:'visual'` approval covers the performance alone. Its optional `linked` array lists dependent study IDs. The fifth decision covers `briar` only. Its linked single `briarbind` remains available as **关联单招** without a separate library entry. The sample shelf, progression gates, physical routes and recordings keep their own identities and status.
+
+Each new classic script registers `Arena.arts[id]` before [performance.js](samples/performance.js). Set `ready:0` while drafting. After validating the work, record the completion time as a literal Unix timestamp in milliseconds. Keep that value stable across reloads. Filter out drafts, children with a `parent` and library IDs when assembling the main review list. Keep the current selection by ID as work arrives. A creator decision places a performance in the library.
+
+Each record provides `title`, `tier`, `element`, `kind` (`combo` or `single`), `idea`, `scale`, `poseNote`, `study`, `poses(helpers)`, `layers` and `draw(c,p,state,front,on)`. Motion keys span the initial stance through recovery. Root tracks `study.x` and `study.z` use `[frame,value,optionalTangent]` keys. The first X key sets the actual starting mark with zero initial velocity. The first impact drives the isolated dummy response. Leave the street action null.
+
+#### Input sources and linked studies
+
+Use at most three active slots. Register each slot in the [input registry](content/art-library.js) and keep `study.inputs` as ordered `[oneBasedKey, ChineseBaseLabel, tick]` triples starting at tick 0. Keep a step, stance, formation or release cue in `study.beats`. A label alone never creates an ability. The four approved pilots retain their earlier input contract.
+
+| Main study | Button 1 | Button 2 | Button 3 |
+| --- | --- | --- | --- |
+| [游藤绞缚](samples/briar.js) | 位移 · slide | 缠藤 · briarbind | — |
+| [崩岳裂地](samples/strata.js) | 浮岩 · stratalift | 跳跃 · jump | 撼地 · stratabreak |
+| [踏风折返](samples/windstep.js) | 跳跃 · jump | 踏风 · windstepbase (K3) | 攻击 · kick |
+| [踏浪翻踢](samples/tide.js) | 引潮 · tidecall | 位移 · slide | 跳跃 · jump |
+| [紫霄雷庭](samples/thunder.js) | 贯星雷梭 · thunderseed | 位移 · rush | 凌霄引雷 · thunderfall |
+| [孤锋凝刃](samples/metal.js) | 凝刃 · metalform | 跳跃 · jump | 攻击 · sweep |
+| [横冲长斩](samples/metal.js) · linked combo | 凝刃 · metalform | 位移 · rush | 攻击 · sweep |
+| [焰凰掠地](samples/cinder.js) | 火焰附身 · cindercoat | 跳跃 · jump | 攻击 · sweep |
+
+The K4 fire rehearsal shares a full-body ignition across all five cuts. `cindercoat` is an independent, non-striking active. `cinderjump` (1 → 2) lands normally unless key 3 commits the phoenix at the airborne branch. `cinderstrike` (1 → 3) uses the physical sweep. `cinderdash` (1 → 2) explicitly substitutes `rush` (BP-DASH, M-0004) for the jump at slot 2. The street's K1 喷焰 remains `fire → spray → motion.spray` (M-0010).
+
+1. Resolve a physical slot against [the catalog](samples/catalog.js). Check its pillar (`BP-ATK`, `BP-DASH` or `BP-JUMP`), ability family, outcome, branch, motion and stable M-number together. The branch identifies the physical basis. The study supplies its own choreography, such as the airborne sword cut developed from the arm-sweep family.
+2. Give every elemental active its own playable `kind:'single'` record in the parent's module. Set `parent` to the main ID, match its element, button, base label and original readiness timestamp, and register the single's tier. Include its own pose track, focus timing, inspectable layers, release and recovery. Make the common opening recognizable in the combo. For an existing ability such as E-04 喷焰, verify the catalog chain as well as the linked performance. Two independent techniques of the same element occupy two elemental slots.
+3. Give linked combinations their own `kind:'combo'` record. They inherit the parent's slot meanings unless a physical variant is declared. The armed `metalstrike` uses 1 → 3 and skips jump. The K3 single `windstepbase` uses 2 with a normal-height M-0009 jump and an outward sweep. In `windstep`, the existing jump feeds the same foot plant directly and 3 directs the wind down through the kick. A non-striking setup such as `metalform` uses `join:0`, `contact:-1`, `hold:0`, `response:null` and a meaningful peak. The setup leaves the dummy stationary. Each child retains separate masks and local notes and stays outside the main queue.
+4. Read `Arena.artInputs.inspect(id)` for a fresh check of the loaded records. It returns `{status,rows,issues,counts}`. The rows follow the input triples and provide `{key,kind,label,source,detail,status}`. Counts report resolved `body`, `element` and `total` slots. The UI displays the base label from the binding and describes the specific motion separately. Only `complete` passes the dependency check. A missing, stale, conflicting or malformed source yields `invalid` and a reason. A draft or pending proposal still needs a playable base before review acceptance. A complete binding grants no gameplay unlock or visual approval.
+5. Add expected source IDs and any shorter key sequences to [the integration test](seven-test.cjs). Keep the implementation, panel registration and tests in sync. The normal check requires every main and linked performance. During parallel authoring, `node Arena/seven-test.cjs --available` checks installed studies and identifies unresolved dependencies.
+
+#### Armed guard and physical variants
+
+`metalform` holds the guard from tick 60 onward. Its rehearsal-only `followUp` connects key 3 to `metalstrike` at the shared guard without repeating formation. The two grounded attacks share this single-handed guard. The aerial cut retains its original opening from tick zero. The aerial `metal` keeps jump on key 2. The grounded `metalcut` explicitly selects `BP-DASH` → `motion.rush` (M-0004) on key 2. Both use `BP-ATK` → `motion.sweep` (M-0008) as their attack source.
+
+Declare a physical change on the linked combo row with `slotOverrides:{2:{branch:'rush',detail:'…'}}` using the one-based key. Keep the parent source valid and validate the alternate branch against the same catalog. Declare the independent expectation `slotOverrides:{2:'rush'}` on the test's child record. Other keys retain strict inheritance. The armed stance and branches leave street equipment, progression and combat unchanged.
+
+#### Dummy reaction and drawing
+
+An optional `art.react(age,base)` customizes that dummy from contact onward. `age` starts at zero and measures elapsed world ticks, including fractional steps during focus. Use thresholds for timed events and treat `base` as the read-only stationary dummy. Return a plain object of overrides for the current sample of `study.response`. Omitted fields revert to the ordinary response. The clock derives velocity from successive positions. Keep `flash > 0` at contact and finish with a free, settled target.
+
+| Reaction field | Meaning in rehearsal |
+| --- | --- |
+| `x`, `y`, `z` | Absolute ground coordinates and nonnegative height above the ground, in pixels |
+| `roll` | Extra airborne rotation in radians around the dummy's body center |
+| `bury` | Downward displacement in pixels, clipped at the unshifted ground line |
+| `flash`, `stun`, `recover` | Visual reaction clocks for the sampled pose |
+| `control`, `pulse` | A control label or `null`, and an integer count of distinct periodic hit cues. These cues belong only to the visual study and leave gameplay health, damage and recordings unchanged. |
+
+In [游藤绞缚](samples/briar.js), the caster starts 98 pixels from the dummy, slides partway and releases three runners. The grounded bind lasts from frame 62 through 203. The caster returns to guard at 108. At 92, 137 and 182 the `pulse` layer shows the squeeze and `drain` sends brief glints down the stem. The standalone 缠藤 starts 33 pixels from the dummy and reaches it at frame 28 with no dash. Scrubbing reads the current pulse count directly.
+
+Paint in absolute world coordinates behind the actor on `front === false` and above it on `front === true`. Guard each layer with `on(layerId)`. The first layer carries the main silhouette. Give each layer a Chinese name and an `at` frame where it is visible in isolation. Localize canvas state with save and restore. Derive the performance from the current sample so seeking and replaying a held frame produce the same image.
+
+The [project checks](../tools/check-project.cjs) include the complete `node Arena/seven-test.cjs` pass.
+
+[review.js](ui/review.js) exposes `Arena.rehearsal(id,options)` using [`Arena.sequence.cut(id,options)`](core/sequence.js). Each cut uses its own player and dummy on `city-07`. The review accepts one-based rehearsal keys in order. A completed input starts the entire performance at frame 0. The delay between keys never selects a later entry frame. The separate physical trial retains the street's equipped actions, zero-based slot indices, prefix rules and recording format.
+
+| Cut | Proposed rehearsal inputs | Input beats | Join | Contact | Peak | Last frame |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `rising` · K4 | 1 位移 → 2 掌中孕风 → 3 跳跃 | 0, 36, 68 | 91 | 100 | 105 | 186 |
+| `falling` · K3 | 1 跳跃 → 2 前扑 → 3 震地 | 0, 36, 60 | 66 | 82 | 86 | 157 |
+| `drive` · K3 | 1 位移 → 2 风拳 | 0, 32 | 60 | 69 | 71 | 118 |
+| `orb` · standalone | 2 掌中孕风 · release at 86 | 0 | 0 | 108 | 112 | 154 |
+
+All frame indices are zero-based at 120 Hz. The tiers describe the proposed visual scale. The cut returns `{frames,timeline,join,contact,peak,config,beats,inputs}`. Scrub `frames[t]` directly or play `frames[timeline[i]]` to include decision time and impact holds. Each state supplies `sequence:{id,t,phase,contact,peak,worldTick,worldRate}`. Use `beats` entries `{at,label}` for phase jumps and `inputs` entries `{key,label,at}` for visual cues. The A/B/C strikes start at action age 1 on `join` and reach age `wind + 1` on `contact`.
+
+The standalone orb stays in the palm until release, travels to the stationary dummy at (458,232), then disperses as the dummy reacts. Read `sequence.projectile` for projected coordinates, release frame, phase and trail. Use the real `cut.contact` for the hit. There is no street cast in this study, so `action` stays null and `join` stays 0.
+
+#### Shared world time
+
+Pass `{focus:game.config.focus, window:game.config.window}` to a cut to use the live preference and input budget. Defaults are focus on and the catalog window of 72 ticks. `Arena.focusRate(config,span,total)` is the common ratio. Live offers supply their actual span and budget, including short airborne windows. Live scenery and dummy motion use the simulation's `state.tick`, which the existing rational clock already advances. Input, pause, hit stop and replay keep their existing rules.
+
+The pose track uses `sequence.t`. Scenery, reactions and free effects use `sequence.worldTick`. A contact hold repeats both clocks. Rehearsal accepts the whole input sequence before playback, so its cue times describe the performance. Only live offers govern when the player can commit a follow-up.
+
+For a decision that slows both tracks, set `study.decisionSpan` to two integer pose indices `[start,endExclusive]` with `0 <= start < endExclusive <= study.end`. End the span by contact. With focus on, playback distributes those poses evenly over the configured window. A budget at or below the span length, or focus off, plays each pose once. This mode takes precedence over `study.focus`. The timeline repeats samples at the rational rate `span / total`, so `worldTick === t` and the displayed `worldRate` is that ratio during the span and 1 elsewhere.
+
+K4 earth uses `[64,74]`. At 1× the ten grounded poses take 72 playback ticks (0.6 seconds) by default. Key 3 starts at playback tick 136, first ascent at 138 and dummy contact at 191. With focus off the same events occur at 74, 76 and 129. Find a cue's first playback tick with `cut.timeline.indexOf(t)`. When toggling focus during playback or pause, use `Arena.sequence.remapCursor(oldCut,newCut,cursor)` to retain fractional progress through the current pose or contact hold. Manual preview speed scales timeline consumption independently.
+
+Without a decision span, the actor advances one pose per tick outside holds. The world clock advances by `worldRate` per pose. Set `study.focus` to `[start,slow,unwind,normal,depth]` for a background slowdown. The rate eases down over the first pair, holds through the windup and eases back to 1 over the last pair. Depth in [0,1] defaults to 1 for the full live slowdown. A move without timing data inherits a gather ahead of release. Focus off or a window of 12 ticks or less gives normal speed in this mode. Use `node Arena/focus-test.cjs` to check both clocks, effect isolation and playback.
+
+Render with `Arena.draw(canvas,{state:frames[t],config,reviewId:id})`. [Performance](samples/performance.js) supplies the body and projected palm position. [Wind](samples/wind.js) draws behind and in front of the performer. Use `Arena.direction.layers(id)`, `read(id)` and `apply(id,{effects,blend})` to compare layers and `apply(id,null)` to reset them. The review keeps optional local drafts in `zw.arena.review.v1`. Replays record gameplay independently of art preferences. See [art direction](samples/README.md#art-direction-pass) and run `node Arena/review-test.cjs` from the project root.
 
 ## 智能体实验样板
 
@@ -48,6 +157,8 @@ The frozen `Arena.routeLimits` in [routes.js](content/routes.js) is also availab
 
 ## The two play modes
 
+These are the underlying mode policies. The player additionally applies the guided catalog and tier restrictions above.
+
 * **创造模式** uses `mode:'free'`. It ignores the rule progression checks. `Arena.defaults('free')` enables the trial finishers. Any equipped recipe, including those with higher authored tiers, can be selected explicitly. Weights, route switches, empty keys, prefix priority, airtime and contact rules still apply. The separate creative passive examples stay in the build panel and never award campaign progress.
 * **规则模式** uses `mode:'growth'`. The UI projects actual point choices through `Arena.builds.recommend(build,staged)` in [builds.js](samples/builds.js). Body and speed choices can bias different physical variants. Energy-leading choices can select already acquired elements when story and awakening are satisfied. Unallocated points and ties select balanced body actions. These are trial policies.
 
@@ -64,13 +175,15 @@ game.configure(result.config)
 
 ## Data
 
+Raw recipe examples here describe the historical catalog. Use the guided projection above for the player-facing move list.
+
 Read `Arena.catalog` for array collections. [Arena.catalog.policy](samples/catalog.js) owns trial defaults for slots, weights, timing, seed, input buffering, movement and recovery. Use `Arena.defaults('free')` or `Arena.defaults('growth')` for a fresh configuration with mode-specific route switches. All names and description strings are for Chinese UI. `Arena.maps` is an array of {id,name,bounds,spawn,props,targets}. All records have stable string IDs.
 
 * `Arena.catalog.abilities[]` has {id,name,storyId,kind,outcomes:[outcomeId,...]}. IDs dash, attack, jump, fire (E-04), wind (E-06) and thunder (E-07). Kind body or element. `game.gate(abilityId)` returns the acquisition and loadout gate for each element. `acquired` and `masteries` accept partial edits by element ID. `fire` and `mastery` are aliases for fire acquisition and fire mastery. Treat a config as a read-only snapshot. Use `game.configure(patch)` for live changes and `Arena.settings(current,patch)` for a detached preview.
 * The raw element gate requires K1, story and acquisition. Rule-mode automatic selection also checks awakening and allocation. K1 permits one equipped element. K2 and later permit two in this experiment. `spray` is a narrow sustained fire jet, `gust` a short crescent with light push and `bolt` a focused discharge against one target. See the [candidate names](../Story/Sandbox/技能元素与制作提案.md).
-* K1 `drive` pauses briefly and nudges the target. K2 `breakthrough` lands a localized vault. K2 wind → thunder (`storm`) needs both elements acquired and equipped, mastery 30 in each, story and awakening in rule mode. It can follow up once on a target hit by the preceding gust. A miss, immunity, cover or turning away can prevent contact. Inspect `linked_cast_id` on the resolved hit or `link_missed` when no eligible target remains. Late presses can still cast an ordinary bolt. This short handoff grants no F2 or campaign unlock.
-* `Arena.catalog.routes[]` has {id,name,path:[abilityId,...],outcome:outcomeId,trial:boolean,description,requirements:{tier,awakened,story,elements,proficiency,mastery}}. In rule mode K0 starts unpowered. K1 drive requires story and awakening. K2 breakthrough supersedes it for the same dash → attack input at proficiency 40. K2 ember uses fire → attack and requires fire acquisition and mastery 30. All three K2 routes require story and awakening. Higher tier values retain eligible lower routes until a different outcome is authored.
-* Proficiency and mastery are trial sliders 0–100. The window spans 1–240 input ticks per gap and cooldown spans 0–1200 ticks. `game.gate(routeId)` returns {ok,reasons:[Chinese strings]} including loadout, checkbox, supersession and progression. `game.activeOutcomes()` lists unique eligible outcome IDs independent of temporary cooldown. `Arena.defaults()` returns a fresh configuration.
+* **Archived unguided rules.** K1 `drive` pauses briefly and nudges the target. K2 `breakthrough` lands a localized vault. K2 wind → thunder (`storm`) needs both elements acquired and equipped, mastery 30 in each, story and awakening in rule mode. It can follow up once on a target hit by the preceding gust. A miss, immunity, cover or turning away can prevent contact. Inspect `linked_cast_id` on the resolved hit or `link_missed` when no eligible target remains. Late presses can still cast an ordinary bolt. This short handoff grants no F2 or campaign unlock.
+* `Arena.catalog.routes[]` has {id,name,path:[abilityId,...],outcome:outcomeId,trial:boolean,description,requirements:{tier,awakened,story,elements,proficiency,mastery}}. In unguided rule mode K0 starts unpowered. K1 drive requires story and awakening. K2 breakthrough supersedes it for the same dash → attack input at proficiency 40. K2 ember uses fire → attack and requires fire acquisition and mastery 30. All three K2 routes require story and awakening. Higher tier values retain eligible lower routes until a different outcome is authored.
+* Proficiency and mastery are trial sliders 0–100. The window spans 1–240 input ticks and cooldown spans 0–1200 ticks. In guided play the window caps the final-key offer. For three-key routes the first two actions must hand off directly with no intervening or claimed input. Use `game.offer()` for the remaining time, which can be shorter with focus off or near landing. Unguided play applies the window to each consecutive input gap. `game.gate(routeId)` returns {ok,reasons:[Chinese strings]} including loadout, checkbox, supersession and progression. `game.activeOutcomes()` lists unique eligible outcome IDs independent of temporary cooldown. `Arena.defaults()` returns a fresh configuration.
 * `Arena.catalog.outcomes[]` has {id,name,description,motionId,branchId,...}. `Arena.catalog.motions[]` has {id,name,poseId,visualId,source,drawings,mirrors,bridges:[string,...],duration}. Duration in simulation ticks. `drawings` is a number or null for unestimated. `source` is borrowed, adapted or new. Mirrors count separately from drawings. `Arena.catalog.tags[]` has {id,name,default,description}.
 * `game.state` has {clock,tick,paused,replaying,seed,mapId,map,player,targets,action,queue,history,cooldowns,events,hits,stop}. clock counts input ticks, tick counts world ticks. `action` is null or {castId,abilityId,routeId,outcomeId,motionId,age,duration,dx,dy,...}. `queue` contains locked actions with these IDs. `history` is recent input edges {clock,slot,abilityId,outcomeId,...}. `cooldowns` maps route ID to next allowed clock. `events` is bounded chronological records {clock,tick,type,text,...}. `hits` is total confirmed hits. Entities have {id,bodyId:'BODY-001',visualId,x,y,z,fx,fy,r,tags,...}. fx,fy are facing vector. Map positions are continuous logical pixels, y increases towards camera.
 

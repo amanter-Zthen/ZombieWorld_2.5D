@@ -148,8 +148,12 @@
     body.vy = body.y - y;
   }
 
-  function effect(state, type, body, dx, dy, tint, strength, duration, z = body.z) {
-    state.fx.push({type, x:body.x, y:body.y, z, dx, dy, age:0, duration, tint, strength});
+  function effect(state, type, body, dx, dy, tint, strength, duration, z = body.z, routeId) {
+    const fx = {type, x:body.x, y:body.y, z, dx, dy, age:0, duration, tint, strength};
+    // A cue may outlive its cast. Keep the originating review binding even
+    // after another move takes over. Preview switches never enter the world.
+    if (state.guided && routeId) fx.routeId = routeId;
+    state.fx.push(fx);
   }
 
   function playerStep(state, action, motion) {
@@ -165,6 +169,7 @@
       dy = stride * action.dy;
       if (!age && (motion.height || (motion.role === 'ram' && startZ > 0))) {
         p.flight = {motionId:motion.id, startZ, age:0, cast_id:action.castId};
+        if (state.guided && action.routeId) p.flight.routeId = action.routeId;
         p.recover = 0;
       }
     } else {
@@ -191,7 +196,7 @@
     if (oldZ > 0 && !p.z) {
       p.recover = 10;
       p.flight = null;
-      effect(state, 'land', p, p.fx, p.fy, '#bcd4d4', unit(-p.vz / 6), 22);
+      effect(state, 'land', p, p.fx, p.fy, '#bcd4d4', unit(-p.vz / 6), 22, p.z, flight.routeId);
       A.emit(state, 'land', '落地', {cast_id:flight.cast_id, motionId:flight.motionId});
     } else if (!p.z && speed > 2.5 && action && action.age % 3 === 0) {
       effect(state, 'dust', p, -p.fx, -p.fy, '#bacbcc', unit(speed / 10), 16);
@@ -298,7 +303,7 @@
     t.recover = 0;
     state.hits++;
     state.stop = Math.max(state.stop, h.stop);
-    effect(state, 'impact', t, t.dx, t.dy, o.tint, unit(h.stop / 8), 24, t.z + 20);
+    effect(state, 'impact', t, t.dx, t.dy, o.tint, unit(h.stop / 8), 24, t.z + 20, a.routeId);
     emit('resolved_damage_or_control', o.name + ' · 命中' + name, {push:h.push, lift:h.lift, hang});
     emit('status_applied', name + (h.lift ? ' · 浮空' : ' · 后仰'),
       {status:h.lift ? 'airborne' : 'recoil', duration:t.stun});

@@ -25,6 +25,56 @@
     c.drawImage(street, 0, 0);
   }
 
+  // Street litter crosses both edges of the rehearsal crop. A folding paper
+  // shows rotation and height against its ground shadow even at low speed.
+  // Draw after the cached pavement, before any move or actor layers.
+  const drifts = [
+    [142, 1.03, 79, 12], [183, 1.28, 238, 19],
+    [264, 1.66, 14, 13], [320, 1.54, 135, 24], [409, 1.72, 62, 17]
+  ];
+  function streetWind(c, tick) {
+    for (const [lane, speed, offset, height] of drifts) {
+      for (let i = 0; i < 3; i++) {
+        const phase = offset + i * 2.7 + tick * speed * .045;
+        const x = (offset + i * 280 + tick * speed + 5 * Math.sin(phase)) % 840 - 20;
+        const y = lane + 7 * Math.sin(phase * .6);
+        const lift = height * (.5 + .5 * Math.cos(phase)) ** 2;
+        const fold = Math.sin(phase * 2.1);
+        c.save();
+        c.translate(x,y);
+        c.fillStyle = '#14252c87';
+        c.fillRect(-4,0,8,1.5);
+        c.translate(0,-lift-2);
+        c.rotate(.7 * Math.cos(phase * 1.6) + .18);
+        const size = speed > 1.35 ? 1 : .8;
+        c.scale(size,size);
+        c.fillStyle = fold > 0 ? '#d8c9a6d6' : '#9cadb3cb';
+        c.fillRect(-4,-1,7,1 + Math.abs(fold) * 3);
+        c.fillStyle = '#67757a';
+        c.fillRect(-2,0,4,1);
+        c.fillStyle = '#efdfbbcd';
+        c.fillRect(3,-2 * fold,2,2);
+        c.restore();
+      }
+    }
+  }
+
+  // A loose length of hazard tape gives the world clock a fixed reference.
+  // The free end trails the knot by about half a flutter cycle.
+  function looseTape(c, prop, tick) {
+    let x=prop.x+prop.w-5, y=prop.y-6;
+    const phase=tick*.117+prop.y*.1;
+    for (let i=0;i<10;i++) {
+      const wave=phase-i*.52, tilt=.36*Math.sin(wave)+.4*Math.cos(phase*.63-i*.26);
+      const tx=x+3.6*Math.cos(tilt), ty=y+3.6*Math.sin(tilt);
+      const w=2.8+.85*Math.sin(wave+.8);
+      c.fillStyle=i%3===1?'#26363d':Math.cos(wave)<0?'#bc914f':'#e1bd7c';
+      c.beginPath();c.moveTo(x,y-1);c.lineTo(tx+.4,ty-1);
+      c.lineTo(tx+.4,ty+w);c.lineTo(x,y+w);c.closePath();c.fill();
+      x=tx;y=ty;
+    }
+  }
+
   function ring(c, x, y, rx, ry, color, width, start = 0, end = TAU) {
     c.beginPath();
     c.ellipse(x, y, rx, ry, 0, start, end);
@@ -69,38 +119,93 @@
     return m.duration;
   }
 
-  function clip(a, m) {
+  function clip(a, m, legacy = true) {
     const keys = m.offset ? A.catalog.accents[m.visualId] : undefined;
     // The state records completed ticks. Sampling the midpoint of the just
     // completed tick keeps the rig's hot joints on the same frames as contact.
     const elapsed = a.age === m.duration ? a.age : Math.max(0, a.age - .5);
     const result = {id:m.poseId, wind:m.wind, active:m.active, duration:m.duration,
       age:poseAge(m, elapsed), animation:{pose:m.poseId, keys, airKeys:keys}};
-    if (a.transition && a.age < a.transition.blend) {
+    if (legacy && a.transition && a.age < a.transition.blend) {
       const old = a.transition;
       result.transition = {...clip(old, motion(old.motionId)), blend:old.blend};
     }
     return result;
   }
 
-  function mannequin(c, p, a, m, tick) {
-    const body = {...p, walk:Math.min(1, Math.hypot(p.vx, p.vy) / 1.4),
+  function rigBody(p) {
+    return {...p, walk:Math.min(1, Math.hypot(p.vx, p.vy) / 1.4),
       cycle:p.walk, air:p.z > 0, vz:p.vz * A.Hz, land:p.recover};
-    // The world turns the facing vector over time. The action's locked trajectory
-    // is deliberately omitted from the pose, so it cannot snap the torso around.
-    MannequinPoses.draw(c, body, a ? clip(a, m) : null, tick);
   }
 
-  function dummy(c, p) {
+  // A pair of opening moves already identifies the airborne study. A single
+  // dash stays neutral until the next press actually commits to a route.
+  function study(a) {
+    if (!a) return;
+    if (a.routeId) return A.joins.read(a.routeId);
+    const old = a.transition?.outcomeId;
+    if (a.outcomeId === 'jump' && (old === 'rush' || old === 'slide')) return A.joins.read('rising');
+    if (old === 'jump' && (a.outcomeId === 'rush' || a.outcomeId === 'slide')) return A.joins.read('falling');
+  }
+
+  function mannequin(c, p, a, m, tick, join) {
+    const body = rigBody(p), old = a?.transition;
+    const joining = join && old?.player && A.joins.keyframes(m.id);
+    const pose = a ? clip(a, m, !joining) : null;
+    if (joining) {
+      // Jump has no authored ground attack. Carry the previous support through
+      // takeoff. All striking limbs must reach their unblended first contact.
+      const span = joining.takeoff ? Math.min(m.cancel - 1, m.wind + join.blend - 1)
+        : Math.min(join.blend, joining.first - 1);
+      const u = unit((a.age - 1) / span);
+      if (u < 1) {
+        // The rig blends by smooth((age + 1)/(blend + 1)). Enter at zero
+        // contribution on the first displayed tick and keep the authored pose
+        // sampling clock unchanged. This draw-only value never enters a tape.
+        pose.transition = {...clip(old, motion(old.motionId)), blend:u ? (pose.age + 1) / u - 1 : Infinity};
+        const prior = rigBody(projected(old.player)), t = u * u * (3 - 2 * u);
+        const mix = (x,y) => x + (y - x) * t;
+        // Preserve the outgoing rig's gait, flight and breathing sample. World
+        // translation and turning still come from this tick, including landing.
+        if (p.z || !prior.z) {
+          for (const key of ['walk','cycle','vz','land','z']) body[key] = mix(prior[key],body[key]);
+          body.air = body.z > 0;
+          body.y += body.z - p.z;
+          tick = mix(old.tick,tick);
+        }
+      }
+    }
+    // The world turns the facing vector over time. The action's locked trajectory
+    // is deliberately omitted from the pose, so it cannot snap the torso around.
+    MannequinPoses.draw(c, body, pose, tick);
+  }
+
+  function dummy(c, p, tick) {
     const dx = p.dx || 0, dy = p.dy || 0;
     const air = Math.sqrt(unit(p.z / 32));
     const recoil = unit(p.flash / 23), land = unit(p.recover / 14);
     const give = Math.sin((1 - land) * 1.4 * Math.PI + .4) * land;
     const pivot = 18 * air;
     c.save();
+    if (p.bury > 0) {
+      // Clip at the original street plane before lowering the body. Its
+      // ground marker and the foreground lip remain at their original depth.
+      c.beginPath(); c.rect(0, 0, Stage.width, p.y); c.clip();
+      c.translate(0, p.bury);
+    }
     c.translate(p.x, p.y - p.z - pivot);
-    c.rotate(dx * (.55 * air + .21 * recoil - .23 * give));
+    // Idle spring pivots around the fixed base. No world displacement or
+    // change to projectile aim. The impact pose takes full control on hit.
+    const sway = p.control ? 0 : .052 * Math.sin(tick * .066 + p.x * .025) * (1 - unit(air + recoil + land));
+    c.rotate(sway + dx * (.55 * air + .21 * recoil - .23 * give));
     c.scale(1 + .13 * give, 1 - .24 * give - dy * .08 * recoil);
+    if (p.z > 0 && p.roll) {
+      // The figure's center sits 18 px above its base. Keep the ordinary
+      // recoil pivot intact so starting or ending a spin cannot shift it.
+      c.translate(0, pivot - 18);
+      c.rotate(p.roll);
+      c.translate(0, 18 - pivot);
+    }
     Figure.target(c, {x:0, y:pivot, flash:p.flash, dx, dy});
     c.restore();
   }
@@ -381,6 +486,10 @@
     }
   }
 
+  function strikeBehind(m, shape) {
+    return m.poseId === 'slide' || m.poseId === 'rush' || m.poseId === 'punch' || shape.shape === 'disc';
+  }
+
   function actionCue(c, p, a, m, o, hit, behind) {
     if (!m.fx || !o.hit) return;
     const u = unit((a.age - m.wind) / m.active);
@@ -406,15 +515,30 @@
         }
       } else if (o.fire) {
         if (m.role === 'wall' || behind === (a.dy < -.35)) fire(c, a, m, shape, u, behind);
-      } else if (behind === (m.poseId === 'slide' || m.poseId === 'rush' ||
-          m.poseId === 'punch' || o.hit.shape === 'disc')) {
+      } else if (behind === strikeBehind(m, o.hit)) {
         strike(c, a, m, shape, u);
       }
     }
     c.restore();
   }
 
-  function trail(c, p, a, m, tick) {
+  // Freeze the last real footprint in world space. A late press uses the
+  // remaining fade, never a second burst. All supported fades end before
+  // the earliest following handoff, so one outgoing sample is sufficient.
+  function release(c, source, shape, elapsed, behind) {
+    const last = A.joins.keyframes(source.motionId)?.last;
+    if (!shape || !last || source.age < last) return;
+    const age = source.age - last + elapsed, m = motion(source.motionId);
+    if (age <= 0 || age >= A.joins.fade || behind !== strikeBehind(m, shape)) return;
+    const p = projected(shape);
+    c.save();
+    c.translate(p.x, p.y - p.z);
+    c.globalAlpha *= 1 - age / A.joins.fade;
+    strike(c, {age:last}, m, shape, 1);
+    c.restore();
+  }
+
+  function trail(c, p, a, m, tick, join) {
     if (!a || m.distance < 50 || a.age < 3) return;
     const speed = Math.hypot(p.vx, p.vy);
     if (speed < 2 || speed > 16) return;
@@ -427,20 +551,39 @@
       const past = {...p, x:p.x - delay * p.vx, y:p.y - delay * p.vy, z:Math.max(0, p.z - delay * p.vz)};
       c.save();
       c.globalAlpha = (lag === 7 ? .1 : .2) * unit(speed / 4);
-      mannequin(c, past, {...a, age:a.age - lag}, m, tick - lag);
+      mannequin(c, past, {...a, age:a.age - lag}, m, tick - lag, join);
       c.restore();
     }
   }
 
-  function actor(c, p, a, tick, hit) {
-    if (p.visualId === 'city-target') return dummy(c, p);
+  function actor(c, p, a, tick, hit, guided = false, reviewId, sequence) {
+    if (p.visualId === 'city-target') return dummy(c, p, tick);
     const m = a && motion(a.motionId), o = a && outcome(a.outcomeId);
-    if (a) {
-      trail(c, p, a, m, tick);
-      actionCue(c, p, a, m, o, hit, true);
+    const join = guided && a && (reviewId ? A.joins.read(reviewId) : study(a)), dash = m && (m.role === 'rush' || m.role === 'slide');
+    const showTrail = !join || join.effects.includes('trail');
+    const old = guided && a?.transition;
+    // A committed strike retains its own switch after a follow-up. A dash
+    // without a route belongs to the opening of the incoming study.
+    const carry = old?.shape && (old.routeId ? A.joins.read(old.routeId)?.effects.includes('strike')
+      : showTrail && (old.outcomeId === 'rush' || old.outcomeId === 'slide'));
+    function layer(behind) {
+      if (carry) release(c, old, old.shape, tick - old.tick, behind);
+      if (dash ? !showTrail : join && !join.effects.includes('strike')) return;
+      if (sequence?.id === 'falling' && !dash) {
+        if (behind) A.diveFX.wave(c,p,sequence);
+        return;
+      }
+      if (guided && (dash || join) && !hit) release(c, a, a.lastShape, 0, behind);
+      else actionCue(c, p, a, m, o, hit, behind);
     }
-    mannequin(c, p, a, m, tick);
-    if (a) actionCue(c, p, a, m, o, hit, false);
+    if (guided && a) A.direction?.echo(c,p,a,tick,mannequin,join,sequence);
+    // Rehearsed dashes keep their switchable dust and wake. Velocity ghosts
+    // would introduce a second, unrelated locomotion pose at the handoff.
+    if (!sequence && a && showTrail) trail(c, p, a, m, tick, join);
+    if (a) layer(true);
+    if (sequence) A.performance.draw(c, p, sequence);
+    else mannequin(c, p, a, m, tick, join);
+    if (a) layer(false);
   }
 
   function guides(c, s, hit) {
@@ -495,33 +638,55 @@
   A.draw = (canvas, game, {debug = false} = {}) => {
     const c = canvas.getContext('2d'), s = game.state;
     const hit = liveShape(s);
+    const reviewId = s.sequence?.id ?? game.reviewId;
+    const art = s.sequence && A.arts?.[reviewId];
+    const worldTick = s.sequence?.worldTick ?? s.tick;
+    const guided = !!((game.config?.guided ?? s.guided) && A.joins);
+    const visible = f => !guided || f.type==='immune' ||
+      A.joins.read(f.routeId || reviewId)?.effects.includes(f.type==='dust'?'trail':f.type) !== false;
     const player = projected(s.player), actors = [...s.targets.map(projected), player];
     c.save();
     c.setTransform(canvas.width / Stage.width, 0, 0, canvas.height / Stage.height, 0, 0);
     c.imageSmoothingEnabled = false;
     c.lineJoin = c.lineCap = 'round';
+    if (guided && !debug) A.direction?.camera(c,player,s.action,s.sequence);
     backdrop(c, canvas);
+    if (s.map.id === 'city-07') streetWind(c,worldTick);
     for (const p of s.map.props) Stage.shadow(c, p);
+    if (s.sequence?.id === 'falling' && A.direction?.has('falling','dive-cracks'))
+      A.diveFX.floor(c,player,s);
+    if (guided) A.direction?.accents(c,player,s.action,s.sequence);
     for (const p of actors) anchor(c, p);
-    for (const f of s.fx) if (f.type === 'land' || f.type === 'dust') cue(c, f);
+    for (const f of s.fx) if ((f.type === 'land' || f.type === 'dust') && visible(f)) cue(c, f);
 
+    // A branch or current may curl around the target as well as the player.
+    // Put the back pass under both bodies, leaving legacy wind at player depth.
+    if (art) A.direction.studyPass(c,player,s,false);
     const rows = s.map.props.map(prop => ({prop, depth:prop.y + prop.h}));
     for (const body of actors) rows.push({body, depth:body.y});
     rows.sort((l, r) => l.depth - r.depth);
     for (const {prop, body} of rows) {
       if (body) {
-        actor(c, body, body === player ? s.action : null, s.tick, hit);
+        const sequence = body === player ? s.sequence : undefined;
+        if (sequence && !art) A.wind?.behind(c,player,s);
+        actor(c, body, body === player ? s.action : null, sequence ? s.tick : worldTick, hit, guided, reviewId, sequence);
       } else {
         const hidden = actors.some(p => p.x > prop.x - 10 && p.x < prop.x + prop.w + 10
           && p.y < prop.y + prop.h && p.y - p.z > prop.y - 20);
         c.save();
         if (hidden) c.globalAlpha = .51;
         Stage.drawProp(c, prop);
+        if (s.map.id === 'city-07' && prop.kind === 'barrier') looseTape(c,prop,worldTick);
         c.restore();
       }
     }
-    for (const f of s.fx) if (f.type === 'impact' || f.type === 'immune') cue(c, f);
-    marker(c, player, s.tick);
+    for (const f of s.fx) if ((f.type === 'impact' || f.type === 'immune') && visible(f)) cue(c, f);
+    if (s.sequence?.id === 'falling' && A.direction?.has('falling','mass'))
+      A.diveFX.foreground(c,player,s.sequence);
+    if (guided) A.direction?.draw(c,player,s,projected);
+    if (art) A.direction.studyPass(c,player,s,true);
+    else if (s.sequence) A.wind?.front(c,player,s);
+    if (!reviewId) marker(c, player, s.tick);
     if (debug) guides(c, s, hit);
     c.restore();
   };

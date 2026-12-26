@@ -46,14 +46,13 @@
     const esc = ui.escape, drafts = new Map();
     const live = () => ui.game.config.tier, mode = () => ui.game.config.mode;
     const rules = () => mode()==='growth';
-    let preview = null;
     function plan(tier,scope) {
       const id = key(tier,scope);
       if (!drafts.has(id)) drafts.set(id,read(tier,scope));
       return drafts.get(id);
     }
     const buildFor = (tier,scope=mode()) => plan(tier,scope).build;
-    const current = () => plan(rules() ? live() : preview ?? live(),mode());
+    const current = () => plan(live(),mode());
     const currentBuild = () => current().build;
     function selectedRows({build,pins}) {
       if (rules()) return A.builds.autoPassives(build,ui.game.config);
@@ -87,10 +86,11 @@
     }
     function openEditor(tab,sample) {
       if (ui.watching) return false;
+      const view = {tab,source:sample?.tier ?? live()};
       let card;
       ui.tune('战力与被动 · 试算', host => {
-        mount(host,tab,sample);
-        if (sample) card = host.querySelector('[data-build-pin="'+sample.id+'"]').closest('.build-card');
+        mount(host,view,sample);
+        if (sample) card = host.querySelector('[data-build-pin="'+sample.id+'"]')?.closest('.build-card');
       });
       // tune() has now shown the dialog and reset its scroll position.
       if (card) {
@@ -108,7 +108,7 @@
       if (ui.watching || !Number.isInteger(tier) || !profile.tiers[tier]) return false;
       const sample = A.shelf.find('profile',profile.id+'.K'+tier);
       if (!sample) return false;
-      ui.tune(sample.name,host => mount(host,'profile',sample));
+      ui.tune(sample.name,host => mount(host,{tab:'profile',source:tier},sample));
       return true;
     }
     root.addEventListener('click', event => {
@@ -128,7 +128,7 @@
       if (ui.watching) return;
       const draft = current(), {build} = draft, p = project(build);
       const selected = selectedRows(draft);
-      const stage = 'K' + p.tier + (rules() || preview === null ? ' 试算' : ' 预览');
+      const stage = 'K' + p.tier + ' 试算';
       const power = find('[data-build-open="power"]'), passive = find('[data-build-open="passive"]');
       power.title = `${stage} · Lv.${p.level} · 可选 ${p.remaining} 次 · 打开战力加点`;
       power.querySelector('small').textContent = stage;
@@ -146,8 +146,9 @@
         `<span class="build-invite">${rules() ? '查看达成条件' : '＋ 挑选被动'}</span>`;
     }
 
-    function mount(host,initialTab,sample) {
-      let tab = initialTab, source = sample?.tier ?? currentBuild().tier;
+    function mount(host,view,sample) {
+      let {tab,source} = view;
+      if (rules() && !sample) source = live();
       // Cross-tier links in rules mode are references only. Never inspect a
       // different stage using the current character's equipment or abilities.
       const reference = () => rules() && tab==='passive' && source!==live();
@@ -306,19 +307,18 @@
         if (reference()) return `<div class="build-switch">
           <b>K${source} 样板 · 只读</b><button type="button" data-build-return>返回 K${tier} 被动</button>
         </div>`;
-        if (rules()) return `<div class="build-switch">
-          <b>规则模式 · K${tier}</b><span class="build-caption">在「试验」中调整阶位</span>
+        if (rules() && tab==='passive') return `<div class="build-switch">
+          <b>规则模式 · K${tier}</b><span class="build-caption">随角色阶位自动匹配</span>
         </div>`;
         // A single stage selector per tab. Browsing a passive source only
         // changes the cards on offer, never the plan that receives the pins.
         const browsing = tab==='passive';
-        const label = browsing ? '样板来源' : '试算阶位';
+        const label = browsing ? '样板来源' : '角色阶位';
         const action = browsing ? 'source' : 'tier';
         const selected = browsing ? source : tier;
         return `<div class="build-switch">
           ${browsing ? '<b>样板来源</b><span class="build-caption">可跨阶混选，效果未接入实战。</span>' :
-            `<b>${preview===null ? '跟随试验' : '单独预览'} · K${tier} 方案</b>
-            ${preview===null ? '' : `<button type="button" data-build-follow>跟随 K${live()}</button>`}`}
+            `<b>角色阶位 · K${tier}</b><span class="build-caption">切换后立即生效，各阶独立加点。</span>`}
         </div>
         <div class="build-tiers" role="group" aria-label="${label}">
           ${profile.tiers.map((_,i) => `<button type="button" class="choice" data-build-${action}="${i}"
@@ -327,6 +327,7 @@
       }
 
       function draw() {
+        Object.assign(view,{tab,source});
         const draft = current(), {tier} = draft.build;
         editor.innerHTML = `<div class="build-tabs">
           ${[['power','战力加点'],['passive','被动样板']].map(([id,name]) =>
@@ -335,7 +336,7 @@
         ${tierControls(tier)}
         ${tab==='power' ? powerView(draft.build) : passiveView(draft)}
         <div class="build-footer" ${reference() ? 'hidden' : ''}>
-          <p class="build-note" role="status">${rules() ? '加点自动配招，面板数值只作试算。' : '仅供试算，不改变战斗或解锁。'}</p>
+          <p class="build-note" role="status">${rules() ? '加点自动配招，面板数值只作试算。' : '加点与被动仅供试算。'}</p>
           <button type="button" class="minor" data-build-reset data-focus="build-reset" title="清除 K${tier} 的加点、样板与本机记录">重置本阶</button>
           <button type="button" class="primary" data-build-save data-focus="build-save" title="只在本机记住 K${tier} 的加点与样板">记住本阶</button>
         </div>`;
@@ -428,8 +429,14 @@
         else if (d.buildReturn !== undefined) source = live();
         else if (!rules() && d.buildSource !== undefined) source = Number(d.buildSource);
         else if (!rules() && d.buildChangePlan !== undefined) tab = 'power';
-        else if (!rules() && d.buildTier !== undefined) preview = source = Number(d.buildTier);
-        else if (!rules() && d.buildFollow !== undefined) {preview=null;source=live();}
+        else if (d.buildTier !== undefined) {
+          const next = Number(d.buildTier);
+          if (next !== live()) {
+            view.source = next;
+            ui.setPlayerTier(next);
+          }
+          return;
+        }
         else return;
         draw();
         render();

@@ -15,7 +15,7 @@
 | :--- | :--- | :--- | :--- |
 | **`slot`** | 书卷预留层/副本空槽 | `B1-SLOT-1A` / `2A` / `2B` / `3A` / `4A`<br>`B2-SLOT-2A..2C` | 挂载为对应中级地图内的**层（`LAYER-*`）或一次性推进副本（`INST-*`）**。地图 1–2 严禁改为可步行安全屋或游离支线；隐藏硬核槽（如 `B1-SLOT-2A`）设 `role: optional` 不锁主线。 |
 | **`transit_beat`** | 北上过渡带沿途短关 | `mid_id: MID-B1-TRANS` · `beat_id: B1-E07`<br>（`layer_id: LAYER-B1TRANS-01`） | 在盆地散落营地线性推进途中按需插播的**救援、交易或夜袭短关**；副本 `role` 强制为 `optional`、可跳过，不改锁定北上主线。 |
-| **`hub_commission`** | 授权自由步行主城外派委托 | `mid_id: MID-B1-03`（地图 3 城主府/难民区）<br>第 2 部 `LOC-ORDER-CORE` / `SLOT-CITY-TREE-01` | 在授权步行主城区接取线索或委托，发车至外围一次性副本，打完回城收束线索。 |
+| **`hub_commission`** | 授权自由步行主城外派委托 | `mid_id: MID-B1-03`（地图 3 城主府/难民区）<br>第 2 部：`mid_id: MID-B2-02`（中央秩序控制区，`LOC-ORDER-CORE`）<br>`mid_id: MID-B2-04`（巨树之城，`SLOT-CITY-TREE-01`） | 在授权步行主城区接取线索或委托，发车至外围一次性副本，打完回城收束线索。第 2 部两处主城目前仅接受叙事提案（`narrative_proposal`），待 `layers.json` 登记对应层并开放 `hub_commission` 挂载后，方可接入可玩副本。 |
 
 ---
 

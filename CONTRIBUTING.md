@@ -42,6 +42,8 @@ node Kinetics/check.cjs
 
 For a broader change in a sparse checkout, use `git sparse-checkout add --cone` with the needed directories or `git sparse-checkout disable` for all files. Rerun the corresponding profile checks. When a host lacks partial clone support, use a normal full clone. Use the selected workspace for the task, keeping edits to the affected source files.
 
+All profiles run the [story and Arena consistency checks](tools/check-alignment.cjs). These compare physical bindings, element tracks and the reference profile, then check campaign instance IDs, prerequisites, required paths and optional branches. The full checkout also checks the source maps, book anchors and regional endings. Read the final failure list even if a later test passes. Review narrative meaning and the reachability of new episode content separately.
+
 **Playable test layouts and training enemies** live in [Field](Field/README.md), included in both sparse profiles. Existing sparse checkouts can add `Arena Field Coordination Story/Contracts Story/GameSystems Story/Sandbox` with `git sparse-checkout add --cone`. A map owns geometry, an enemy file owns one prototype and an encounter owns the map's starting placements. Submit just the changed source files and describe which map to load in **场景**. Story Atlas changes follow the full workflow.
 
 ## Dependencies

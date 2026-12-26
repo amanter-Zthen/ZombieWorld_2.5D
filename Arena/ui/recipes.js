@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   let index;
+  const guided = new Map();
 
   function search(rows, text) {
     const query = text.trim().toLowerCase();
@@ -15,13 +16,15 @@
     return exact.concat(others);
   }
 
-  window.ArenaRecipes = () => {
-    const {routes, abilities, outcomes} = window.Arena.catalog;
-    if (index?.routes === routes) return index;
+  function createIndex(routes, config) {
+    const catalog = window.Arena.catalog, {abilities, outcomes} = catalog;
     const names = new Map(abilities.map(a => [a.id, a.name]));
     const motions = new Map(outcomes.map(o => [o.id, o.motionId]));
     const byMotion = new Map(), singles = new Map(), byId = new Map(), paths = new Map(), builtIns = [];
+    const outcomeIds = new Set(routes.map(r => r.outcome));
     for (const ability of abilities) for (const id of ability.outcomes) {
+      if (config?.guided && !config.tier && ability.kind === 'element') continue;
+      outcomeIds.add(id);
       const motionId = motions.get(id);
       if (!singles.has(motionId)) singles.set(motionId, []);
       singles.get(motionId).push({id, ability, keys:ability.name, name:ability.name,
@@ -32,9 +35,13 @@
       const sequence = path.join('/');
       if (!paths.has(sequence)) paths.set(sequence, path.map(id => names.get(id)).join(' → '));
       const keys = paths.get(sequence), motionId = motions.get(outcome);
+      const design = config?.guided && window.Arena.designs?.describe(route);
+      const brief = design?.brief;
       const row = {id, name, path, outcome, trial, description, motionId, keys, route,
-        tier:route.requirements.tier, key:'route-' + id,
-        searchText:[name, 'route:' + id, keys, keys.replaceAll(' → ', ''), sequence, route.sourcePath]
+        tier:config?.guided ? Math.max(1,route.requirements.tier) : route.requirements.tier, key:'route-' + id,
+        searchText:[name, 'route:' + id, keys, keys.replaceAll(' → ', ''), sequence, route.sourcePath,
+          ...(design ? [...design.axis,...design.names,...design.pillars,design.elements.length+'元素'] : []),
+          ...(brief ? [brief.family,brief.intent,brief.shape,'观感K'+brief.visualTier,'结构K'+brief.structureTier] : [])]
           .join(' ').toLowerCase()};
       if (!route.extension) builtIns.push(route);
       if (!byMotion.has(motionId)) byMotion.set(motionId, []);
@@ -42,8 +49,29 @@
       byId.set(id, row);
       return row;
     });
-    index = {routes, rows, builtIns, byId, byMotion, singles, search, pathCount:paths.size};
-    return index;
+    const assigned = new Set(motions.values());
+    const visibleMotions = catalog.motions.filter(m => !assigned.has(m.id) || singles.has(m.id) || byMotion.has(m.id));
+    return {routes, rows, builtIns, byId, byMotion, singles, search, pathCount:paths.size,
+      outcomes:outcomes.filter(o => outcomeIds.has(o.id)), motions:visibleMotions};
+  }
+
+  // Keep recorded catalogs intact. A guided view contains candidates only.
+  // Equipment, weights, rules and winners remain live simulation queries.
+  window.ArenaRecipes = config => {
+    const A = window.Arena, {routes} = A.catalog;
+    if (index?.routes !== routes) {
+      index = createIndex(routes);
+      guided.clear();
+    }
+    if (!config?.guided) return index;
+    const key = config.mode + ':' + config.tier;
+    if (!guided.has(key)) {
+      const candidates = routes.filter(route => A.guidedRoute(route,config)).map(route =>
+        route.id === 'drive' ? {...route, outcome:'punch', name:'位移接直拳',
+          description:'位移后，在衔接提示亮起时按攻击，接一记直拳。'} : route);
+      guided.set(key,createIndex(candidates,config));
+    }
+    return guided.get(key);
   };
 
   // Large authored families also appear in secondary dialogs. Keep search

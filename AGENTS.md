@@ -13,6 +13,10 @@ Read [workspaces.json](workspaces.json) and [CONTRIBUTING.md](CONTRIBUTING.md) b
 
 In a fresh environment follow [workspace setup](CONTRIBUTING.md#workspaces). Keep each checkout's relative paths intact. When an existing working tree contains local edits, preserve it. Read related sources before writing. A full checkout already contains every profile. Use separate topic branches for independent contributions. The website ZIP is suitable for reading and offline testing. Use a Git checkout for a PR.
 
+## Effect work
+
+For new or revised visual effects, start with the [effect production order](Arena/samples/README.md#effect-production-order) and [current creator decisions](Coordination/Dispatch.md). Carry the closest approved local move, the actual source of each borrowed technique, the beats to preserve and the tier-specific cuts into the author brief. Return one compact reference-to-result note with the playable study. The creator judges the visuals.
+
 ## Scope and ownership
 
 1. [Story navigation](Story/00_导航与协作规范.md), [the fifteen rules](Story/03_创作与游戏铁律.md), [level & instance loop](Story/GameSystems/关卡结构与副本循环.md), and [engine/episode contracts](Story/Contracts/README.md) govern fiction and campaign contracts. Trace the appropriate volume, characters, clock, Atlas and affected game systems by stable ID. Preserve status fields and the owner's decision boundary. Explain any gaps in required independent review. Keep original inputs and existing approved assets intact.

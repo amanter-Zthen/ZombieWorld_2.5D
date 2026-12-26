@@ -37,6 +37,8 @@ function candidates() {
         const floor = c ? 3 : 2, tier = trial ? 0 : floor + rank % (6-floor);
         const row = {path,outcome,trial,requirements:{tier,awakened:!trial,story:!trial,
           proficiency:trial ? 0 : rank*10%101,mastery:!trial && required.size ? 30 : 0}};
+        // Guided drive already reserves this order's straight punch at K1.
+        if (binding(row) === 'dash/attack:punch') continue;
         if (builtins.some(r => r.trial === trial && binding(r) === binding(row))) continue;
         (seen.has(binding(row)) ? variants : unique).push(row);
         seen.add(binding(row));

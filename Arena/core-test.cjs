@@ -106,8 +106,10 @@ test('resolved Field snapshots and failed imports stay detached', () => {
   }
   deepEqual(before.state.map,fallback.find(m => m.id === 'city-07'));
   const bad = clone(raw);
-  bad.encounters[0].entities[0].x = -1;
-  throws(() => A.loadField(bad));
+  const city = bad.encounters.find(e => e.mapId === 'city-07');
+  ok(city?.entities.length,'city-07 needs a placement for the out-of-bounds test');
+  city.entities[0].x = -1;
+  throws(() => A.loadField(bad),/人偶越界/);
   equal(A.maps,maps);
   const renamed = clone(raw);
   renamed.enemies.find(e => e.id === 'training-dummy').name = 'Renamed target';
@@ -564,7 +566,9 @@ test('optional authored recipe and future tier slots, rejection is atomic', () =
     for (const tier of [3,4,5]) {
       const extra = {...trial,id:'candidate-' + tier,path:['dash','attack'],trial:false,
         requirements:{...growthRequirements(),tier}};
-      throws(() => A.loadRoutes([{...extra,alternative:true,outcome:'drive'}]));
+      for (const outcome of ['drive','punch']) for (const alternative of [false,true]) {
+        throws(() => A.loadRoutes([{...extra,alternative,outcome}]),/升阶.*drive/);
+      }
       A.loadRoutes([extra]);
       for (const current of [tier-1,tier]) {
         const next = newGame({...growth,tier:current});
@@ -578,6 +582,27 @@ test('optional authored recipe and future tier slots, rejection is atomic', () =
     }
   } finally { A.loadRoutes([]); }
   function growthRequirements() { return {...route('breakthrough').requirements}; }
+});
+test('guided routes cannot finish an airborne jump prefix with a ground jump', () => {
+  const finish = {schema:'arena-route/1',id:'ground-jump',name:'Jump',description:'Grounded takeoff',
+    path:['attack','jump'],outcome:'jump',trial:false,
+    requirements:{tier:3,story:true,awakened:true,proficiency:0,mastery:0}};
+  try {
+    const routes = A.loadRoutes([finish]);
+    const g = newGame({...growth,tier:3,guided:true});
+    ok(g.gate(finish.id).ok);
+    for (const path of [['jump','attack'],['jump','attack','dash'],['attack','jump','dash']]) {
+      throws(() => A.loadRoutes([{...finish,path}]),/前序跳跃/);
+      equal(C.routes,routes);
+    }
+    ok(g.press(1));
+    for (let i=0;i<60 && !g.offer();i++) g.step();
+    ok(g.offer()?.keys.includes(2));
+    ok(g.press(2));
+    g.step(140);
+    equal(starts(g).at(-1).routeId,finish.id);
+    parity(g);
+  } finally { A.loadRoutes([]); }
 });
 test('K3 three-press growth, repeated keys, immediate shorter paths and explicit selection', () => {
   const requirements = {tier:3,awakened:true,story:true,mastery:0,proficiency:0};
@@ -602,6 +627,11 @@ test('K3 three-press growth, repeated keys, immediate shorter paths and explicit
     g.reset();
     g.configure({routes:{breakthrough:false}});
     ok(!g.gate('overlap').ok && g.gate('drive').ok);
+    assert.match(g.gate('overlap').reasons[0],/滑步突刺/);
+    for (const mode of ['growth','free']) {
+      const guided = newGame({...growth,mode,guided:true,tier:3,routes:{overlap:true}});
+      assert.match(guided.gate('overlap').reasons[0],/位移接直拳/);
+    }
     g.configure({routes:{drive:false}});
     ok(g.gate('overlap').ok);
     press(g,conflict.path,8);

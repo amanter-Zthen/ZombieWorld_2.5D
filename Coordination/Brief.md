@@ -1,4 +1,4 @@
-# Project handoff · Updated 2026-12-26 · Arena
+# Project handoff · Updated 2026-12-27 · Arena
 
 **Gameplay entry.** Start with [Arena](../Arena/README.md) and its [interface](../Arena/INTERFACE.md). Test skills with `BODY-001` and stable motion IDs before adding balance. Keep the street, skill controls, motion review, staging and replay in one administrator playtest window. Follow [the latest direction](Dispatch.md). Story ownership remains separate.
 
@@ -6,7 +6,7 @@
 
 **Active production order.** Use the mannequin to exercise skills and get the playable game loop working first. The hooded character is provisional. Character production remains paused until the game works end to end. [Current direction and preserved feedback](Dispatch.md) · [Combat design](../Story/GameSystems/战斗与成长体系.md). No ongoing art, skeleton transfer or cloth task is assigned.
 
-**Dispatch settings** — Use High for ordinary testing, simple fixes and short iterations. Use XHigh for cross-module integration. Reserve Max for deliberate long-term architecture, deep analysis and adversarial review. The primary conversation remains the coordinator. Avoid starting additional agents for routine debugging.
+**Dispatch settings** — The primary conversation coordinates assignments. Default to xhigh unless the creator requests a different effort. Keep parallel ownership narrow and reuse the current author for follow-up work.
 
 **Working entry** — Use the [desktop launcher](../Skills/Open.cmd) or [offline street](../Arena/index.html). Follow the [task manifest](../workspaces.json) and [workspace instructions](../CONTRIBUTING.md#workspaces). [Kinetics](../Kinetics/index.html) and [Workbench](../Workbench/README.md) remain archived with their original formats, builds and regression evidence. Arena has its own simulation and recordings. Evaluate changes by observable behavior.
 

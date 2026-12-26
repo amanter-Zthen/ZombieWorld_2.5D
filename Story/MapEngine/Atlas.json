@@ -2224,6 +2224,8 @@
       },
       "post_shot_chronicle_refs": {
         "story_beat_ref": "StorySkeleton/01B_第2部宏观骨架.md#B2-E06",
+        "N1": "World/N1_西境矿冶国.md#T5",
+        "N2": "World/N2_中枢河海国.md#T5",
         "N3": "World/N3_东中失陷国.md#T5",
         "N4": "World/N4_东境森海国.md#T5",
         "PUB-NORTH": "World/PUB-N_北境极寒公域.md#T5",
