@@ -4,12 +4,12 @@
   const sources = { borrowed: '暂借', adapted: '改编', new: '新增' };
   const views = new Map();
   function previewState(mode) {
-    if (!views.has(mode)) views.set(mode, { id: null, playing: true, speed: 0.5, phase: 0, flip: false });
+    if (!views.has(mode)) views.set(mode, { id: null, playing: true, speed: 0.5, phase: 0, flip: false, blazeStage: 1, wheelField:false });
     return views.get(mode);
   }
   window.ArenaMotionTarget = (game, id) => {
     if (!window.ArenaRecipes(game.config).motions.some(m => m.id === id)) return false;
-    Object.assign(previewState(game.config.mode), { id, playing:true, phase:0 });
+    Object.assign(previewState(game.config.mode), { id, playing:true, phase:0, blazeStage:1, wheelField:false });
     return true;
   };
   const count = values => new Set(values).size;
@@ -27,7 +27,7 @@
       config.weights[id] > 0 && (ability.kind !== 'element' || game.gate(ability.id).ok)));
     for (const route of window.Arena.activeRoutes(config)) {
       const row = book.byId.get(route.id);
-      if (row.motionId === motion.id) active.add(row);
+      if (row?.motionId === motion.id) active.add(row);
     }
     const top = [...active].slice(0,2);
     for (const rows of [singles,recipes]) for (const row of rows) {
@@ -159,7 +159,7 @@
 
   window.ArenaPanels ||= {};
   window.ArenaPanels.motions = function (host, ui) {
-    const { game, escape: esc } = ui;
+    const { game, escape: esc } = ui, A = window.Arena;
     const config = game.config;
     const catalog = window.ArenaRecipes(config);
     const state = previewState(config.mode);
@@ -172,7 +172,17 @@
       ['人偶反应', catalog.motions.filter(m => !used.has(m.id) && m.visualId === 'city-target')]
     ].filter(([,items]) => items.length);
     const motions = groups.flatMap(([, items]) => items);
-    const motion = motions.find(m => m.id === state.id) || motions.find(m => used.has(m.id)) || motions[0];
+    const focus = ui.blazeTrialPage && A.equippedFire(config);
+    const motion = motions.find(m => m.id === state.id) ||
+      (focus && motions.find(m => m.id === A.outcomeById(focus)?.motionId)) ||
+      motions.find(m => used.has(m.id)) || motions[0];
+    const staged = motion.id === 'motion.blaze';
+    const wheel = motion.id === 'motion.wheel';
+    const field = wheel && A.outcomeById('wheel').hit.field;
+    const take = () => staged ? window.Arena.blazeMotion(state.blazeStage) : motion;
+    const span = () => field && state.wheelField ? field.life : take().duration;
+    const cutNames = ['一段 · 凝剑横斩','二段 · 举剑斜劈'];
+    const wheelNames = field && ['凝轮与下砸','落地火场 · '+field.life/A.Hz+' 秒'];
     const index = motions.indexOf(motion);
     const uses = consumers(game, motion);
     const shared = motions.filter(m => m.id !== motion.id && m.poseId === motion.poseId);
@@ -199,6 +209,14 @@
             `<select id="mo-select" aria-label="选择动作">${picks}</select>`}
           ${button('next', '下一个动作', 'right')}
         </div>
+        ${field ? `<div class="row mo-cuts" role="group" aria-label="选择坠轮预览时段">
+          ${wheelNames.map((name,i)=>`<button type="button" class="choice" data-mo-wheel="${i?'field':'motion'}"
+            aria-pressed="${state.wheelField===!!i}">${name}</button>`).join('')}
+        </div>` : ''}
+        ${staged ? `<div class="row mo-cuts" role="group" aria-label="选择斩击段数">
+          ${cutNames.map((name,i)=>`<button type="button" class="choice" data-mo-cut="${i+1}"
+            aria-pressed="${state.blazeStage===i+1}">${name}</button>`).join('')}
+        </div>` : ''}
         <div class="mo-screen">
           <canvas id="mo-canvas" width="320" height="240" role="img" aria-label="${esc(motion.name)}单独预览"></canvas>
           <span id="mo-time" class="mo-time" aria-hidden="true"></span>
@@ -206,7 +224,7 @@
         <div class="row mo-transport">
           <button type="button" class="primary mo-key" id="mo-play"></button>
           ${button('step', `前进一步（1/${window.Arena.Hz} 秒）`, 'step')}
-          <input id="mo-seek" type="range" min="0" step="1" max="${motion.duration}" aria-label="预览进度">
+          <input id="mo-seek" type="range" min="0" step="1" max="${span()}" aria-label="预览进度">
           <select id="mo-speed" aria-label="预览速度">
             ${[0.25, 0.5, 1].map(v => `<option value="${v}"${state.speed === v ? ' selected' : ''}>${v}×</option>`).join('')}
           </select>
@@ -229,7 +247,7 @@
 
     const el = id => host.querySelector('#mo-' + id);
     const canvas = el('canvas'), seek = el('seek'), play = el('play'), time = el('time');
-    const duration = motion.duration;
+    let duration = span();
     let last = null;
     let viewportWidth, viewportHeight;
     function fit() {
@@ -241,9 +259,15 @@
     function draw() {
       const tick = Math.round(state.phase * duration);
       seek.value = tick;
-      time.textContent = `${tick} / ${duration} 步`;
+      const fieldMode=field && state.wheelField;
+      time.textContent = fieldMode ? (tick===duration ? '火场结束' : '火场剩余 '+((duration-tick)/A.Hz).toFixed(2)+' 秒') :
+        `${tick} / ${duration} 步`;
       seek.setAttribute('aria-valuetext', time.textContent);
-      window.Arena.preview(canvas, motion.id, state.phase);
+      if (staged || wheel)
+        A.preview(canvas,motion.id,state.phase,staged ? state.blazeStage : 1,{
+          reducedFx:!!ui.reducedFx,fieldAge:fieldMode ? tick : undefined
+        });
+      else window.Arena.preview(canvas, motion.id, state.phase);
     }
     function setPlaying(playing) {
       state.playing = playing;
@@ -254,6 +278,7 @@
     }
     function choose(id) {
       state.id = id;
+      state.wheelField = false;
       if (state.playing) state.phase = 0;
       ui.refresh();
     }
@@ -269,6 +294,7 @@
           const id = event.target.closest('[data-mo-id]')?.dataset.moId;
           if (!id) return;
           state.id = id;
+          state.wheelField = false;
           if (state.playing) state.phase = 0;
           ui.closeTune();
         };
@@ -276,6 +302,23 @@
     }
     if (large) el('select').onclick = () => picker('选择动作',motions);
     else el('select').onchange = event => choose(event.target.value);
+    if (staged || field) {
+      const cuts=host.querySelectorAll(staged?'[data-mo-cut]':'[data-mo-wheel]');
+      const title=()=>staged ? cutNames[state.blazeStage-1] : wheelNames[+state.wheelField];
+      const label=()=>canvas.setAttribute('aria-label',motion.name+' · '+title()+'单独预览');
+      label();
+      for (const cut of cuts) cut.onclick=()=>{
+        if (staged) state.blazeStage=Number(cut.dataset.moCut);
+        else state.wheelField=cut.dataset.moWheel==='field';
+        for (const button of cuts) button.setAttribute('aria-pressed',String(button===cut));
+        duration=span();
+        seek.max=duration;
+        state.phase=0;
+        last=null;
+        label();
+        draw();
+      };
+    }
     if (shared.length > 6) el('shared').onclick = () => picker('共用姿势',shared);
     el('prev').onclick = () => choose(motions[(index + motions.length - 1) % motions.length].id);
     el('next').onclick = () => choose(motions[(index + 1) % motions.length].id);
@@ -285,7 +328,8 @@
     if (uses.length > 2) {
       el('paths').onclick = () => ui.tune(motion.name + ' · 全部用途', (container, tools) => showPaths(container, tools, motion, uses));
     }
-    el('usage').onclick = () => ui.tune(motion.name + ' · ' + motion.code, (container, tools) => provenance(container, tools, motion));
+    el('usage').onclick = () => ui.tune(motion.name + ' · ' + motion.code +
+      (staged ? ' · '+cutNames[state.blazeStage-1] : ''), (container, tools) => provenance(container, tools, take()));
     el('work').onclick = () => ui.tune(body + (config.guided ? ' · 本阶工作量' : ' · 全库工作量'), workload);
     play.onclick = () => setPlaying(!state.playing);
     el('speed').onchange = event => { state.speed = Number(event.target.value); };

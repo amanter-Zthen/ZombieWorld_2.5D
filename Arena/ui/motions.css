@@ -34,6 +34,13 @@
   font-weight: 700;
 }
 .mo-picker button#mo-select { flex: 1; min-width: 0; }
+.mo-cuts { margin-top: 8px; gap: 6px; }
+.mo-cuts .choice { flex: 1; padding: 6px 3px; }
+.mo-cuts .choice[aria-pressed="true"] {
+  border-color: #ffb35a;
+  color: #ffdfad;
+  background: linear-gradient(120deg,#6d301e,#391e20);
+}
 .mo-options .list-rows { display: grid; gap: 4px; }
 .mo-screen {
   position: relative;
@@ -60,6 +67,9 @@
   color: var(--ivory);
   font: 14px/1.35 Consolas, monospace;
   pointer-events: none;
+}
+.mo-deck:has([data-mo-wheel="field"][aria-pressed="true"]) .mo-time {
+  inset: 6px auto auto 6px;
 }
 .mo-deck .mo-transport { gap: 6px; margin-bottom: 10px; }
 .mo-transport input[type="range"] { flex: 1; min-width: 44px; height: 44px; margin: 0 2px; }

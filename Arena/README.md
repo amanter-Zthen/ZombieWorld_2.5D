@@ -12,6 +12,38 @@ Try **踏浪翻踢** at K3 with **引潮 → 位移 → 跳跃**. Use **引潮**
 
 Follow the highlighted input in time to continue. Let the window expire to see how the opening finishes alone. **R** restarts the attempt. **子弹时间** controls the slowdown and camera emphasis. Use the standard physical bindings for the earlier physical drills. The developer loadout and campaign unlocks have separate rules.
 
+## 火系三重 · 引燃与炎涡（本地试作）
+
+打开[火系对照试玩](index.html#skill=fire)，默认选中 **C 灼炎斩**。在临江 07，正前方有人偶，**1** 位移、**2** 直拳、**3** 火焰。按下列字母或点画面上方的招式即可切换，再用原来的数字键出招。快捷切换保留自定义键位、体术概率、本轮位置和累计伤害，换出灼炎斩会清除护剑与灼烧。缺少火键时可点上方提示重新装配，焰弧横扫还需启用攻击键。**R** 重试可从相同位置比较四招。
+
+| 选择 | 首次出现 | 招式 | 类型 | 专用试玩按键 |
+| --- | --- | --- | --- | --- |
+| Z | K1 | 喷焰 | 单招 | **3** 朝前喷火 |
+| X | K2 | 焰弧横扫 | 连招 | **3 → 2**，默认间隔不超过 0.6 秒 |
+| C | K2 | 灼炎斩 | 同键二段 | **3 → 3** 直接齐射，或 **3 → 2 → 2 → 3** 先叠两层灼烧再引燃 |
+| V | K3 | 赤焰坠轮 | 范围单招 | **3** 持续吸附，举轮下砸，冲击波震退目标，留下三秒火场 |
+
+**灼炎斩** 首按横斩，命中计 **18**。等三柄小剑在背后列阵，「再斩」亮起，五秒倒计时开始。直接再按 **3**，角色沿这次输入的方向举剑斜劈，落地留痕。二段命中计 **24**，余剑同时飞向首个有效目标，每剑直接命中再计 **12**。三剑全中时二段计 **60**，连首斩共 **78**。齐射只造成直接伤害。
+
+**先叠灼烧** 可在成阵后靠近人偶按 **2**。每次普通攻击首次有效命中引出一剑，直拳、正踢和横扫均可触发，位移时小剑留在背后。追剑命中附加六秒灼烧，每层每秒 **5**，最多两层。等追剑击中、目标头顶出现层数后再斜劈。时间到，余剑消散，下次按 **3** 重新起手。
+
+**引燃** 只对二段分配余剑齐射的那一个目标生效。若该目标已有追剑灼烧，在斜劈命中时按剩余秒数 × 层数 × 5 × 倍率额外结算一次，随后灼烧余时减半。下表用两层灼烧还剩四秒举例。齐射的直接剑伤单独计算。
+
+| 齐射剑数 | 引燃倍率 | 示例额外伤害 | 该目标灼烧余时 |
+| --- | --- | --- | --- |
+| 0 | 仅下劈 | 0 | 4 秒 |
+| 1 | 100% | 40 | 2 秒 |
+| 2 | 125% | 50 | 2 秒 |
+| 3 | 150% | 60 | 2 秒 |
+
+**赤焰坠轮** 从默认站位面朝右方按 **V → 3**。火轮高速旋转，随上举逐渐扩大，到头顶时最大。上举和下砸期间持续吸附落点附近的目标。落地冲击波对每个命中目标造成 **50** 点伤害并将其震退，原地留下 **3 秒** 火场。圈内每 **0.5 秒** 计 **5** 点，离圈时按实际停留时间补计尾数，重叠火场只计一份。火场独立计伤，灼炎斩只结算追剑附加的灼烧。初始场地正前方可练单靶横斩，坠轮可同时吸附附近四靶，切换时无需重置。
+
+人偶的 **1,000** 点试炼耐久和「累计伤害」统计灼炎斩、飞剑、灼烧、引燃、坠轮冲击和火场。耐久归零后，下次计伤从满额重新计算。专用页可点 **完整特效 / 精简特效** 对照动作和刀轨，宽屏可切换近景与全景。打开 **动作**，可分段预览横斩和斜劈。选择赤焰坠轮时，点 **凝轮与下砸** 查看动作，点 **落地火场** 可拖动进度条，从冲击的瞬间查看到火场熄灭。**空格** 暂停，**R** 重试，**F9** 保存回放。专用试配、试算和回放与普通入口分开保存，旧回放可导出后用原版本查看。时序与结算见[接口说明](INTERFACE.md#blaze)。
+
+[普通入口](index.html) 初始为基础体术。打开 **招式 → 按阶选招**，选 K0 到 K5 中的任一阶与流派，即可查看从 K0 到本阶的已实装招式。K2 火系有前三项，K3 至 K5 可切换全部四项。纯体术、风、雷等沿用同一筛选方式。**创造模式** 可直接试配。**规则模式** 可在 **试验 → 调配** 设置阶位、觉醒、剧情、已获得火系和火精通度，让异能投入高于速度与体质，确认火焰已装配。K2 两招需火精通度 30，K3 赤焰坠轮需 60。可在当前火键上改选达标的低阶招式，具体按键以画面为准。
+
+Baseline [1b230dd](https://github.com/amanter-Zthen/ZombieWorld_2.5D/commit/1b230ddcc0ba73c5e203bb075621b8e2bfe1922a) supplies the regular body and fire presets. Both cuts share `motion.blaze` / `M-0025`. The wheel uses `motion.wheel` / `M-0026`. The trial timings, damage and unlock conditions await creator review.
+
 ## First comparison
 
 Open **招式 → 招式监制** for the [current visual pass](samples/README.md#art-direction-pass). **待监制** lists ready main studies awaiting approval in completion order. Use the arrows or select a name directly. New studies join the list when the updated scripts load. The same browser tab remembers the active pending study when session storage is available. Linked techniques appear under their parent. Select one to play it on its own. Repeat its displayed keys in order or choose **整招** to return.

@@ -219,6 +219,7 @@
       const ready = slot >= 0 && outcomes.some(o => config.weights[o] > 0);
       const status = !gate.ok ? gate.reasons.join(' · ') : slot < 0 ? '已获得，当前战力方案未装备。' :
         ready ? '已装备 · 第 ' + (slot + 1) + ' 键可用' : '已装备，招式权重全为零';
+
       return `<div class="tool-element">
         <div class="tool-trait">
           ${choice(id, '获得' + elements[id], acquired(id), id + '-help')}

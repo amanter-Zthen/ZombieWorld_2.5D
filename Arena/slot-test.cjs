@@ -257,6 +257,81 @@ A.direction=original;
   g.configure({slots:['dash','jump','orb']});assert(!g.state.practiceCast);replay(g);
 }
 
+// Imported public takes preserve their own fire weights, guided route table
+// and skill signatures, including acquired fire outside the equipped slots.
+for (const slots of [['dash','attack','jump'],['orb','jump','attack'],['dash','attack','fire']]) {
+  for (const guided of [false,true]) {
+    const settings={mode:'growth',guided,tier:5,story:true,awakened:true,fire:true,mastery:90,slots};
+    const tape=A.create({config:settings}).tape();
+    const base=A.create({config:{guided,tier:5,slots:slots.includes('fire')?['dash','attack','jump']:slots}});
+    tape.rules=base.tape().rules;
+    delete tape.config.fireChoice;
+    delete tape.config.weights.blaze;
+    delete tape.config.weights.wheel;
+    tape.config.weights.spray=87;
+    tape.commands=[{at:0,type:'press',slot:2},{at:13,type:'press',slot:1}];
+    tape.duration=200;
+    const g=A.create();
+    g.replay(tape);g.step(200);
+    assert.deepEqual(g.tape(),tape);
+    assert.equal(g.config.weights.spray,87);
+    if (slots.includes('fire')) {
+      const casts=g.state.events.filter(e=>e.type==='attack_start');
+      assert.equal(casts[0].outcomeId,'spray');
+      assert.equal(casts[1].routeId,guided?null:'ember');
+    }
+    replay(g);
+  }
+}
+
+// v5 practice, learned v6 and local fire v7 can all occur before a mixed
+// v8 take. Focus and authored practice may skip world ticks, but the fire
+// field must expire on the same input tick in every case.
+for (const order of ['focus','learned','practice','learned-first','practice-first']) {
+  const first=order.endsWith('-first'), preset=order.startsWith('practice');
+  const initial={...A.fireTrial('wheel',true),guided:true,tier:5};
+  initial.routes.drive=true;
+  if (order==='learned') initial.slots[0]='orb';
+  if (first) {
+    initial.slots=[preset?'dash':'orb','attack','jump'];
+    initial.weights={...A.catalog.policy.weights};
+  }
+  const g=A.create({config:initial}), s=g.state;
+  for (const t of [...s.targets]) g.remove(t.id);
+  assert(g.place(445,232));
+  if (first) {
+    if (preset) { assert(g.practice('briar'));g.step(6);assert(g.practice(null));g.step(10); }
+    else { assert(g.press(0));g.step(240); }
+    assert.equal(JSON.parse(g.tape().rules)[0],preset?5:6);
+    g.configure(A.fireTrial('wheel',true));
+  }
+  const start=s.clock;
+  assert(g.press(2));g.step(145);
+  if (order==='practice') assert(g.practice('briar'));
+  if (!first) assert(g.press(0));
+  g.step(100);
+  if (order==='learned') assert.equal(s.practiceCast.id,'orb');
+  if (order==='focus') assert(s.clock-s.tick>8);
+  const mid=g.tape(), copy=A.create();
+  copy.replay(mid);copy.step(mid.duration);
+  assert.deepEqual(copy.state,s);
+  assert.equal(JSON.parse(mid.rules)[0],order==='focus'?7:8);
+  if (order!=='focus') {
+    const broken=structuredClone(mid);
+    delete broken.skills;
+    assert.throws(()=>A.validateTape(broken));
+  }
+  g.step(199);
+  assert.equal(s.swordDamage,80);
+  assert.equal(s.wheelFields.length,0);
+  assert.deepEqual(s.events.filter(e=>e.type==='wheel_field_tick').map(e=>e.clock-start),
+    [144,204,264,324,384,444]);
+  const final=g.tape(), restored=A.create();
+  restored.replay(final);restored.step(final.duration);
+  assert.deepEqual(restored.state,s);
+  assert.deepEqual(restored.tape(),final);
+}
+
 // Exercise the actual desktop key, alternative key and pointer edge handlers.
 {
   const {ui,key,get,wait:delay,draw}=browser(),g=ui.game;

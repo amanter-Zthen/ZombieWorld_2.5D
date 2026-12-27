@@ -50,13 +50,142 @@ function panel(store,game=A.create()) {
   };
 }
 
-// Independent copy of the previous wire format, including the supplied order
+// Independent copy of the current wire format, including the supplied order
 // of extension requirements and the two fields added during route loading.
-function originalRules(routes=C.routes) {
-  return JSON.stringify([3,C.policy,C.abilities.map(a => [a.id,a.kind,a.outcomes]),
+function originalRules(routes=C.routes,custom=false) {
+  const data=JSON.parse(JSON.stringify([custom?7:3,C.policy,C.abilities.map(a => [a.id,a.kind,a.outcomes]),
     routes.map(r => [r.id,r.path,r.outcome,r.trial,r.requirements,!!r.alternative]),
     C.tags.map(t => [t.id,t.default,t.player,t.target]), C.outcomes.map(o => [o.id,o.motionId,o.hit,o.elements]),
-    C.motions.map(m => [m.id,m.duration,m.wind,m.active,m.cancel,m.travel,m.distance,m.height])]);
+    C.motions.map(m => [m.id,m.duration,m.wind,m.active,m.cancel,m.travel,m.distance,m.height])]));
+  if (!custom) {
+    delete data[1].weights.blaze; delete data[1].weights.wheel;
+    data[2].find(a=>a[0]==='fire')[2]=['spray'];
+    data[5]=data[5].filter(o=>!['blaze','wheel'].includes(o[0]));
+    data[6]=data[6].filter(m=>!['motion.blaze','motion.wheel'].includes(m[0]));
+  }
+  return JSON.stringify(data);
+}
+function priorFireRecording() {
+  // Simulate the exact catalog and complete configuration of protocol 3,
+  // where even a fully qualified K3 fire build could only cast spray.
+  const config={mode:'growth',slots:['dash','attack','fire'],story:true,fire:true,
+    tier:3,mastery:99,awakened:true};
+  const game=A.create({config});
+  game.press(2); game.step(10); game.press(1); game.step(70);
+  equal(game.state.events.find(e=>e.type==='attack_start').outcomeId,'wheel');
+  const tape=game.tape(), old=JSON.parse(originalRules(C.routes,true));
+  old[0]=3;
+  delete old[1].weights.blaze;
+  delete old[1].weights.wheel;
+  old[2].find(a=>a[0]==='fire')[2]=['spray'];
+  old[5]=old[5].filter(o=>!['blaze','wheel'].includes(o[0]));
+  old[6]=old[6].filter(m=>!['motion.blaze','motion.wheel'].includes(m[0]));
+  tape.rules=JSON.stringify(old);
+  delete tape.config.weights.blaze;
+  delete tape.config.weights.wheel;
+  delete tape.config.fireChoice;
+  tape.config.weights.spray=100;
+  tape.commands.unshift({at:0,type:'configure',config:tape.config},
+    {at:0,type:'configure',patch:{proficiency:50}});
+  const replay=A.create();
+  replay.replay(tape); replay.step(tape.duration);
+  equal(replay.state.events.find(e=>e.type==='attack_start').outcomeId,'spray');
+  equal(replay.state.events.filter(e=>e.type==='attack_start').at(-1).routeId,'ember');
+  equal(replay.state.swordDamage,0);
+  const upgraded=A.create();
+  upgraded.replay(replay.tape()); upgraded.step(tape.duration);
+  deepEqual(upgraded.state,replay.state);
+  throws(()=>A.validateTape({...tape,rules:tape.rules.replace('"spray"','"blaze"')}));
+  throws(()=>A.validateTape({...tape,commands:[{at:0,type:'configure',patch:{weights:{blaze:1}}}]}));
+  throws(()=>A.validateTape({...tape,commands:[{at:0,type:'configure',patch:{weights:{wheel:1}}}]}));
+  throws(()=>A.validateTape({...tape,commands:[{at:0,type:'configure',patch:{fireChoice:'wheel'}}]}));
+}
+async function twoStageRecording() {
+  const game=A.create({config:A.blazeTrial(true)});
+  for (const t of [...game.state.targets]) game.remove(t.id);
+  ok(game.place(394,232));
+  game.press(2); game.step(145); game.press(1); game.step(254); game.press(2); game.step(60);
+  equal(game.state.events.find(e=>e.type==='burn_detonated').damage,25);
+  equal(game.state.flights.length,2);
+  const saved=game.tape();
+  equal(JSON.parse(saved.rules)[0],7);
+  const standalone=structuredClone(saved);
+  delete standalone.config.guided; delete standalone.config.focus;
+  const upgraded=A.create(); upgraded.replay(standalone); upgraded.step(standalone.duration);
+  deepEqual(upgraded.state,game.state);
+  deepEqual(upgraded.tape(),saved);
+
+  // Earlier private fire tapes have different contact and burn behavior.
+  // Public learned-slot v6 records remain supported with their skills table.
+  const prior=JSON.parse(saved.rules);
+  prior[0]=6;
+  delete prior[5].find(o=>o[0]==='blaze')[2].recast.multipliers;
+  const wheel=prior[5].find(o=>o[0]==='wheel')[2];
+  wheel.radius=24;
+  delete wheel.pull;
+  delete wheel.field;
+  delete wheel.maxHeight;
+  const v6={when:'yesterday',label:'旧版横斩与坠轮',hits:4,tape:{...standalone,rules:JSON.stringify(prior)}};
+  throws(()=>game.replay(v6.tape),/横斩与坠轮/);
+  prior[0]=5;
+  delete prior[1].weights.wheel;
+  prior[2].find(a=>a[0]==='fire')[2]=['spray','blaze'];
+  prior[5]=prior[5].filter(o=>o[0]!=='wheel');
+  prior[6]=prior[6].filter(m=>m[0]!=='motion.wheel');
+  const config=structuredClone(standalone.config);
+  delete config.weights.wheel;
+  delete config.fireChoice;
+  const hit=prior[5].find(o=>o[0]==='blaze')[2];
+  hit.tier=3;
+  hit.mastery=60;
+  hit.cuts=[{start:70,end:84,damage:18},{start:52,end:68,damage:24}];
+  hit.recast={duration:110,wind:51,active:17,cancel:90,buffer:12};
+  prior[6].find(m=>m[0]==='motion.blaze').splice(1,4,144,69,15,134);
+  const older={when:'yesterday',label:'二段连携版',hits:2,tape:{...saved,config,rules:JSON.stringify(prior)}};
+  throws(()=>game.replay(older.tape),/二段连携版/);
+  prior[0]=4;
+  delete hit.burn;
+  delete hit.recast;
+  hit.cuts=[{start:14,end:27,damage:18},{start:31,end:45,damage:24}];
+  hit.swords.flight=15;
+  hit.swords.trainingHp=100;
+  prior[6].find(m=>m[0]==='motion.blaze').splice(1,4,68,13,32,52);
+  const old={when:'yesterday',label:'旧版',hits:2,tape:{...saved,config,rules:JSON.stringify(prior)}};
+  throws(()=>game.replay(old.tape),/旧版/);
+  deepEqual(game.tape(),saved);
+  const store=storage(JSON.stringify([old,older,v6])), live=panel(store,game);
+  equal(live.watch(),null);
+  ok(live.save());
+  const restored=panel(store);
+  const replay=restored.watch();
+  deepEqual(replay.state,game.state);
+  deepEqual(replay.tape(),saved);
+  restored.select(1);
+  deepEqual(await restored.export(),old);
+  equal(restored.watch(),null);
+  restored.select(2);
+  deepEqual(await restored.export(),older);
+  equal(restored.watch(),null);
+  restored.select(3);
+  deepEqual(await restored.export(),v6);
+  equal(restored.watch(),null);
+  for (const [key,field] of [['swords','flight'],['recast','duration'],['burn','period']]) {
+    const edited=JSON.parse(saved.rules);
+    edited[5].find(o=>o[0]==='blaze')[2][key][field]++;
+    throws(()=>A.validateTape({...saved,rules:JSON.stringify(edited)}));
+  }
+  const edited=JSON.parse(saved.rules);
+  edited[5].find(o=>o[0]==='wheel')[2].range++;
+  throws(()=>A.validateTape({...saved,rules:JSON.stringify(edited)}));
+  for (const [move,group,key] of [['wheel','field','life'],['wheel','pull','reach']]) {
+    const other=JSON.parse(saved.rules);
+    other[5].find(o=>o[0]===move)[2][group][key]++;
+    throws(()=>A.validateTape({...saved,rules:JSON.stringify(other)}));
+  }
+  const changed=JSON.parse(saved.rules);
+  changed[5].find(o=>o[0]==='blaze')[2].recast.multipliers[2]=1.3;
+  throws(()=>A.validateTape({...saved,rules:JSON.stringify(changed)}));
+  throws(()=>A.validateTape({...saved,commands:[{at:0,type:'configure',patch:{fireChoice:'unknown'}}]}));
 }
 async function capacity(size) {
   const route = C.routes.find(r => r.id === 'rising');
@@ -128,7 +257,9 @@ async function history() {
   game.press(0);
   const tape = game.tape();
   tape.rules = originalRules();
-  tape.commands.push({type:'configure',at:0,config:A.defaults('growth')});
+  const priorConfig=A.defaults('growth');
+  delete priorConfig.fireChoice; delete priorConfig.weights.blaze; delete priorConfig.weights.wheel;
+  tape.commands.push({type:'configure',at:0,config:priorConfig});
   const old = {label:'original',when:'yesterday',hits:0,tape};
   const other = {...old,tape:{...tape,rules:'different rules'}};
   const raw = JSON.stringify([old,other]), store = storage(raw), first = panel(store);
@@ -201,6 +332,8 @@ function reordered() {
   A.loadRoutes([]);
 }
 (async () => {
+  priorFireRecording();
+  await twoStageRecording();
   reordered();
   await history();
   for (const size of [1024,2048]) await capacity(size);

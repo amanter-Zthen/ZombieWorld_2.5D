@@ -96,6 +96,18 @@
     const isOpen = key => `data-fold="${key}" ${expanded.has(key) ? 'open' : ''}`;
 
     function preset(kit, index) {
+      if (kit.id === 'blaze' || kit.id === 'wheel') {
+        if (!creative) return '';
+        const move = A.fireTrials.find(row => row.id === kit.id);
+        if (guided && tier<move.tier) return '';
+        const ready = A.equippedFire(config)===kit.id &&
+          (guided || (kit.slots.every((id, i) => slots[i] === id) && !available.length));
+        return `<button type="button" class="choice sk-blaze" data-kit="${index}" ${focus('kit-' + index)}
+          aria-pressed="${ready}" aria-label="${esc(kit.name)}" title="${esc(kit.description)}">
+          ${icon(kit.id)}<b>${esc(kit.name)}</b><span>K${move.tier} · ${move.type}</span>
+          <strong>${ready ? '直接试招' : '装配并试招'} ${icon('right')}</strong>
+        </button>`;
+      }
       if (guided && kit.id !== 'body') return '';
       const matches = kit.slots.every((id, i) => slots[i] === id && (!creative ||
         abilities.get(id).outcomes.every(key => weights[key] === defaults.weights[key]))) &&
@@ -299,6 +311,13 @@
       const d = button.dataset;
       if ('kit' in d) {
         const kit = kits[d.kit];
+        if (creative && (kit.id === 'blaze' || kit.id === 'wheel')) {
+          const move=A.fireTrials.find(row=>row.id===kit.id);
+          if (guided && tier<move.tier) return;
+          const patch=guided ? window.ArenaRecipes.equip(config,move).patch : A.fireTrial(kit.id,ui.blazeTrialPage);
+          ui.tryKit(patch,kit.name,{path:move.path,outcomeId:kit.id});
+          return;
+        }
         if (guided && kit.id !== 'body') return;
         if (!creative) {
           ui.configure({ slots: [...kit.slots] });
@@ -374,9 +393,12 @@
   };
 
   function tuneFamily(host, ui, family, state) {
-    const { weights } = ui.game.config;
+    const {weights,guided,tier} = ui.game.config;
     const blocked = elementHint(ui.game, family);
-    const esc = ui.escape, ids = family.outcomes, multi = ids.length > 1;
+    const filterFire=guided && family.id==='fire';
+    const ids=filterFire ? family.outcomes.filter(id=>(A.outcomeById(id).hit.tier ?? 1)<=tier) : family.outcomes;
+    const esc = ui.escape, multi = ids.length > 1;
+    const setWeights=weights=>ui.configure(filterFire ? {weights,fireChoice:'auto'} : {weights});
     const odds = share(ids, weights);
     const large = ids.length > 10;
     const variants = render => large ? '<div class="sk-variants"></div>' : ids.map(render).join('');
@@ -441,11 +463,11 @@
       if (!button) return;
       const d = button.dataset;
       if ('solo' in d) {
-        ui.configure({ weights: entries(ids, id => id === d.solo ? 100 : 0) });
+        setWeights(entries(ids, id => id === d.solo ? 100 : 0));
       } else if ('equal' in d) {
-        ui.configure({ weights: share(ids, entries(ids, () => 1)) });
+        setWeights(share(ids, entries(ids, () => 1)));
       } else if ('default' in d) {
-        ui.configure({ weights: entries(ids, id => defaults[id]) });
+        setWeights(entries(ids, id => defaults[id]));
       }
     };
     // Preview locally while dragging. Replacing a live range loses pointer capture.
@@ -466,10 +488,10 @@
     panel.onchange = ({ target }) => {
       const { enable, weight } = target.dataset;
       if (enable) {
-        const value = target.checked ? (active(ids, weights).length ? defaults[enable] : 100) : 0;
-        ui.configure({ weights: adjust(ids, weights, enable, value) });
+        const value = target.checked ? (active(ids, weights).length ? defaults[enable] || 100/ids.length : 100) : 0;
+        setWeights(adjust(ids, weights, enable, value));
       } else if (weight) {
-        ui.configure({ weights: adjust(ids, weights, weight, target.valueAsNumber) });
+        setWeights(adjust(ids, weights, weight, target.valueAsNumber));
       }
     };
   }

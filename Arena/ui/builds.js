@@ -24,13 +24,12 @@
   marks['PT-BODY-TANK'] = marks.body;
   marks['PT-TRAIT-GALE'] = marks.speed;
   const mark = id => `<svg class="build-mark" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${marks[id] || marks.passive}"/></svg>`;
-  const key = (tier,mode) => 'zw.arena.build.v1.' + mode + '.K' + tier;
   const samples = new Map(registry.flat().map(row => [row.id,row]));
   const blank = tier => ({build:defaults(tier),pins:new Set()});
 
-  function read(tier,mode) {
+  function read(tier,mode,id) {
     try {
-      const value = JSON.parse(localStorage.getItem(key(tier,mode)));
+      const value = JSON.parse(localStorage.getItem(id));
       if (value?.build?.tier === tier && Array.isArray(value.pins)) {
         const {level,counts} = value.build;
         const build = {tier,level,counts};
@@ -44,11 +43,12 @@
 
   function create({root,ui}) {
     const esc = ui.escape, drafts = new Map();
+    const key = (tier,mode) => 'zw.arena.build.v1.' + mode + '.K' + tier + (ui.blazeTrialPage ? '.blaze' : '');
     const live = () => ui.game.config.tier, mode = () => ui.game.config.mode;
     const rules = () => mode()==='growth';
     function plan(tier,scope) {
       const id = key(tier,scope);
-      if (!drafts.has(id)) drafts.set(id,read(tier,scope));
+      if (!drafts.has(id)) drafts.set(id,read(tier,scope,id));
       return drafts.get(id);
     }
     const buildFor = (tier,scope=mode()) => plan(tier,scope).build;

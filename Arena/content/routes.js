@@ -84,6 +84,9 @@
       else {
         check(g.tier >= 2 && g.awakened && g.story, '成长扩展从觉醒后 K2 开始，并需剧情条件');
         check(!long || g.tier >= 3, '成长三键配方从 K3 开始');
+        if (move.id === 'blaze' || move.id === 'wheel')
+          check(g.tier >= move.hit.tier && g.mastery >= move.hit.mastery,
+            move.name+'需要 K'+move.hit.tier+' 及火系精通 '+move.hit.mastery);
         check(elements.length <= 2, '成长试验最多使用两种元素');
         check(elements.length || !g.mastery, '纯体术不使用元素精通度');
       }

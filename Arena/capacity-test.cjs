@@ -39,6 +39,11 @@ function candidates() {
           proficiency:trial ? 0 : rank*10%101,mastery:!trial && required.size ? 30 : 0}};
         // Guided drive already reserves this order's straight punch at K1.
         if (binding(row) === 'dash/attack:punch') continue;
+        if (!trial && (outcome === 'blaze' || outcome === 'wheel')) {
+          const {tier:minimum,mastery}=A.outcomeById(outcome).hit;
+          row.requirements.tier = Math.max(tier,minimum);
+          row.requirements.mastery = mastery;
+        }
         if (builtins.some(r => r.trial === trial && binding(r) === binding(row))) continue;
         (seen.has(binding(row)) ? variants : unique).push(row);
         seen.add(binding(row));
@@ -82,6 +87,8 @@ function reference(c,rows,switches) {
   }
   for (const r of rows) {
     if (!switches[r.id] || !r.path.every(id => usable.has(id))) continue;
+    if (!c.weights.spray && r.path.slice(0,-1).includes('fire')) continue;
+    if (c.mode==='growth' && c.fireChoice==='spray' && order(r)==='fire/attack') continue;
     const g = r.requirements;
     if (c.mode === 'growth' && (r.trial || g.tier > c.tier || (g.story && !c.story) ||
       (g.awakened && !c.awakened) || g.proficiency > c.proficiency ||
@@ -120,6 +127,9 @@ const qualified = {mode:'growth',tier:5,story:true,awakened:true,proficiency:100
 function exercise(game,rows) {
   let switches, mode, peakActive = 0, casts = 0, commands = 0;
   function play(patch,path) {
+    // The dispatch oracle compares fresh paths. A live M-0025 recast would
+    // correctly take priority over the next fixture's fire recipe.
+    if (game.state.swords) game.step(game.state.swords.expires-game.state.clock);
     commands += 1 + path.length;
     const c = game.configure(patch);
     if (mode !== c.mode) {
@@ -193,7 +203,8 @@ function exercise(game,rows) {
   play({acquired:{thunder:true},masteries:{wind:29}},storm);
   deepEqual(play({masteries:{wind:30}},storm),[null,'storm']);
   play({slots:['fire','attack',null],mastery:29},['fire','attack']);
-  deepEqual(play({mastery:30},['fire','attack']),[null,'ember']);
+  deepEqual(play({mastery:30,fireChoice:'spray'},['fire','attack']),[null,null]);
+  deepEqual(play({fireChoice:'ember'},['fire','attack']),[null,'ember']);
   play({mode:'free',slots:C.policy.slots},['jump','dash','attack']);
   if (rows.length > builtins.length) {
     const last = rows.at(-1), [first,other] = rows.filter(r => group(r) === group(last));

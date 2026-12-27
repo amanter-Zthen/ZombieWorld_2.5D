@@ -201,12 +201,17 @@ function sampleBody(p,a,t){
   }
   return result;
 }
-function draw(c,p,a,t){
+// Drawing and equipment trails share the same shoulder frame, reach constraints
+// and foreshortening. Sampling a socket needs neither a canvas nor a prior draw.
+function skeleton(p,a,t,attachment){
   const move=motion(a);
   const aim=a&&(a.fx||a.fy)?a:p,size=Math.hypot(aim.fx,aim.fy);
   const fx=size?aim.fx/size:1,fy=size?aim.fy/size:0;
   const active=!!move&&a.age>=a.wind&&a.age<a.wind+a.active;
   const {q,weight}=sampleBody(p,a,t);
+  // Optional equipment can guide this drawing's body-space targets before IK.
+  // The archived clips and the sampled simulation pose stay untouched.
+  if(attachment?.pose)attachment.pose(q);
   const hot=part=>active&&move.hot.includes(part);
   // Strikes toward or away from the camera open outward past the torso and head.
   const open=(fy<0?5:2)*Math.abs(fy)*weight;
@@ -231,6 +236,21 @@ function draw(c,p,a,t){
   const hipRight=[Math.cos(q[6]),-Math.sin(q[6]),0],hipFront=[Math.sin(q[6]),Math.cos(q[6]),0];
   const chest=add(pelvis,up,10);
   const head=add(add(add(chest,unit(add(up,[0,0,.5])),9),front,1),[0,q[7],q[8]]);
+  function solveArm(side){
+    const shoulder=add(chest,right,side*6),i=side>0?RH:LH;
+    return limb(shoulder,q.slice(i,i+3),7.4,
+      d=>add(add(add(front.map(v=>v*d[2]),[0,0,1],-inner(d,front)),right,side*.5),[0,-.25,-.3]),limit);
+  }
+  const world=v=>({x:p.x+sx*v[0]+fx*v[1],y:p.y+sy*v[0]*.53+fy*v[1]*.56,z:Math.max(0,p.z||0)+v[2]});
+  return {q,active,hot,at,near,depth,halfway,limit,hipRight,hipFront,pelvis,chest,head,right,front,solveArm,world};
+}
+function sampleGrip(p,a,t,attachment){
+  const {solveArm,world}=skeleton(p,a,t,attachment),arm=solveArm(1);
+  return {hand:world(arm.end),elbow:world(arm.mid)};
+}
+function draw(c,p,a,t,attachment){
+  const {q,active,hot,at,near,depth,halfway,limit,hipRight,hipFront,pelvis,chest,head,right,front,solveArm}=
+    skeleton(p,a,t,attachment);
   const shade=v=>shades[Math.round(8*clamp(1+near(add(v[0],v[1],-1))/5,0,1))];
   const parts=[];
   const put=(z,fn)=>parts.push({z,fn});
@@ -257,9 +277,7 @@ function draw(c,p,a,t){
     });
   }
   for(const side of [-1,1]){
-    const shoulder=add(chest,right,side*6),name=side>0?'rh':'lh',i=side>0?RH:LH;
-    const arm=limb(shoulder,q.slice(i,i+3),7.4,
-      d=>add(add(add(front.map(v=>v*d[2]),[0,0,1],-inner(d,front)),right,side*.5),[0,-.25,-.3]),limit);
+    const arm=solveArm(side),shoulder=arm.root,name=side>0?'rh':'lh';
     const tone=shade([shoulder,chest]),s=at(shoulder),m=at(arm.mid),e=at(arm.end);
     const lit=hot(name),lead=side>0&&hot('shoulder'),grow=lit?1+(a.boost?.8:0):0;
     put(halfway(shoulder,arm.mid),()=>{
@@ -269,6 +287,9 @@ function draw(c,p,a,t){
     });
     put(halfway(arm.mid,arm.end),()=>{
       bone(c,m,e,4.2,tone);
+      // Use the solved wrist, including reach limits, landing and projection.
+      // The cap closes over the grip, at this arm's actual depth.
+      if(side>0&&attachment?.grip)attachment.grip(c,e,m);
       dot(c,...e,3.4+grow,3.5+grow,ink);dot(c,e[0]-.4,e[1]-.5,2.1+grow,2.2+grow,lit?mint:ivory);
     });
   }
@@ -285,7 +306,8 @@ function draw(c,p,a,t){
       line(c,at(add(mark,right,-2.6)),at(add(mark,right,2.6)),2.2,active?mint:deep,0,1);
     }else line(c,b,[b[0]+(w[0]-b[0])*.55,b[1]+(w[1]-b[1])*.55],active?2.2:1.8,active?mint:slate);
   });
-  put(depth(head),()=>{
+  // A raised weapon can cross behind the head during its overhead wind-up.
+  put(attachment?.behindHead ? Infinity : depth(head),()=>{
     const [x,y]=at(head),yaw=q[5]*.3,face=[Math.sin(yaw),Math.cos(yaw),0];
     dot(c,x,y+.4,7.2,7.9,ink);dot(c,x,y-.4,6,6.6,slate);dot(c,x-1,y-1.5,5.1,5.3,ivory);
     if(near(face)>-.8){
@@ -300,5 +322,5 @@ function draw(c,p,a,t){
   for(const part of parts)part.fn();
   c.restore();
 }
-globalThis.MannequinPoses={draw,sampleBody};
+globalThis.MannequinPoses={draw,sampleBody,sampleGrip};
 })();

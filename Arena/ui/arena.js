@@ -19,29 +19,35 @@
   const gauge = byId('offerGauge'), gaugeBar = gauge.firstElementChild;
   const guidedRoutes = () => window.ArenaRecipes({mode:'free',guided:true,tier:5}).builtIns;
   const seed = () => Math.floor(Math.random()*4294967296);
-  const kit = ({slots,weights,routes,learnedRoutes}) => ({slots,weights,routes,learnedRoutes});
+  const kit = ({slots,weights,routes,learnedRoutes,fireChoice}) => ({slots,weights,routes,learnedRoutes,fireChoice});
   const creativeDefaults = A.settings(null,{mode:'free',guided:true});
   // The v1 reader accepts both old full switch maps and sparse overrides.
   // Keep the full in-memory kit for undo and for switching between modes.
   const storedKit = config => JSON.stringify({
     slots:config.slots, weights:config.weights, routes:A.routeChanges(creativeDefaults,config),
+    ...(config.fireChoice!=='auto' ? {fireChoice:config.fireChoice} : {}),
     learnedRoutes:config.learnedRoutes && Object.fromEntries(
       Object.entries(config.learnedRoutes).filter(([,on])=>!on))
   });
+  // The standalone preview and explicit trial URL leave the normal kit alone.
+  const trial = document.documentElement?.dataset?.skill || (globalThis.location && new URLSearchParams(globalThis.location.hash.slice(1)).get('skill')) ||
+    (globalThis.location && new URLSearchParams(globalThis.location.search).get('skill'));
+  const blazeTrialPage = trial==='fire' || trial==='blaze';
   let config, storageOk = true, focusEnabled = true;
   try { focusEnabled = localStorage.getItem(focusKey) !== 'off'; }
   catch { /* The default applies even when browser storage is blocked. */ }
-  try { config = kit(JSON.parse(localStorage.getItem(storageKey) || '{}')); }
+  try { config = blazeTrialPage ? {...A.fireTrial('blaze',true),tier:3} : kit(JSON.parse(localStorage.getItem(storageKey) || '{}')); }
   catch { storageOk = false; }
-  const live = A.create({config:{...config,mode:'free',guided:true,focus:focusEnabled},seed:seed()});
+  const live = A.create({config:{...config,mode:'free',guided:!blazeTrialPage,focus:focusEnabled},seed:seed()});
+  if (blazeTrialPage) A.prepareFireTrial(live);
   let rememberedKit = storedKit(live.config);
   // A session retains two independent profiles. Only the creative kit is
   // automatically remembered between launches. Rule edits are trial inputs.
   const profiles={free:live.config,growth:A.defaults('growth')};
-  let game = live, speed = 1, debug = false, watching = false, finished = false;
+  let game = live, speed = 1, debug = false, reducedFx = false, watching = false, finished = false;
   let panel = '', last = 'skills', frameHook = null, tuning = null, placement = null, drag = null;
   let elapsed = 0, previous = 0, noticeTimer, pendingField, fieldError = A.fieldError || '';
-  let lastKit, dock = [], cachedMap, width = 0, height = 0, scale = 1, backdropDirty = true;
+  let lastKit, selectedFire, dock = [], cachedMap, width = 0, height = 0, scale = 1, backdropDirty = true;
   let highlighted, lastDraw, keyboardNavigation=false, lastPractice, dockCombo='';
   // Only legacy playback may replace the labels on the three live slots.
   const practiceKit = () => watching && game.state.practiceId ? A.practice?.find(game.state.practiceId) : null;
@@ -49,6 +55,8 @@
   let cue=null, routeRevision='', routeSummary='', routeError='';
   const focusStage = () => stage.focus({preventScroll:true});
   const ui = window.ArenaUI = {
+    blazeTrialPage,
+    get reducedFx(){return reducedFx;},
     get game(){return game;}, get paused(){return game.state.paused;}, get speed(){return speed;},
     get debug(){return debug;}, get watching(){return watching;}, get panel(){return panel;},
     onFrame(fn){frameHook=fn;}, highlightTarget(id){highlighted=id;}, escape,icon,open,close,refresh,notify,configure,reset,
@@ -62,6 +70,40 @@
     get ruleConfig(){return profiles.growth;}
   };
   const records = window.ArenaRecords(ui);
+  const zoom=blazeTrialPage ? document.createElement('button') : null;
+  const fireBar=blazeTrialPage ? document.createElement('div') : null;
+  const fxButton=blazeTrialPage ? document.createElement('button') : null;
+  let closeView=true, zoomed=false;
+  if(zoom) {
+    zoom.id='blazeZoom';
+    zoom.type='button';
+    zoom.onclick=()=>{closeView=!closeView;layout();focusStage();};
+    byId('pause').before(zoom);
+    fxButton.id='fireFx';
+    fxButton.type='button';
+    fxButton.onclick=()=>{
+      reducedFx=!reducedFx;
+      refresh();
+      focusStage();
+    };
+    byId('pause').before(fxButton);
+    fireBar.id='fireBar';
+    fireBar.setAttribute('role','group');
+    fireBar.setAttribute('aria-label','火系试招 · 选择后按火键出招');
+    byId('hud').querySelector('.transport').before(fireBar);
+    fireBar.onclick=e=>{
+      if (e.target.closest('[data-equip-fire]') && !ui.paused && !watching) {
+        if (game.config.mode==='growth') ui.openRules();
+        else {
+          window.ArenaTierTarget(game,{kind:'outcome',key:'blaze'});
+          open('skills');openTiers();
+        }
+        return;
+      }
+      const choice=e.target.closest('[data-fire-pick]');
+      if(choice && !choice.disabled) switchFire(choice.dataset.firePick);
+    };
+  }
   const buildPanel = A.buildPanel.create({root:byId('build-panel'),ui});
   profiles.growth=previewRules().config;
   const buttons = [];
@@ -311,7 +353,7 @@
     if(watching) return;
     if(guide?.routeId && !window.ArenaRecipes(game.config).learned.byId.has(guide.routeId) &&
        !guidedRoutes().some(r=>r.id===guide.routeId) &&
-       !A.routeById(guide.routeId)?.extension) {notify('此连招仅供旧版回放');return;}
+       !A.routeById(guide.routeId)?.extension && !(guide.routeId==='ember' && (blazeTrialPage || patch.fireChoice==='ember' || live.config.fireChoice==='ember'))) {notify('此连招仅供旧版回放');return;}
     // Configs are immutable snapshots. Replacing a kit leaves the live clock,
     // deliberate pause state and the current encounter untouched.
     const before=game.config;
@@ -426,6 +468,7 @@
     byId('drawer').hidden = true;
     owner.classList.remove('is-open');
     buttons.forEach(b => b.setAttribute('aria-expanded','false'));
+    renderFireBar();
     layout();
     focusStage();
   }
@@ -443,14 +486,14 @@
     }
   }
   function previewRules(patch={},build) {
-    const staged=A.settings(profiles.growth,{...patch,mode:'growth',guided:true,focus:focusEnabled});
+    const staged=A.settings(profiles.growth,{...patch,mode:'growth',guided:!blazeTrialPage,focus:focusEnabled});
     const selected=build || buildPanel.buildFor(staged.tier,'growth');
     const prefs=A.builds.recommend(selected,staged);
     return A.ruleLoadout(staged,prefs.applicable ? prefs : {});
   }
   function previewKit(patch={}) {
     return live.config.mode==='growth' ? previewRules(patch).config :
-      A.settings(live.config,{...patch,mode:'free',guided:true,focus:focusEnabled});
+      A.settings(live.config,{...patch,mode:'free',guided:!blazeTrialPage,focus:focusEnabled});
   }
   function infoForSlots(before,after) {
     if(before.every((id,i)=>id===after[i])) return '';
@@ -477,7 +520,7 @@
   function toggleFocus() {
     if(watching) return;
     focusEnabled=!focusEnabled;
-    const patch={guided:true,focus:focusEnabled};
+    const patch={guided:!blazeTrialPage,focus:focusEnabled};
     live.configure(patch);
     const mode=live.config.mode, other=mode==='free' ? 'growth' : 'free';
     profiles[mode]=live.config;
@@ -517,7 +560,7 @@
     if(oldConfig!==game.config) {undo=null;clearCue();}
     profiles[game.config.mode]=game.config;
     const after = game.config.mode==='free' ? storedKit(game.config) : rememberedKit;
-    const save=after!==rememberedKit;
+    const save=!blazeTrialPage && after!==rememberedKit;
     if(save) {
       try { localStorage.setItem(storageKey,after);rememberedKit=after;storageOk=true; }
       catch { storageOk=false; }
@@ -525,6 +568,43 @@
     refresh(true,keepEditor);
     if(save && !storageOk) notify('设置仅在本页有效');
     else if(message) notify(message);
+  }
+  function switchFire(id) {
+    if(!fireBar || panel || tuning || watching || ui.paused) return;
+    if(!fireBar.querySelector('[data-fire-pick="'+id+'"]')) return;
+    const {patch,reason}=A.fireSelection(game.config,id);
+    if(!patch) {notify(reason);return;}
+    advance(performance.now());
+    configure(patch);
+    window.ArenaMotionTarget(game,A.outcomeById(id).motionId);
+    focusStage();
+  }
+  function renderFireBar() {
+    if(!fireBar) return;
+    const c=game.config, active=A.equippedFire(c), free=c.mode==='free';
+    fxButton.textContent=reducedFx?'精简特效':'完整特效';
+    fxButton.setAttribute('aria-pressed',String(reducedFx));
+    fxButton.title=reducedFx?'切换到完整特效':'精简外围火焰和火星，查看动作';
+    fireBar.hidden=!!panel || watching;
+    if(fireBar.hidden) return;
+    const {slots}=c;
+    if(!slots.includes('fire')) {
+      fireBar.innerHTML='<button type="button" data-equip-fire '+(ui.paused?'disabled':'')+'>'+
+        '<b>未装备火焰</b><span>'+(free?'按阶选招，选择火键':'调配火系条件与加点')+' ›</span></button>';
+      return;
+    }
+    fireBar.innerHTML=A.fireTrials.filter(row=>free || row.tier<=c.tier).map(row=>{
+      const {reason}=A.fireSelection(c,row.id);
+      const path=row.id==='blaze'?['fire','fire']:row.path;
+      const keys=!path.every(id=>slots.includes(id)) ? '缺攻击' :
+        row.id==='ember' && !A.weightTotal(c,'attack') ? '已停用' : path.map(id=>slots.indexOf(id)+1).join('→');
+      const caption='K'+row.tier+' · '+row.type+' · '+keys;
+      const label=escape(row.key+' 切换到'+row.name+' · '+caption+(reason?' · '+reason:''));
+      return '<button type="button" data-fire-pick="'+row.id+'" aria-keyshortcuts="'+row.key+
+        '" aria-label="'+label+'" aria-pressed="'+(active===row.id)+'" title="'+label+
+        '" '+(reason || ui.paused?'disabled':'')+'>'+
+        '<kbd>'+row.key+'</kbd><b>'+row.name+'</b><small>K'+row.tier+' · '+row.type+' '+keys+'</small></button>';
+    }).join('');
   }
   function resetTime() { previous=performance.now();elapsed=0; }
   function reset(mapId) {
@@ -586,6 +666,10 @@
   function updateHud() {
     const paused = game.state.paused, map = game.state.map;
     const c = game.config, defaults = A.catalog.policy;
+    // The standalone comparison owns its own tier browser. Guided play keeps
+    // the normal character controls, including while watching a guided tape.
+    if(blazeTrialPage) byId('playerHud').hidden=!c.guided;
+    renderFireBar();
     owner.classList.toggle('is-paused',paused);
     owner.classList.toggle('is-replay',watching);
     if(map!==cachedMap) {
@@ -652,6 +736,7 @@
     const slots=practice?.icons || lastKit.slots;
     const combos=practice ? [] : A.learnedCombos?.(lastKit) || [];
     dockCombo=combos.slice(0,2).map(row=>row.name+' · '+row.path.map(id=>slots.indexOf(id)+1).join(' → ')).join('　');
+    selectedFire=A.equippedFire(game.config);
     const wrap=byId('dock');
     const focus=rememberFocus(wrap);
     wrap.replaceChildren();
@@ -659,8 +744,10 @@
     dock = slots.map((id,i) => {
       const ability=window.ArenaRecipes.ability(id);
       const learned=!practice && A.skillLibrary?.ability(id);
-      const symbol=window.ArenaRecipes.symbol(id);
-      const name=practice?.slots[i] || ability?.name || '空位';
+      const fire=!practice && id==='fire' && selectedFire;
+      const blaze=fire==='blaze', wheel=fire==='wheel';
+      const symbol=blaze || wheel ? fire : window.ArenaRecipes.symbol(id);
+      const name=practice?.slots[i] || (fire ? A.outcomeById(fire==='ember'?'spray':fire).name : ability?.name) || '空位';
       const reasons=!practice && ability?.kind==='element' ? game.gate(id).reasons : [];
       const blocked=reasons[0] || (!practice && !learned && ability && !A.weightTotal(game.config,id) ? '此键招式全部停用' : '');
       if(practice || (ability && !blocked)) hasSkill=true;
@@ -668,6 +755,8 @@
       el.type='button';el.className='skill';el.dataset.skill=id || 'empty';el.dataset.slot=i;
       if (practice) el.dataset.practiceSlot=practice.street[i];
       if (learned) el.dataset.element=symbol;
+      if(blaze) el.classList.add('blaze-key');
+      if(wheel) el.classList.add('wheel-key');
       if (name.length>3) el.classList.add('long-name');
       el.dataset.focus='dock-'+i;
       el.disabled=watching;
@@ -789,6 +878,15 @@
       return;
     }
     if(tuning || e.target.matches?.('input,textarea,[contenteditable=true]')) return;
+    if(fireBar && !panel && !watching && !ui.paused && !e.shiftKey &&
+        !e.target.matches?.('select,[contenteditable]')) {
+      const choice=A.fireTrials.find(row=>'Key'+row.key===key);
+      if(choice) {
+        e.preventDefault();
+        if(!e.repeat) switchFire(choice.id);
+        return;
+      }
+    }
     if(e.target.matches?.('select') && (key.startsWith('Arrow') || key==='Space' || key==='Enter')) return;
     if(key==='Space' && keyboardNavigation && e.target.matches?.('button,summary')) return;
     const handled=moves.includes(key) || Object.hasOwn(skills,key) ||
@@ -822,10 +920,146 @@
   window.addEventListener('blur',suspend);
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) suspend();else resetTime(); });
 
+  // Read the same input clock and slot IDs during live play, pause and replay.
+  const {burn:blazeBurn,swords:blazeGuard,recast}=A.outcomeById('blaze').hit;
+  const wheelHit=A.outcomeById('wheel').hit, wheelMotion=A.motionById('motion.wheel');
+  const volleyRate=count=>Math.round(recast.multipliers[count]*100)+'%';
+  const volleyHint=count=>count ? count+'剑 · 结算'+volleyRate(count) : '0剑 · 仅下劈';
+  const countdown=ticks=>(Math.ceil(ticks*10/A.Hz)/10).toFixed(1)+' s';
+  const blazeHud=document.createElement('div');
+  blazeHud.id='blazeHud';
+  blazeHud.hidden=true;
+  blazeHud.setAttribute('role','group');
+  blazeHud.setAttribute('aria-label','火系试炼');
+  const bladeMark='<svg viewBox="0 0 12 24" fill="currentColor" aria-hidden="true">'+
+    '<path d="M6 0 9 5 8 15h3v2H7v4l1 1-2 2-2-2 1-1v-4H1v-2h3L3 5Z"/>'+
+    '<path fill="#301911" d="M6 5h1v9H6Z"/></svg>';
+  blazeHud.innerHTML='<span class="blaze-slots">'+bladeMark.repeat(3)+'</span>'+
+    '<b class="blaze-time"></b><span class="blaze-prompt"></span>'+
+    '<span class="blaze-points" title="本轮灼炎斩、飞剑、灼烧、引燃结算、坠轮冲击与火场伤害">累计伤害 <b>0</b></span><i></i>';
+  const marks=blazeHud.querySelector('.blaze-slots'), time=blazeHud.querySelector('.blaze-time');
+  const prompt=blazeHud.querySelector('.blaze-prompt'), damage=blazeHud.querySelector('.blaze-points b');
+  const life=blazeHud.querySelector('i');
+  const fireHudReady=typeof byId('dock').before==='function';
+  if (fireHudReady) byId('dock').before(blazeHud);
+
+  // Mutate only the fire button's presentation. Rebuilding the dock here
+  // would break a pointer capture in progress or a held key during replay.
+  function fireButton(index,equipped,mode,count) {
+    const el=dock[index];
+    if (!el || el.classList.contains('blocked') || (el.dataset.blaze===mode && el.dataset.swords===String(count))) return;
+    el.dataset.blaze=mode;
+    el.dataset.swords=String(count);
+    const open=mode==='open', locked=mode==='reserved', special=equipped || open || locked;
+    const name=open ? (count ? '再斩':'下劈') : locked ? '二段斩' : equipped ? '灼炎斩' : '火焰';
+    const detail=open ? '灼炎斩 · '+volleyHint(count) : locked ? '灼炎斩 · 二段已接续' : name;
+    el.classList.toggle('blaze-key',!!special);
+    el.querySelector('.skill-figure').innerHTML=icon(open || locked ? 'blazeReturn' : equipped ? 'blaze' : 'fire');
+    el.querySelector('.skill-info b').textContent=name;
+    el.title=(index+1)+' / '+arrows[index]+' · '+detail;
+    el.setAttribute('aria-label',(index+1)+'号键 · '+detail);
+  }
+
+  function swordStatus(s,c) {
+    if (!fireHudReady) return;
+    const fire=c.slots.indexOf('fire')+1, attack=A.weightTotal(c,'attack') ? c.slots.indexOf('attack')+1 : 0;
+    const reservoir=s.swords, ready=reservoir?.slots || [];
+    const casting=s.action?.outcomeId==='blaze' && !s.action.skipGuard, airborne=!!s.flights?.length;
+    const selected=selectedFire, equipped=selected==='blaze';
+    const wheel=selected==='wheel', spinning=s.action?.outcomeId==='wheel' && !s.action.skipField;
+    const second=casting && s.action.blazeStage===2;
+    const reserved=second || reservoir?.reserved || s.queue.some(e=>e.blazeStage===2);
+    const left=reservoir && !reserved ? Math.max(0,reservoir.expires-s.clock) : 0;
+    const field=s.wheelFields?.at(-1);
+    const fieldLeft=field ? Math.max(0,field.expires-s.clock) : 0;
+    if (fire && (equipped || reservoir || reserved || dock[fire-1]?.dataset.blaze))
+      fireButton(fire-1,equipped,reserved?'reserved':left?'open':'idle',ready.length);
+    const guide=blazeTrialPage && (selected==='ember' || selected==='spray');
+    blazeHud.hidden=!(equipped || wheel || casting || spinning ||
+      reservoir || airborne || reserved || guide || fieldLeft);
+    if(blazeHud.hidden) return;
+    const blade=equipped || !!reservoir || airborne || casting;
+    marks.hidden=!blade;
+    damage.parentElement.hidden=!!guide && !blade && !spinning;
+    const age=s.action?.age || 0, button=fire || '火';
+    const burn='灼烧 '+blazeBurn.life/A.Hz+' 秒，最多 '+blazeBurn.limit+' 层';
+    const combo=button+'→'+button+' 齐射';
+    let status='灼炎斩',hint=attack ? [button,attack,attack,button].join(' → ') : combo;
+    let help=attack ? combo+' · '+attack+' 普攻引剑点燃，留剑再斩结算' : '装配并启用攻击键可引剑追击';
+    let fraction=left ? left/(reservoir.expires-reservoir.born) : 0;
+    if(!blade && (wheel || ((spinning || fieldLeft) && !guide))) {
+      const area=wheelHit.field, struck=spinning && s.action.confirmedTargets.length;
+      const pulse='每 '+area.period/A.Hz+' 秒 '+area.damage+' 点';
+      status='赤焰坠轮';
+      if (spinning && age<=wheelMotion.wind) {
+        const pulled=s.action.pullTargets?.length || 0;
+        status=age<wheelHit.release?'举轮':'下砸';
+        hint=pulled?'吸附 '+pulled+' 人':'旋涡吸附';
+        help='冲击波震退 · 每人 '+wheelHit.damage+' 点 · 留下 '+area.life/A.Hz+' 秒火场';
+      } else if (fieldLeft) {
+        const fields=s.wheelFields.length;
+        status=countdown(fieldLeft);
+        hint=spinning ? struck?'震退 '+struck+' 人':'冲击落空' : fields>1 ? fields+' 处火场':'火场灼烧';
+        help=(fields>1?'最新火场计时':'留在火场内')+' · '+pulse;
+        fraction=fieldLeft/(field.expires-field.born);
+      } else {
+        hint=button+' 吸附 · 震退';
+        help='坠击 '+wheelHit.damage+' 点 · 火场 '+area.life/A.Hz+' 秒，'+pulse;
+      }
+    } else if(!blade && guide) {
+      const arc=selected==='ember';
+      status=arc?'焰弧横扫':'喷焰';
+      hint=arc?button+' → '+attack+' 连招':button+' 单招';
+      help=arc?'喷焰后 '+Number((c.window/A.Hz).toFixed(3))+' 秒内接攻击':'朝正前方持续喷焰';
+    } else if (reserved) {
+      const hit=second && s.action.confirmedTargets?.length;
+      const count=hit ? s.action.volleyCount : reservoir ? ready.length : !second ? blazeGuard.count : 0;
+      status=second?'二段斩':'已接续';
+      const miss=second && !hit && age>=recast.wind+recast.active;
+      const burst=hit && count && s.fx.find(f=>f.type==='detonateHit' && f.targetId===s.action.volleyTargetId);
+      hint=miss ? '斜劈落空' : hit && count && !burst ? count+' 剑齐射' : volleyHint(count);
+      help=miss ? '未结算灼烧' : !count ? '仅斜劈 · 灼烧余时不变'
+        : burst ? '齐射目标额外 '+Number(burst.damage.toFixed(2))+' 点 · 灼烧余时减半'
+        : hit ? '齐射只造成直接伤害 · 目标无灼烧' : '举剑斜劈 · 仅结算齐射目标的已有灼烧';
+    } else if (left) {
+      status=countdown(left);
+      hint=volleyHint(ready.length);
+      help=ready.length ? (attack ? attack+' 普攻引剑 · '+button+' 再斩结算齐射目标的灼烧' : button+' 再斩齐射 · 装配攻击键可引剑')
+        : button+' 仍可下劈 · 灼烧不结算，余时不变';
+    } else if (casting) {
+      const m=A.blazeMotion(1);
+      status=age<=m.wind?'凝剑':age<=m.wind+m.active?'横斩':'分剑';
+      hint='等「再斩」亮起';
+      help='成阵后 '+blazeGuard.life/A.Hz+' 秒内可再斩 · 留剑越多结算越高';
+    } else if (airborne) {
+      status='飞剑';
+      const volley=s.flights.some(f=>f.volley);
+      hint=volley?'余剑齐射':'追击中';
+      help=volley?'余剑齐射只造成直接伤害':'追剑命中附加'+burn;
+    }
+    if (watching) help='回放'+(help?' · '+help:'');
+    if(blazeHud.dataset.help!==help) blazeHud.dataset.help=help;
+    const amount=String(Number((s.swordDamage || 0).toFixed(2)));
+    if(time.textContent!==status) time.textContent=status;
+    if(prompt.textContent!==hint) prompt.textContent=hint;
+    if(damage.textContent!==amount) damage.textContent=amount;
+    if(marks.dataset.count!==String(ready.length)) {
+      marks.dataset.count=String(ready.length);
+      marks.setAttribute('aria-label','剩余 '+ready.length+' 把护剑');
+    }
+    for(let i=0;i<3;i++) {
+      const state=ready.includes(i) ? 'ready' : s.flights?.some(f=>f.slot===i) ? 'flying' : 'spent';
+      if(marks.children[i].dataset.state!==state) marks.children[i].dataset.state=state;
+    }
+    const transform='scaleX('+fraction+')';
+    if(life.style.transform!==transform) life.style.transform=transform;
+  }
+
   // The engine alone owns eligibility and the input clock. Never infer a
   // finisher from the visible animation, a trial recipe or a recent prefix.
   function hints(now) {
     const s=game.state, latest=s.history.at(-1);
+    swordStatus(s,game.config);
     const locked=watching || tuning || document.hidden || (browsing && tierMobile.matches);
     const offer=locked ? null : game.offer?.();
     const keys=offer?.keys || [], ready=keys.length>0;
@@ -869,7 +1103,7 @@
         A.skillLibrary?.ability(latest.abilityId)?.name || A.outcomeById(latest.outcomeId)?.name || '';
     }
     if(hint.textContent!==label) hint.textContent=label;
-    hint.hidden=ready || !!cue || !label;
+    hint.hidden=ready || !!cue || !label || (!blazeHud.hidden && (label==='灼炎斩' || label===time.textContent));
   }
   function layout() {
     const view=byId('viewport');
@@ -877,9 +1111,18 @@
     // Keep actors at play size behind side drawers. Only the scene editor
     // needs the complete 800 x 450 field for direct placement and inspection.
     const overview = panel==='scene';
+    const canZoom=zoom && !panel && width>=860 && height>=520 && width>=height*1.17;
+    zoomed=canZoom && closeView;
+    if(zoom) {
+      zoom.hidden=!canZoom;
+      zoom.textContent=zoomed ? '全景' : '近景';
+      zoom.title='切换至'+zoom.textContent;
+      zoom.setAttribute('aria-label',zoom.title);
+    }
     const reserve = height>400 ? 136 : 58;
     scale = overview ? Math.min(Math.max(100,height-reserve)/450,width/800) :
       Math.min(height/450,width/285);
+    if(zoomed) scale*=1.35;
     stage.style.width=800*scale+'px';stage.style.height=450*scale+'px';
     position();
   }
@@ -890,11 +1133,17 @@
       const lookAhead=panel && width>640 ? Math.min(52,(w-width)*.12) : 0;
       x=Math.min(0,Math.max(width-w,(width-w)*(p.x-140)/520-lookAhead));
     }
+    if(zoomed) {
+      // Keep both cuts, the blade fan and the target inside the camera.
+      // Let short lunges move naturally before following larger excursions.
+      x=Math.min(0,Math.max(width-w,width*.40-p.x*scale,Math.min((width-w)/2,width*.57-p.x*scale)));
+      y=Math.min(0,Math.max(height-h,height*.47-p.y*scale,Math.min((height-h)/2,height*.60-p.y*scale)));
+    }
     if(panel!=='scene') {
       const bottom=height-(p.y*scale+y);
       const distance=Math.abs(p.x*scale+x-width/2);
       const clearDock=Math.min(1,Math.max(0,(290-distance)/65));
-      if(!panel || width>600) y-=clearDock*Math.max(0,Math.min(height*.19,114)-bottom);
+      if(!panel || width>600) y-=clearDock*Math.max(0,Math.min(height*.19,114)+(blazeHud.hidden?0:42)-bottom);
       if(!panel && width>600) x-=Math.max(0,98-(width-(p.x*scale+x)));
       const edge=Math.min(p.x*scale+x-160,width-(p.x*scale+x));
       const clearHud=Math.min(1,Math.max(0,(225-edge)/65));
@@ -939,7 +1188,7 @@
   function frame(now) {
     advance(now);
     if(lastDraw!==game.state.clock || backdropDirty) {
-      A.draw(stage,game,{debug});
+      A.draw(stage,game,{debug,reducedFx});
       lastDraw=game.state.clock;
     }
     if(backdropDirty) {
