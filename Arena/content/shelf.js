@@ -142,12 +142,40 @@
           [h.reach,h.width,h.angle,h.push,h.lift].every(v => Number.isFinite(v) && v >= 0) &&
           integer(h.hang) && integer(h.stop) && (!h.lift || h.hang) && (!h.forks ||
           integer(h.forks,1) && Number.isFinite(h.chainRange) && h.chainRange>0),o.id,'接触时序或范围无效');
+        if (o.id==='blaze') {
+          const {cuts,swords,recast,burn}=h;
+          check(h.shape==='arc' && integer(h.tier,1,5) && integer(h.mastery,1,100) &&
+            integer(recast?.buffer,0,m.cancel-m.wind-m.active) &&
+            integer(recast.ground,recast.wind+recast.active+1,recast.cancel) &&
+            Array.isArray(cuts) && cuts.length===2 && [m,recast].every((clip,i) =>
+              integer(clip.wind) && integer(clip.active,1) && integer(clip.duration,1) &&
+              integer(clip.cancel,clip.wind+clip.active+1,clip.duration-1) &&
+              cuts[i]?.start===clip.wind+1 && cuts[i].end===clip.wind+clip.active &&
+              integer(cuts[i].damage,1)) &&
+            swords?.count===3 && integer(swords.life,1) && integer(swords.flight,1) &&
+            Array.isArray(recast.multipliers) && recast.multipliers.length===swords.count+1 &&
+            recast.multipliers[0]===0 && recast.multipliers[1]===1 &&
+            Array.from(recast.multipliers).every((v,i)=>Number.isFinite(v) && (!i || v>recast.multipliers[i-1])) &&
+            integer(swords.damage,1) && integer(swords.trainingHp,1) &&
+            integer(burn?.life,1) && integer(burn.period,1,burn.life) &&
+            integer(burn.damage,1) && integer(burn.limit,1),o.id,'灼炎斩的分段、护剑或灼烧参数无效');
+        }
+        if (o.id==='wheel') {
+          check(h.shape==='disc' && integer(h.tier,1,5) && integer(h.mastery,1,100) &&
+            integer(h.range,1) && integer(h.radius,1,h.reach) && integer(h.damage,1) &&
+            integer(h.release,1,m.wind) && m.active===1 && m.cancel>m.wind+m.active &&
+            integer(h.maxHeight,1) && integer(h.pull?.reach,h.reach) && integer(h.pull.rest,0,h.reach) &&
+            Number.isFinite(h.pull.speed) && h.pull.speed>0 && integer(h.field?.life,1,3*C.policy.Hz) &&
+            integer(h.field.period,1) && integer(h.field.damage,1),
+            o.id,'赤焰坠轮的吸附、凝轮、落点、重击或火场参数无效');
+        }
         deps.push(add('effect',o.id,o.name+' · 打击表现',files.catalog,['visual:'+m.visualId],
           [ref('绘制','Arena/core/view.js'),ref('接触','Arena/core/world.js')],
           ({arc:'扇面',disc:'圆形',lane:'直线'})[h.shape]+' · '+h.reach+' 像素 · 停顿 '+time(h.stop)+' · '+o.tint));
       }
-      add('outcome',o.id,o.name,files.catalog,deps,['gust','bolt'].includes(o.id) ?
-        upstream.proposal : upstream.experiment,o.description,{branchId:o.branchId,motionId:m.id});
+      add('outcome',o.id,o.name,files.catalog,deps,['gust','bolt','wheel'].includes(o.id) ?
+        upstream.proposal : upstream.experiment,o.description,{branchId:o.branchId,motionId:m.id,
+          ...(h?.tier ? {tier:h.tier} : {})});
     }
     const preferred=new Map(), bindings=new Map();
     for (const r of C.routes) {
@@ -208,6 +236,7 @@
           (!req.fire || preset.patch.fire && preset.patch.mastery>=req.mastery),preset.id,'试算预设与配方不符');
       }
       const deps=preset.slots ? preset.slots.map(id => 'ability:'+id) : ['route:'+preset.routeId];
+      if (preset.id==='blaze'||preset.id==='wheel') deps.push('outcome:'+preset.id);
       add('preset',type+'.'+preset.id,preset.name,files.presets,deps,upstream.experiment,preset.description);
     }
     const profile=B.profile, trial=B.trial;
@@ -254,6 +283,7 @@
           if (!row[part]) continue;
           const values=row[part].split(' / ');
           values.forEach((name,i) => {
+            if (key==='fire' && part==='finisher' && name===outcomes.get('wheel')?.name) return;
             const slot=part==='forms' ? part+'.'+(i+1) : part;
             add('proposal',key+'.'+slot,name,files.tiers,['discipline:'+d.id],
               [ref(row.storyId+' §5.2',files.proposal)],d.name+' · '+label+'候选，仅供查阅',

@@ -33,7 +33,12 @@ function drawer(config) {
   const ui = {
     game,tierFoot:footer,escape:esc,icon:window.ArenaIcon,
     tryKit(patch, name, cue) {
-      if (game.config.mode === 'growth') deepEqual(patch,{});
+      if (game.config.mode === 'growth') {
+        if (Object.hasOwn(patch,'fireChoice')) {
+          deepEqual(patch,{fireChoice:cue.outcomeId});
+          ok(A.fireReady(game.config,patch.fireChoice));
+        } else deepEqual(patch,{});
+      }
       else ok(Object.keys(patch).every(k => ['slots','weights','routes'].includes(k)));
       issued++; game.configure(patch);
       const keys = cue.path.map(id => game.config.slots.indexOf(id) + 1);
@@ -112,13 +117,160 @@ if (fs.existsSync(source)) {
       const bound = d.id === 'body' || (tier > 0 && ['fire','wind','thunder'].includes(d.id));
       equal(!!button('tier-apply'),bound,d.id + ' / K' + tier);
       if (!bound) match(host.html,/未实装/);
-      if (tier >= 3 && bound) match(host.html,/沿用低阶/);
+      const moves={
+        body:[['rush','slide','punch','kick','sweep','jump'],['drive'],['breakthrough']],
+        fire:[[],['spray'],['ember','blaze'],['wheel']],
+        wind:[[],['gust'],['storm']],
+        thunder:[[],['bolt'],['storm']]
+      }[d.id] || [];
+      const listed=Array.from(host.body.matchAll(/data-technique="([^"]+)"/g),m=>m[1]);
+      if (d.id==='fire') deepEqual(listed,A.fireTrials.filter(r=>r.tier<=tier).map(r=>r.id));
+      deepEqual(listed.sort(),moves.slice(0,tier+1).flat().sort(),d.id + ' / K' + tier);
+      if (d.id === 'fire' && tier < 3) doesNotMatch(host.html,/赤焰坠轮/);
+      if (d.id === 'fire' && tier < 2) doesNotMatch(host.html,/灼炎斩|焰弧横扫/);
+      if (tier >= 3 && bound && !(d.id === 'fire' && tier === 3)) match(host.html,/沿用低阶/);
       if (tier === 1 && d.id === 'water') doesNotMatch(host.html.split('<details')[0],/凝霜脆击/);
       if (tier === 3 && d.id === 'water') match(host.html.split('<details')[0],/冰分支 · 凝霜脆击/);
     }
   }
   deepEqual(game.tape(),original);
   equal(issued,0);
+}
+// Real key edges in both modes. Viewing a higher tier grants nothing, and
+// choosing the sweep always restores the spray prefix after either finisher.
+for(const mode of ['free','growth']) {
+  const {game,click,button,host}=drawer({mode,tier:3,story:true,awakened:true,
+    acquired:{fire:true},masteries:{fire:60},...A.fireTrial('blaze',true),
+    routes:mode==='growth'?A.routeDefaults('growth'):{ember:false}});
+  const before=game.tape();
+  click('discipline','fire'); click('tier',2);
+  doesNotMatch(host.html,/赤焰坠轮/);
+  click('tier',3);
+  deepEqual(game.tape(),before);
+  for (const id of ['wheel','spray','blaze','ember','wheel','blaze']) {
+    click('technique',id);
+    if (id==='blaze') match(host.html,/3 → 3/);
+    if (id==='ember') match(host.html,/3 → 2/);
+    ok(button('tier-apply'));
+    click('tier-apply');
+    equal(A.equippedFire(game.config),id);
+    ok(game.press(2));
+    equal(game.state.history.at(-1).outcomeId,id==='ember'?'spray':id);
+    if (id==='ember') {
+      game.step(10); ok(game.press(1)); equal(game.state.history.at(-1).routeId,'ember');
+    }
+    if (id==='blaze') {
+      game.step(94); ok(game.press(1)); equal(game.state.history.at(-1).outcomeId,'punch');
+      game.step(55); ok(game.press(2)); equal(game.state.history.at(-1).blazeStage,2);
+    }
+    game.step(160);
+  }
+  const replay=A.create();
+  replay.replay(game.tape()); replay.step(game.state.clock);
+  deepEqual(replay.config,game.config);
+  deepEqual(replay.state,game.state);
+}
+{
+  const {game,click,button,host}=drawer({mode:'growth',tier:2,story:true,awakened:true,
+    acquired:{fire:true},masteries:{fire:100},slots:['dash','attack','fire']});
+  click('discipline','fire');
+  ok(button('technique','blaze')); ok(!button('technique','wheel'));
+  const before=game.tape();
+  click('tier',3); click('technique','wheel');
+  ok(!button('tier-apply')); ok(button('tier-rules'));
+  deepEqual(game.tape(),before);
+  click('tier',2);
+  doesNotMatch(host.html,/赤焰坠轮/);
+}
+for(const row of A.fireTrials) {
+  const game=A.create({config:A.fireTrial(row.id,true)});
+  equal(A.equippedFire(game.config),row.id);
+  const choice=row.id==='ember'?{kind:'route',key:row.id}:{kind:'outcome',key:row.id};
+  ok(window.ArenaTierTarget(game,choice));
+  equal(game.config.weights.punch,100); equal(game.config.weights.kick,0);
+  equal(game.config.weights.sweep,0);
+  equal(A.activeRoutes(game.config).length,row.id==='ember'?1:0);
+  game.configure({slots:['fire','dash','attack']});
+  game.configure(A.fireSelection(game.config,row.id).patch);
+  deepEqual(game.config.slots,['fire','dash','attack']);
+  equal(A.equippedFire(game.config),row.id);
+}
+// The comparison page shares one recorded setup. A direct slash sees one
+// target. Changing the fire selection preserves the same four wheel targets.
+{
+  const g=A.create({config:A.blazeTrial(true)});
+  ok(A.prepareFireTrial(g));
+  const initial=g.tape(), ids=g.state.targets.map(t=>t.id);
+  ok(!A.prepareFireTrial(g)); deepEqual(g.tape(),initial);
+  const s=g.state;
+  g.press(2); g.step(115); g.press(2); g.step(110);
+  equal(s.swordDamage,78);
+  equal(s.targets.filter(t=>t.swordDamage).length,1);
+  ok(s.targets.every(t=>!t.burn));
+  const clock=s.clock;
+  g.configure(A.fireSelection(g.config,'wheel').patch);
+  equal(g.state,s);equal(s.clock,clock);deepEqual(s.targets.map(t=>t.id),ids);
+  g.press(2);g.step(1);
+  const pulled=s.action.pullTargets.slice();
+  equal(pulled.length,4);
+  g.step(82);equal(s.action.pullTargets.length,4);equal(s.wheelFields.length,0);
+  g.step(1);deepEqual(s.action.confirmedTargets.slice().sort(),pulled.slice().sort());
+  equal(s.swordDamage,78+4*50);
+  const field=s.wheelFields[0];
+  equal(field.expires-field.born,A.Hz*3);
+  g.step(60);equal(s.swordDamage,78+4*55);
+  ok(s.targets.every(t=>!t.burn));
+  g.step(field.expires-s.clock);equal(s.wheelFields.length,0);
+  const replay=A.create(); replay.replay(g.tape()); replay.step(s.clock);
+  deepEqual(replay.state,s);
+}
+for (const pursuits of [1,2,3]) {
+  const g=A.create({config:A.blazeTrial(true)});
+  ok(A.prepareFireTrial(g));
+  g.press(2); g.step(115);
+  for(let i=0;i<pursuits;i++){g.press(1);g.step(70);}
+  const s=g.state, target=s.targets.find(t=>t.burn);
+  const expires=target.burn.expires;
+  equal(s.swords.slots.length,3-pursuits);
+  g.press(2);g.step(54);
+  const burst=s.events.find(e=>e.type==='burn_detonated');
+  equal(s.action.volleyCount,3-pursuits);
+  if (pursuits===3) {
+    equal(s.action.volleyTargetId,null);ok(!burst);
+    equal(target.burn.expires,expires);ok(s.action.confirmedTargets.includes(target.id));
+  } else {
+    equal(s.action.volleyTargetId,target.id);equal(burst.multiplier,pursuits===1?1.25:1);
+    equal(target.burn.expires,burst.clock+(expires-burst.clock)/2);
+    if (pursuits===1) {
+      // A second formation can still catch the shortened burn from the first.
+      g.step(49);g.press(2);g.step(104);g.press(2);g.step(52);
+      equal(s.action.volleyCount,3);
+      equal(s.events.filter(e=>e.type==='burn_detonated').at(-1).multiplier,1.5);
+    }
+  }
+}
+// Live changes preserve remapped input, physical weights and unrelated routes.
+for(const slots of [['fire','dash','jump'],['fire','dash','attack'],['dash','jump','attack']]) {
+  const game=A.create({config:{slots,weights:{rush:0,slide:100,punch:0,kick:100,sweep:0},routes:{wings:true,drive:true}}});
+  const initial=game.config;
+  for(const id of ['blaze','wheel','ember','spray','ember','blaze']) {
+    const {patch,reason}=A.fireSelection(game.config,id);
+    if (!slots.includes('fire') || (id==='ember' && !slots.includes('attack'))) {
+      ok(!patch); match(reason,slots.includes('fire')?/攻击键/:/火焰/); continue;
+    }
+    ok(patch,reason);
+    game.configure(patch);
+    equal(A.equippedFire(game.config),id);
+    deepEqual(game.config.slots,slots);
+    for (const key of ['rush','slide','punch','kick','sweep','jump']) equal(game.config.weights[key],initial.weights[key]);
+    for (const route of A.catalog.routes) if(route.id!=='ember')
+      equal(A.routeEnabled(game.config,route.id),A.routeEnabled(initial,route.id));
+  }
+}
+{
+  const game=A.create({config:{slots:['fire','attack','dash'],weights:{punch:0,kick:0,sweep:0}}});
+  match(A.fireSelection(game.config,'ember').reason,/启用攻击键/);
+  ok(A.fireSelection(game.config,'wheel').patch);
 }
 {
   const {game,click,button,host} = drawer();

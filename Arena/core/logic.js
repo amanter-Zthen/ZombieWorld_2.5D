@@ -16,6 +16,17 @@
   const learnedDefaults = () => Object.fromEntries(A.skillLibrary.combos.map(r=>[r.id,true]));
   A.motionById = lookup(A.catalog.motions);
   A.outcomeById = lookup(A.catalog.outcomes);
+  // Both swings use M-0025. The second has its own wind, contact and cancel
+  // times, all recorded with the outcome instead of adding another fire key.
+  const blaze = A.outcomeById('blaze'), opening = A.motionById(blaze.motionId);
+  const finisher = {...opening,...blaze.hit.recast};
+  A.blazeMotion = stage => stage === 2 ? finisher : opening;
+  A.actionMotion = a => a.outcomeId === 'blaze' ? A.blazeMotion(a.blazeStage) : A.motionById(a.motionId);
+  // A route can bind the opening cut to an attack or dash. Keep the current
+  // sequence in control through both queued swings and an empty formation.
+  const claimsFire = edge => !!edge?.blazeStage && !edge.skipGuard;
+  A.blazeBusy = s => !!s.swords || claimsFire(s.action) || s.queue.some(claimsFire);
+  const fireChoices = A.fireChoices = Object.freeze(['auto','spray','ember','blaze','wheel']);
   const isElement = id => ability(id)?.kind === 'element';
   const elementIds = A.catalog.abilities.filter(a => a.kind === 'element').map(a => a.id);
   const singles = new Map(elementIds.map(id => [id,new Set([id])]));
@@ -33,7 +44,7 @@
   A.guidedRoute = (route,config) => !config.guided || (
     config.tier >= Math.max(1,route.requirements.tier) &&
     (!route.trial || config.mode === 'free') &&
-    (route.extension === true || practice.has(route.id))
+    (route.extension === true || practice.has(route.id) || route.id==='ember' && config.fireChoice==='ember')
   );
   const control = (config,route) => config.guided && route.id === 'drive';
 
@@ -52,6 +63,7 @@
         const skills = [...new Set(route.path)];
         const kit = skills.slice().sort().join('/');
         path = {key,skills,groups:[],required:new Set(skills.filter(isElement)),
+          firePrefix:route.path.slice(0,-1).includes('fire'),
           prefix:route.path.length === 3 && route.path.slice(0,2).join('/')};
         paths.set(key,path);
         if (!bySkills.has(kit)) bySkills.set(kit,[]);
@@ -118,6 +130,7 @@
       get routes() { return routeView(switches.get(config)); },
       acquired:elements(false), masteries:elements(0),
       mode:mode === 'growth' ? 'growth' : 'free', tier:1, awakened:true, proficiency:0, mastery:0, fire:false, story:false,
+      fireChoice:'auto',
       window:policy.window, cooldown:policy.cooldown, guided:false, focus:true
     };
     switches.set(config,routeTable()[config.mode]);
@@ -244,7 +257,39 @@
     return Object.fromEntries(changed.map(([entry,on]) => [entry.route.id,on]));
   }
 
-  A.settings = (current, partial) => {
+  // Eligibility is independent of the current choice and its equipment slot.
+  // This lets a qualified player explicitly keep an earlier fire move.
+  A.fireReady = (config,id) => {
+    if (!fireChoices.includes(id) || id==='auto') return false;
+    const gate = id==='ember' ? A.routeById(id).requirements : A.outcomeById(id).hit;
+    if (config.mode==='free') return !config.guided || config.tier >= (gate.tier || 1);
+    return !!(config.tier >= (gate.tier || 1) && config.story && config.acquired.fire &&
+      (id==='spray' || config.awakened) && config.masteries.fire >= (gate.mastery || 0));
+  };
+  A.blazeReady = config => A.fireReady(config,'blaze');
+
+  // The selected preference survives a temporary loss of eligibility. Both
+  // the live game and replay resolve the same legal single from that choice.
+  function firePool(config, weights) {
+    if (!(weights.blaze || weights.spray || weights.wheel)) return weights;
+    const choice=config.fireChoice;
+    if (config.mode==='free') {
+      if (!config.guided) return weights;
+      if (choice==='auto') {
+        // Preserve ordinary guided spray and any legal weighted mix.
+        const eligible=updateWeights(weights,{
+          blaze:A.blazeReady(config)?weights.blaze:0,
+          wheel:A.fireReady(config,'wheel')?weights.wheel:0
+        });
+        if (eligible.blaze || eligible.spray || eligible.wheel) return eligible;
+      }
+    }
+    const selected = A.fireReady(config,choice) ? choice :
+      A.fireReady(config,'wheel') ? 'wheel' : A.blazeReady(config) ? 'blaze' : 'spray';
+    return updateWeights(weights,{spray:0,blaze:0,wheel:0,[selected==='ember'?'spray':selected]:100});
+  }
+
+  A.settings = (current, partial, publicTape=false) => {
     const weights = current?.weights || partial?.weights;
     const config = defaults('free',pools.has(weights) ? weights : weightsSnapshot({...policy.weights}));
     let state = switches.get(config);
@@ -266,6 +311,7 @@
       }
       if (config.guided && (!guided || mode !== config.mode))
         state = updateRoutes(state,{routes:{drive:true}});
+      if (fireChoices.includes(edit.fireChoice)) config.fireChoice=edit.fireChoice;
       for (const [key, min, max] of [
         ['tier', 0, 5], ['window', 1, 240], ['cooldown', 0, 1200],
         ['proficiency', 0, 100]
@@ -275,8 +321,11 @@
       config.weights = updateWeights(config.weights,edit.weights);
       updateElements(config, edit, edit === partial ? current : null);
       state = updateRoutes(state,edit);
-      if (config.guided) state = updateRoutes(state,{routes:retired});
+      if (config.guided) state = updateRoutes(state,{routes:config.fireChoice==='ember'?{...retired,ember:true}:retired});
     }
+    // Historical public recordings contain their exact spray weights and
+    // guided route switches. Do not project trial upgrades onto those takes.
+    if (!publicTape) config.weights = firePool(config,config.weights);
     switches.set(config,state);
     if (config.learnedRoutes) Object.freeze(config.learnedRoutes);
     plans.set(config,null); // Only normalized snapshots can cache their dispatch plan.
@@ -359,8 +408,14 @@
     return ok;
   }
 
+  // The explicit spray comparison keeps Attack independent. Leave the
+  // automatic rule table and authored creative switches intact.
+  const singleSpray = (config,path) => config.mode==='growth' &&
+    config.fireChoice==='spray' && path.key==='fire/attack';
   function blockers(config,entry,reasons) {
     const {route,path,required} = entry;
+    if (singleSpray(config,path)) reasons.push('已选独立喷焰，切换至焰弧横扫可接攻击');
+    if (path.firePrefix && !config.weights.spray) reasons.push('火焰前置招式需选喷焰');
     if (route.trial && config.mode !== 'free') reasons.push('仅限创造模式');
     else if (!A.guidedRoute(route,config)) reasons.push(Object.hasOwn(retired,route.id) ?
       '当前试验已停用这条路线' : '需要达到 K' + Math.max(1,route.requirements.tier));
@@ -404,6 +459,7 @@
     const table = routeTable(), state = stateOf(config);
     const winners = new Map(), endings = new Map();
     for (const path of compatible(table,config)) {
+      if ((path.firePrefix && !config.weights.spray) || singleSpray(config,path)) continue;
       let best;
       function consider(entry) {
         if (!entry || !A.guidedRoute(entry.route,config)) return;
@@ -461,6 +517,12 @@
           ? '前两键先触发「' + gateName(config,prefix) + '」，请关闭对应短连后再试'
           : '规则模式已自动选用「' + gateName(config,prefix) + '」，这组三键的前两键会先触发短连');
       }
+    } else if (id === 'blaze' || id === 'wheel' || id === 'spray') {
+      if (!config.slots.includes('fire')) reasons.push('未装备火焰');
+      if (config.mode === 'growth')
+        progression(config,{...A.outcomeById(id).hit,awakened:id!=='spray'},singles.get('fire'),reasons);
+      else if (!A.fireReady(config,id)) reasons.push('需要达到 K'+(A.outcomeById(id).hit.tier || 1));
+      if (!config.weights[id]) reasons.push(A.outcomeById(id).name+'尚未选用');
     } else if (isElement(id)) {
       if (config.mode === 'growth') progression(config,{},singles.get(id),reasons);
       else if (config.guided && !config.tier) reasons.push('K1 起可选元素单招');
@@ -511,11 +573,12 @@
         reasons.push('已恢复' + family.name + '的可用招式');
       }
     }
+    weights = firePool(config,weights);
     if (config.weights !== weights) {
       const changed = Object.entries(weights).filter(([id,value]) => config.weights[id] !== value);
       if (changed.length) patch.weights = Object.fromEntries(changed);
     }
-    const automatic = config.guided ? updateRoutes(routeTable().growth,{routes:retired}) : routeTable().growth;
+    const automatic = config.guided ? updateRoutes(routeTable().growth,{routes:config.fireChoice==='ember'?{...retired,ember:true}:retired}) : routeTable().growth;
     const routes = switchChanges(switches.get(config),automatic);
     if (Object.keys(routes).length) {
       patch.routes = routes;
@@ -543,7 +606,10 @@
     let clock = state.clock;
     for (let i = path.length - 2, j = state.history.length - 1; i >= 0; i--, j--) {
       const edge = state.history[j];
-      if (edge.routeId || edge.abilityId !== path[i] || clock - edge.clock > config.window) return false;
+      // Only spray can feed the old fire → attack chain. A blade or wheel
+      // followed immediately by Attack must still produce a normal attack.
+      if (edge.routeId || edge.blazeStage || edge.outcomeId === 'wheel' ||
+          edge.abilityId !== path[i] || clock - edge.clock > config.window) return false;
       // An old jump cannot lend its airtime to a new sequence after landing.
       if (edge.abilityId === 'jump' && state.jumpId !== edge.inputId &&
           !state.queue.some(queued => queued.inputId === edge.inputId)) return false;
@@ -563,6 +629,7 @@
   function winnerFor(state,config,id) {
     let winner = null;
     for (const route of plan(config).endings.get(id) || []) {
+      if (route.outcome === 'blaze' && A.blazeBusy(state)) continue;
       if ((!winner || priority(route,winner) > 0) && completes(state,config,route,id)) winner = route;
     }
     return winner && state.clock >= (state.cooldowns[winner.id] || 0) ? winner : null;
@@ -668,13 +735,28 @@
 
     const {queue, history} = state;
     if (queue.length >= queueLimit) return reject('动作队列已满');
+    // A second edge must be deliberate. Accept it just before formation, or
+    // while the five-second guard is open (including a fully spent guard).
+    const {action, swords} = state;
+    let recast = false;
+    if (abilityId === 'fire') {
+      if (swords?.reserved || (claimsFire(action) && action.blazeStage === 2) ||
+          queue.some(edge => claimsFire(edge) && edge.blazeStage === 2))
+        return reject('灼炎斩 · 已接续二段');
+      if (swords) recast = true;
+      else if (action?.blazeStage === 1 && !action.skipGuard) {
+        if (action.age < opening.cancel - blaze.hit.recast.buffer) return reject('灼炎斩 · 三剑尚未成阵');
+        recast = true;
+      } else if (queue.some(edge => edge.blazeStage === 1 && !edge.skipGuard))
+        return reject('灼炎斩 · 首斩待出手');
+    }
     // Keep every prefix in order. Only the final edge selects a different outcome.
-    const route = config.guided ? A.guidedWindow(state,config)?.routes[slot] : winnerFor(state,config,abilityId);
+    const route = recast ? null : (config.guided ? A.guidedWindow(state,config)?.routes[slot] : winnerFor(state,config,abilityId));
     // Repeated jump edges must never restart a live arc or lend it a new ID.
     const ordinaryJump = route ? route.outcome === 'jump' : abilityId === 'jump';
     if (ordinaryJump && (state.jumpId !== null || state.player.z > 0 ||
         queue.some(edge => edge.outcomeId === 'jump'))) return reject('落地后可再次跳跃');
-    const move = A.outcomeById(route ? route.outcome : draw(state,config,choices));
+    const move = recast ? blaze : A.outcomeById(route ? route.outcome : draw(state,config,choices));
     const length = Math.hypot(state.move.x, state.move.y);
     const edge = {
       inputId:++state.inputSeq, clock:state.clock, slot, abilityId,
@@ -690,11 +772,18 @@
       const paths=A.learnedCombos(config).filter(r=>r.path[0]===abilityId).map(r=>r.id);
       if (paths.length) edge.learnedPaths=paths;
     }
+    if (move === blaze) {
+      edge.blazeStage = recast ? 2 : 1;
+      // Lock at the input clock. A queued finisher can legally start after
+      // expiry, and later contacts cannot borrow a sword reserved for it.
+      if (recast && swords) swords.reserved = true;
+    }
     if (route) state.cooldowns[route.id] = state.clock + config.cooldown;
     queue.push(edge);
     history.push({...edge});
     if (history.length > historyLimit) history.shift();
-    A.emit(state, route ? 'route' : 'input', route ? '连招 · ' + route.name : '输入 · ' + move.name, {...edge});
+    A.emit(state, route ? 'route' : 'input', route ? '连招 · ' + route.name :
+      '输入 · ' + move.name + (recast ? ' · 二段' : ''), {...edge});
     return true;
   };
 

@@ -21,15 +21,21 @@
   // Version 3 keeps the exact historical wire format and dispatch. Version 4
   // records both switches, including changes made during a take.
   // Only tapes with an explicit street practice command opt in to v5.
+  // Local fire v7/v8 signatures keep private combat changes out of the public replay protocol.
   const practiceRules = rules => typeof rules === 'string' && rules.startsWith('[5,');
-  const slotRules = rules => typeof rules === 'string' && rules.startsWith('[6,');
-  const modernRules = rules => typeof rules === 'string' && (rules.startsWith('[4,') || practiceRules(rules) || slotRules(rules));
+  const slotRules = rules => typeof rules === 'string' && (rules.startsWith('[6,') || rules.startsWith('[8,'));
+  const customRules = rules => typeof rules==='string' && (rules.startsWith('[7,') || rules.startsWith('[8,'));
+  const customFire = c => c.slots.includes('fire') || c.fireChoice!=='auto' || c.weights.blaze>0 || c.weights.wheel>0 || C.routes.some(r=>r.outcome==='blaze'||r.outcome==='wheel');
+  const version = (rules,n) => '['+n+rules.slice(2);
+  const stripFire = value => { const out={...value}; delete out.fireChoice; if(out.weights){out.weights={...out.weights};delete out.weights.blaze;delete out.weights.wheel;} return out; };
+  const modernRules = rules => typeof rules === 'string' && (rules.startsWith('[4,') || practiceRules(rules) || slotRules(rules) || customRules(rules));
   const upgrade = rules => '[4,' + rules.slice(3);
-  let revision, signature, guidedSignature;
-  function rules(verifySource=false,modern=false) {
+  let revision, signature, guidedSignature, publicSignature, fireSignature;
+  function rules(verifySource=false,modern=false,custom=false) {
     const sources = [C.routes,C.abilities,C.outcomes,C.motions,C.tags,C.policy,A.shelf?.items,
       C.routes.length,C.abilities.length,C.outcomes.length,C.motions.length,C.tags.length];
-    if (!verifySource && revision?.every((v,i) => v === sources[i])) return modern ? guidedSignature : signature;
+    if (!verifySource && revision?.every((v,i) => v === sources[i]))
+      return custom ? fireSignature : modern ? guidedSignature : publicSignature;
     const current = JSON.stringify([3,C.policy,C.abilities.map(a => [a.id,a.kind,a.outcomes]),
       C.routes.map(r => [r.id,r.path,r.outcome,r.trial,r.requirements,!!r.alternative]),
       C.tags.map(t => [t.id,t.default,t.player,t.target]), C.outcomes.map(o => [o.id,o.motionId,o.hit,o.elements]),
@@ -37,9 +43,11 @@
     revision = sources;
     if (signature !== current) {
       signature = current;
-      guidedSignature = upgrade(current);
+      publicSignature = priorRules(current);
+      guidedSignature = upgrade(publicSignature);
+      fireSignature = version(current,7);
     }
-    return modern ? guidedSignature : signature;
+    return custom ? fireSignature : modern ? guidedSignature : publicSignature;
   }
 
   // Reconstruct trusted records using the live field and configuration validators.
@@ -51,12 +59,26 @@
     return obj && typeof obj === 'object' && !Array.isArray(obj) &&
       Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj,k));
   }
-  function matchesRules(candidate) {
-    if (typeof candidate !== 'string') return false;
-    const base = rules(true,modernRules(candidate));
+  // Only replay the pre-blaze format when every earlier motion, recipe,
+  // gate, weight and contact still matches. Its fire pool contained spray alone.
+  function priorRules(current) {
+    const data=JSON.parse(current);
+    data[0]=3;
+    delete data[1].weights.blaze;
+    delete data[1].weights.wheel;
+    const fire=data[2].find(row => row[0] === 'fire');
+    fire[2]=fire[2].filter(id => id !== 'blaze' && id !== 'wheel');
+    data[5]=data[5].filter(row => row[0] !== 'blaze' && row[0] !== 'wheel');
+    data[6]=data[6].filter(row => row[0] !== 'motion.blaze' && row[0] !== 'motion.wheel');
+    return JSON.stringify(data);
+  }
+  function matchesRules(candidate,custom) {
+    if (typeof candidate !== 'string' || !/^\[[3-8],/.test(candidate)) return false;
+    const base = rules(true,modernRules(candidate),custom);
     if (practiceRules(candidate) && !A.practice) return false;
     if (slotRules(candidate) && !(A.skillLibrary && A.practice)) return false;
-    const current = slotRules(candidate) ? '[6,' + base.slice(3) : practiceRules(candidate) ? '[5,' + base.slice(3) : base;
+    if (!custom && C.routes.some(r=>['blaze','wheel'].includes(r.outcome))) return false;
+    const current = version(base,Number(candidate[1]));
     if (candidate === current) return true;
     if (candidate.length !== current.length) return false;
     // The desktop ignores key order in extension requirements. Older tapes
@@ -76,8 +98,9 @@
       return JSON.stringify(data) === current;
     } catch { return false; }
   }
-  function readConfig(raw,modern,learned) {
-    const clean = A.settings(null,raw);
+  function readConfig(raw,modern,learned,custom=true) {
+    let clean = A.settings(null,raw,!custom);
+    if (!custom) clean=stripFire(clean);
     // Old tapes have no learned switches. V6 initial sets are sparse. A
     // later addition to the library defaults on without changing the file.
     if (clean.learnedRoutes) {
@@ -173,6 +196,7 @@
         patch.slots = slots;
       } else {
         if (key === 'mode') verify(value === 'free' || value === 'growth');
+        else if (key === 'fireChoice') verify(A.fireChoices.includes(value));
         else if (typeof baseline[key] === 'boolean') verify(typeof value === 'boolean');
         else {
           const max = {tier:5,window:240,cooldown:1200,proficiency:100,mastery:100}[key];
@@ -204,18 +228,30 @@
       for (const row of A.skillLibrary.matches(access.slots,access.tier)) add('skill.'+row.id);
   }
   function validateTape(raw) {
+    const custom = customRules(raw?.rules);
+    // The standalone v7 trial predates focus and guided slots. Admit only
+    // the exact matching fire catalog, then materialize those two defaults.
+    const compactFire = custom && !slotRules(raw.rules) &&
+      !Object.hasOwn(raw.config || {},'guided') && !Object.hasOwn(raw.config || {},'focus');
+    if (typeof raw?.rules==='string' && raw.rules.startsWith('[6,') &&
+        !Object.hasOwn(raw,'skills') && Object.hasOwn(raw.config || {},'fireChoice'))
+      throw Error('这份记录使用旧版横斩与坠轮规则，请在对应的火系三重试玩中回放。原记录仍可导出。');
+    if (typeof raw?.rules === 'string' && raw.rules.startsWith('[4,') && raw.rules.includes('motion.blaze') && !Object.hasOwn(raw.config||{},'fireChoice'))
+      throw Error('这份记录使用旧版自动双斩规则，请在原版试玩中回放。原记录仍可导出。');
+    if (typeof raw?.rules === 'string' && raw.rules.startsWith('[5,') && raw.rules.includes('motion.blaze') && !Object.hasOwn(raw.config||{},'fireChoice'))
+      throw Error('这份记录使用旧版挑斩和齐射灼烧规则，请在二段连携版中回放。原记录仍可导出。');
     const fields = ['schema','rules','seed','duration','map','config','commands'];
     const learned=slotRules(raw?.rules), skills={};
     if (learned) fields.push('skills');
     if (raw && Object.hasOwn(raw,'setup')) fields.push('setup');
     if (raw?.revertedSetup === true) fields.push('revertedSetup');
     verify(exact(raw,fields) &&
-      raw.schema === schema && matchesRules(raw.rules) &&
+      raw.schema === schema && matchesRules(raw.rules,custom) &&
       integer(raw.seed) && raw.seed >= 0 && raw.seed <= 0xffffffff &&
       integer(raw.duration) && raw.duration >= 0 &&
       Array.isArray(raw.commands) && raw.commands.length <= 200000);
     const map = A.validateMap(raw.map);
-    const modern = modernRules(raw.rules), config = readConfig(raw.config,modern,learned);
+    const modern = modernRules(raw.rules) && !compactFire, config = readConfig(raw.config,modern,learned,custom);
     const practiceKeys = new Map(), access = {};
     function trackAccess(settings) {
       for (const key of ['mode','tier','guided','slots']) if (Object.hasOwn(settings,key)) access[key]=settings[key];
@@ -263,11 +299,16 @@
             return {at,type,patch:trackAccess(patch)};
           }
           verify(shape('config'));
-          return {at,type,config:trackAccess(readConfig(row.config,modern,learned))};
+          return {at,type,config:trackAccess(readConfig(row.config,modern,learned,custom))};
         default: verify(false);
       }
     });
     const tape = {schema,rules:raw.rules,seed:raw.seed,duration:raw.duration,map,config,commands};
+    if (compactFire) {
+      const defaults={guided:false,focus:true};
+      Object.assign(config,defaults);
+      for (const row of commands) if (row.config) Object.assign(row.config,defaults);
+    }
     if (learned) {
       verify(exact(raw.skills,Object.keys(skills)) && Object.keys(skills).every(id=>
         typeof skills[id]==='string' && raw.skills[id]===skills[id]));
@@ -300,16 +341,22 @@
     const setup = A.validateMap({...map,targets}).targets;
     return JSON.stringify(setup) === JSON.stringify(map.targets) ? undefined : setup;
   }
+  // This isolated gauge is local to a practice attempt, never part of Field.
+  function practiceTarget(t) {
+    return {...t,swordHp:outcome('blaze').hit.swords.trainingHp,swordDamage:0,burn:null,wheelExposure:null};
+  }
   function initial(map,seed,setup) {
+    const {player,targets}=A.spawn(setup ? {...map,targets:setup} : map);
     return {
-      ...A.spawn(setup ? {...map,targets:setup} : map),map,mapId:map.id,seed,rng:seed,
+      player,targets:targets.map(practiceTarget),map,mapId:map.id,seed,rng:seed,
       clock:0,tick:0,paused:false,replaying:false,resetWarning:'',
       move:{x:0,y:0},queue:[],history:[],cooldowns:{},events:[],hits:0,stop:0,action:null,
+      swords:null,flights:[],swordDamage:0,wheelFields:[],
       jumpId:null,lastGust:null,castSeq:0,inputSeq:0,hitSeq:0,targetSeq:(setup || map.targets).length,shape:null,fx:[]
     };
   }
   function cast(s,edge) {
-    const old = s.action, m = motion(edge.motionId), o = outcome(edge.outcomeId);
+    const old = s.action, m = A.actionMotion(edge), o = outcome(edge.outcomeId);
     const transition = old ? {motionId:old.motionId,outcomeId:old.outcomeId,age:old.age,
       duration:old.duration,dx:old.dx,dy:old.dy,blend:C.policy.blend} : null;
     if (transition && s.guided) {
@@ -320,17 +367,21 @@
         tick:s.tick-1,shape:old.lastShape || null,castId:old.castId,routeId:old.routeId,inputId:old.inputId});
     }
     const castId = 'cast-' + (++s.castSeq);
+    if (edge.blazeStage === 1) A.clearSwords(s,'重新凝剑',true);
     // A finishing press can be buffered before the wind reaches a target.
     // Resolve its evidence at the handoff, never from a nearby unrelated cast.
     const link = edge.outcomeId === 'storm' && s.lastGust?.inputId === edge.inputId-1 ?
       {...s.lastGust,targets:s.lastGust.targets.slice()} : null;
     s.action = {...edge,castId,startZ:s.player.z,age:0,duration:m.duration,transition,hitIds:{},confirmedTargets:[],link};
+    if (edge.blazeStage===2) Object.assign(s.action,{volleyCount:0,volleyTargetId:null});
+    if (edge.outcomeId==='wheel') Object.assign(s.action,{wheelTarget:A.wheelTarget(s,edge),pullTargets:[]});
     if (edge.outcomeId === 'gust') {
       s.lastGust = {castId,inputId:edge.inputId,dx:edge.dx,dy:edge.dy,targets:s.action.confirmedTargets};
     } else s.lastGust = null;
     if (edge.outcomeId === 'jump') s.jumpId = edge.inputId;
     if (edge.routeId) s.jumpId = null;
-    emit(s,'attack_start',o.name,{...edge,cast_id:castId,castId,branchId:o.branchId,air:s.player.z > 0,
+    emit(s,'attack_start',o.name + (edge.blazeStage === 2 ? ' · 二段' : ''),
+      {...edge,cast_id:castId,castId,branchId:o.branchId,air:s.player.z > 0,
       ...(link ? {linked_cast_id:link.castId} : {})});
   }
   function nextAction(s,config) {
@@ -339,9 +390,9 @@
     // Guided prefixes and normal follow-ups use exactly the same safe join.
     // Rules v3 recordings require the old shortened and late-dive cancels.
     if (current) {
-      const m = motion(current.motionId);
-      let cancel = config.guided ? A.handoff(m) : m.cancel;
-      if (!config.guided && !current.routeId && next.routeId && next.inputId === current.inputId + 1) {
+      const m = A.actionMotion(current);
+      let cancel = config.guided && current.outcomeId !== 'blaze' && current.outcomeId !== 'wheel' ? A.handoff(m) : m.cancel;
+      if (current.outcomeId !== 'blaze' && current.outcomeId !== 'wheel' && !config.guided && !current.routeId && next.routeId && next.inputId === current.inputId + 1) {
         cancel = current.outcomeId === 'jump' ? m.cancel : Math.min(m.cancel,m.wind + 6);
         if (next.outcomeId === 'slam' && s.player.z > 0 && s.player.z < 11 && s.player.vz < 0)
           cancel = Math.min(cancel,3);
@@ -353,6 +404,14 @@
   function advance(s,config) {
     const window = config.guided && config.focus && A.guidedWindow(s,config);
     s.clock++;
+    if (s.swords && !s.swords.reserved && s.clock >= s.swords.expires) A.clearSwords(s,'时限已到',true);
+    A.tickBurns(s);
+    advanceWorld(s,config,window);
+    // Fields measure input time and sample the resulting target positions,
+    // even on hit stop, a skipped focus step or an authored practice frame.
+    if (s.wheelFields.length) A.tickWheelFields(s);
+  }
+  function advanceWorld(s,config,window) {
     if (s.stop > 0) { s.stop--; return; }
     // Advance by an exact rational number of world ticks. On a press the
     // queue closes this window immediately and the next tick runs at 1x.
@@ -395,7 +454,7 @@
         Object.assign(recording.config,legacy);
         for (const row of recording.commands) if (row.config) Object.assign(row.config,legacy);
       }
-      recording.rules='[6,'+recording.rules.slice(3);
+      recording.rules=version(recording.rules,customRules(recording.rules)?8:6);
       addSkills(recording.skills ??= {},config);
     }
     function start(map,seed,settings,setup,reverted=false,source=null) {
@@ -405,7 +464,7 @@
       // Keep the original read-only baseline even if another game loads a new
       // catalog. Only a standalone tape needs every flag materialized.
       defaults = A.routeDefaults(config.mode);
-      const snapshot = {};
+      let snapshot = {};
       for (const key of Object.keys(config)) {
         if (key==='learnedRoutes') {
           const off=Object.entries(config[key]).filter(([,on])=>!on);
@@ -414,7 +473,8 @@
         }
         snapshot[key] = key === 'routes' ? A.routeChanges(null,config) : config[key];
       }
-      const protocol = source?.rules || rules(!recording,config.guided || !config.focus);
+      const protocol = source?.rules || rules(!recording,config.guided || !config.focus,customFire(config));
+      if (!customRules(protocol)) snapshot=stripFire(snapshot);
       if (!modernRules(protocol) && !Object.hasOwn(source?.config || {},'guided')) {
         delete snapshot.guided;
         delete snapshot.focus;
@@ -452,7 +512,9 @@
         case 'practice':
           return A.practice.equip(s,config,row.id);
         case 'configure': {
-          const next = prepared || (row.patch ? A.settings(config,row.patch) : A.settings(null,row.config));
+          const publicTape=playback && !customRules(playback.rules);
+          const next = prepared || (row.patch ? A.settings(config,row.patch,publicTape) :
+            A.settings(null,row.config,publicTape));
           // Changing the eligible set cannot revive a partly played prefix.
           // Focus and the cooldown for future commitments leave it intact.
           const toggled=row.patch?.learnedRoutes;
@@ -461,7 +523,28 @@
           if (toggled) for (const a of [s.action,...s.queue]) {
             if (a?.learnedPaths) a.learnedPaths=a.learnedPaths.filter(id=>toggled[id]!==false);
           }
-          if (config.mode !== next.mode || config.slots.some((v,i) => next.slots[i] !== v) ||
+          const emberChanged=A.routeEnabled(config,'ember')!==A.routeEnabled(next,'ember');
+          const fireChanged=config.mode!==next.mode || config.fireChoice!==next.fireChoice ||
+            ['spray','blaze','wheel'].some(id=>config.weights[id]!==next.weights[id]) ||
+            (config.slots.includes('fire') && !next.slots.includes('fire')) ||
+            (A.blazeReady(config) && !A.blazeReady(next));
+          if (fireChanged) {
+            A.clearSwords(s,'试炼条件改变');
+            A.clearWheelFields(s,'试炼条件改变');
+            for (const t of s.targets) A.clearBurn(s,t,'试炼条件改变');
+            // A live swing keeps its physical recovery, so changing the fire
+            // selection never grants a free cancel or a new formation.
+            if (s.action?.outcomeId==='blaze') s.action.skipGuard=true;
+            if (s.action?.outcomeId==='wheel') {
+              s.action.skipField=true;
+              s.action.pullTargets.length=0;
+            }
+          }
+          // The spray and arc trials share identical single-move weights.
+          // Switching their recipe alone also retires unstarted fire cues.
+          const resetFire=!publicTape && (fireChanged || emberChanged);
+          if (resetFire) s.queue=s.queue.filter(edge=>!outcome(edge.outcomeId).fire);
+          if (resetFire || config.mode !== next.mode || config.slots.some((v,i) => next.slots[i] !== v) ||
               config.guided !== next.guided || revised)
             s.history.length = 0;
           config = next;
@@ -478,7 +561,7 @@
           }
           const id = 'target-' + (++s.targetSeq);
           const target = A.entity(id,row.x,row.y,10,'target',row.tags);
-          s.targets.push({...target,enemyId:'training-dummy',placementId:null});
+          s.targets.push(practiceTarget({...target,enemyId:'training-dummy',placementId:null}));
           emit(s,'place','已放置人偶',{targetId:id});
           return id;
         }
@@ -486,6 +569,8 @@
           const index = s.targets.findIndex(t => t.id === row.id);
           if (index < 0) return false;
           s.targets.splice(index,1);
+          A.dropFlights(s,row.id,'目标移除');
+          if (s.action?.pullTargets) s.action.pullTargets=s.action.pullTargets.filter(id=>id!==row.id);
           if (s.shape?.targetId === row.id) s.shape = null;
           emit(s,'remove','已移除人偶',{targetId:row.id});
           return true;
@@ -494,12 +579,21 @@
           const entity = row.id === s.player.id ? s.player : s.targets.find(t => t.id === row.id);
           if (!entity) return false;
           entity.tags[row.tag] = row.value;
+          if (row.tag === 'tag:invulnerable' && row.value) A.dropFlights(s,row.id,'目标免疫');
+          if (row.tag === 'tag:invulnerable' && row.value) A.clearBurn(s,entity,'目标免疫');
+          if (row.tag === 'tag:invulnerable' && row.value && entity!==s.player) {
+            entity.wheelExposure=null;
+            if (s.action?.pullTargets) s.action.pullTargets=s.action.pullTargets.filter(id=>id!==row.id);
+          }
           if (row.tag === 'tag:invulnerable' && row.value && s.shape?.targetId === row.id) s.shape = null;
           return true;
         }
         case 'resetTargets':
+          A.dropFlights(s,null,'人偶复位');
+          A.clearWheelFields(s,'人偶复位');
+          if (s.action?.pullTargets) s.action.pullTargets.length=0;
           if (s.shape?.targetId) s.shape = null;
-          s.targets = A.spawn(s.map).targets.map(t => ({...t,id:'target-' + (++s.targetSeq)}));
+          s.targets = A.spawn(s.map).targets.map(t => practiceTarget({...t,id:'target-' + (++s.targetSeq)}));
           emit(s,'resetTargets','已恢复场地的初始人偶');
           return true;
       }
@@ -542,7 +636,19 @@
     }
     function configure(patch) {
       if (playback) return config;
-      const next = A.settings(config,patch), delta = changes(config,next);
+      const next = A.settings(config,patch); let delta=changes(config,next);
+      if (!customRules(recording.rules) && customFire(next)) {
+        const hasPractice=practiceRules(recording.rules) || slotRules(recording.rules);
+        recording.rules=rules(true,true,true);
+        const extend=value=>{value.weights={...value.weights,blaze:0,wheel:0};value.fireChoice='auto'; if (!Object.hasOwn(value,'guided')) Object.assign(value,{guided:false,focus:true});};
+        extend(recording.config);
+        for(const row of recording.commands) if(row.config) extend(row.config);
+        if (hasPractice) {
+          recording.rules=version(recording.rules,8);
+          recording.skills ??= {};
+        }
+      }
+      if(!customRules(recording.rules)) delta=stripFire(delta);
       if (!modernRules(recording.rules) && (next.guided || !next.focus)) {
         // A UI can opt in after spawn, even after resuming an old recording.
         // Mark its earlier inputs explicitly as legacy before appending edits.
@@ -556,7 +662,9 @@
     function practice(id) {
       if (playback || !A.practice || (id !== null && !A.practice.canEquip(config,id))) return false;
       if ((s.practiceId ?? null) === id) return true;
-      if (!slotRules(recording.rules)) recording.rules = '[5,' + recording.rules.slice(3);
+      if (!slotRules(recording.rules) && !customRules(recording.rules)) recording.rules = '[5,' + recording.rules.slice(3);
+        // Custom fire and learned rehearsal retain their own signature.
+        else if (customRules(recording.rules) && !slotRules(recording.rules)) { recording.rules=version(recording.rules,8); recording.skills={}; }
       return command('practice',id===null ? {id} : {id,signature:A.practice.signature(A.practice.find(id))});
     }
     reset(options);
@@ -621,7 +729,8 @@
       },
       replay(raw) {
         const tape = validateTape(raw);
-        start(tape.map,tape.seed,A.settings(null,tape.config),tape.setup,tape.revertedSetup,tape);
+        start(tape.map,tape.seed,A.settings(null,tape.config,!customRules(tape.rules)),
+          tape.setup,tape.revertedSetup,tape);
         playback = tape;
         s.replaying = true;
         playDue();

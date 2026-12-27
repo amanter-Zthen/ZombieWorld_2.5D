@@ -2,7 +2,8 @@
 (() => {
   'use strict';
   window.ArenaRecords = ui => {
-    const key='zw.arena.takes.v1', schema='arena-takes/2', esc=ui.escape, maxBytes=32*1024*1024;
+    const key='zw.arena.takes.v1'+(ui.blazeTrialPage ? '.blaze' : '');
+    const schema='arena-takes/2', esc=ui.escape, maxBytes=32*1024*1024;
     let takes=[], current=0, capturing=false, draft=null, original, protectedHistory=false;
     const object=v=>v && typeof v==='object' && !Array.isArray(v);
     const knownMode=mode=>mode==='free' || mode==='growth';

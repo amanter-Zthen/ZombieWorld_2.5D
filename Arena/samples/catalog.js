@@ -7,7 +7,7 @@
   // Baseline for the bundled practice set. Sessions copy mutable slot and weight data.
   const policy = {
     slots:['dash','attack','jump'],
-    weights:{rush:55,slide:45,punch:40,kick:35,sweep:25,jump:100,spray:100,gust:100,bolt:100},
+    weights:{rush:55,slide:45,punch:40,kick:35,sweep:25,jump:100,spray:100,gust:100,bolt:100,blaze:0,wheel:0},
     window:72, cooldown:0, queueLimit:5, historyLimit:24, blend:5,
     stepSpeed:1.5, returnDelay:144, elementCap:2, seed:7, Hz:120
   };
@@ -16,7 +16,7 @@
     {id:'dash',   name:'位移', storyId:'BP-DASH', kind:'body',    outcomes:['rush','slide']},
     {id:'attack', name:'攻击', storyId:'BP-ATK',  kind:'body',    outcomes:['punch','kick','sweep']},
     {id:'jump',   name:'跳跃', storyId:'BP-JUMP', kind:'body',    outcomes:['jump']},
-    {id:'fire',   name:'火焰', storyId:'E-04',    kind:'element', outcomes:['spray']},
+    {id:'fire',   name:'火焰', storyId:'E-04',    kind:'element', outcomes:['spray','blaze','wheel']},
     {id:'wind',   name:'风系', storyId:'E-06',    kind:'element', outcomes:['gust']},
     {id:'thunder',name:'雷系', storyId:'E-07',    kind:'element', outcomes:['bolt']}
   ];
@@ -120,6 +120,8 @@
     visual('visual.gust','挥腕送风','sweep','adapted','缩短横扫的收臂幅度，以手腕带出一道月牙风。',offsetStrike),
     visual('visual.bolt','引雷点刺','punch','adapted','借直拳前伸，指尖向一点放电后收回。',offsetStrike),
     visual('visual.storm','迎风追刺','punch','adapted','转肩压低出手，沿回风命中的方向补出一记电刺。',offsetStrike),
+    visual('visual.blaze','灼炎凝剑','sweep','adapted','聚火成剑，横斩后分出三柄背剑。再按火键举剑下劈，余剑齐发。',strike),
+    visual('visual.wheel','赤焰凝轮','sweep','adapted','回吸火焰，抬臂凝成高速旋转的火轮，朝前方落点斜砸。',strike),
     visual('city-target','街区人偶','target','adapted','以街区靶偶为底，表现后仰、升降和回正。',{file:'Lab/figure.js'})
   ];
 
@@ -195,7 +197,13 @@
     motion('M-0023','bolt','惊电点刺','visual.bolt',clip(33,6,8,17),ground,
       '指尖向前短促放电，只击中一个目标。','核对指尖和放电起点，检查收腕速度。'),
     motion('M-0024','storm','风雷折击','visual.storm',clip(39,7,9,25,'even',0,0,[[4,3],[7,7],[16,16],[25,22]]),ground,
-      '训练试招。用一道窄电刺追击刚被回风击中的一个目标。','检查回风收势与追刺起手的衔接。')
+      '训练试招。用一道窄电刺追击刚被回风击中的一个目标。','检查回风收势与追刺起手的衔接。'),
+    motion('M-0025','blaze','灼炎斩','visual.blaze',clip(96,41,12,88),ground,
+      '横斩分三剑，五秒内普攻命中引剑。追剑附六秒灼烧，每层每秒 5 点，最多两层。再按火键下劈，向命中目标齐发一、二、三剑时，立即按 100%、125%、150% 结算其剩余灼烧，余时减半。零剑只下劈，齐射只造成直接剑伤。',
+      '比较零至三把余剑。只有获配齐射的目标结算旧灼烧，飞行中的普通追剑独立命中。'),
+    motion('M-0026','wheel','赤焰坠轮','visual.wheel',clip(132,83,1,112),ground,
+      '起手吸附周围目标，将高速旋转的火轮举至头顶，斜砸落区。落地重击 50 点并震退敌人，留下三秒火场。圈内每半秒 5 点，出圈即停，重叠火场只计一份。',
+      '检查起手吸附、上举扩轮、落地震退、三秒火场和进出边缘时的伤害。')
   ];
 
   // Contact belongs to the gameplay branch, independently of pose reuse.
@@ -231,7 +239,21 @@
     outcome('gust','branch.gust','motion.gust',
       {...contact('arc',100,23,8,0,0,2), thickness:17},'#73e9ba',['wind']),
     outcome('bolt','branch.bolt','motion.bolt',contact('lane',108,5,5,0,0,3),'#aebdff',['thunder']),
-    outcome('storm','branch.storm','motion.storm',contact('lane',118,7,11,0,0,4),'#a5efff',['wind','thunder'])
+    outcome('storm','branch.storm','motion.storm',contact('lane',118,7,11,0,0,4),'#a5efff',['wind','thunder']),
+    // End-of-step ages match the preview. All combat parameters travel in the tape signature.
+    outcome('blaze','branch.blaze','motion.blaze',{
+      ...contact('arc',95,40,4,0,0,3), tier:2, mastery:30,
+      cuts:[{start:42,end:53,damage:18},{start:38,end:49,damage:24}],
+      recast:{duration:78,wind:37,active:12,cancel:64,buffer:12,ground:54,multipliers:[0,1,1.25,1.5]},
+      swords:{count:3,life:600,flight:42,damage:12,trainingHp:1000},
+      burn:{life:720,period:120,damage:5,limit:2}
+    },'#ff702b',['fire']),
+    outcome('wheel','branch.wheel','motion.wheel',{
+      ...contact('disc',55,0,28,14,30,8),tier:3,mastery:60,
+      range:85,radius:36,release:64,damage:50,maxHeight:16,
+      pull:{reach:145,speed:2.25,rest:18},
+      field:{life:360,period:60,damage:5}
+    },'#ff702b',['fire'])
   ];
 
   // Trial-only routes are excluded in growth mode. The remaining gates are

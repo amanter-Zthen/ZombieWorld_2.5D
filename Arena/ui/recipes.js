@@ -60,7 +60,8 @@
     const byMotion = new Map(), singles = new Map(), byId = new Map(), paths = new Map(), builtIns = [];
     const outcomeIds = new Set(routes.map(r => r.outcome));
     for (const ability of abilities) for (const id of ability.outcomes) {
-      if (config?.guided && !config.tier && ability.kind === 'element') continue;
+      if (config?.guided && ability.kind === 'element' &&
+          config.tier < (A.outcomeById(id)?.hit?.tier ?? 1)) continue;
       outcomeIds.add(id);
       const motionId = motions.get(id);
       if (!singles.has(motionId)) singles.set(motionId, []);
@@ -104,7 +105,7 @@
       guided.clear();
     }
     if (!config?.guided) return index;
-    const key = config.mode + ':' + config.tier;
+    const key = config.mode + ':' + config.tier + (config.fireChoice==='ember' ? ':ember' : '');
     if (!guided.has(key)) {
       const candidates = routes.filter(route => A.guidedRoute(route,config)).map(route =>
         route.id === 'drive' ? {...route, outcome:'punch', name:'位移接直拳',
