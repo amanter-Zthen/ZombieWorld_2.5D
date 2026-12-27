@@ -15,7 +15,7 @@
   }
   function draw(c,s) {
     const t=s.age-s.wind-1, side=s.dx<0?-1:1, {enabled}=s;
-    if(t < -5 || t > 29) return;
+    if(s.sequence?.detached || t < -5 || t > 29) return;
     const opacity=c.globalAlpha;
     c.save();
     c.translate(Math.round(s.x),Math.round(s.y));
@@ -76,12 +76,18 @@
       }
     }
     c.restore();
-    if(enabled('lift-split') && s.hit && t>=0 && t<13) {
-      c.save();c.globalAlpha=opacity*unit((13-t)/7);
+    if(enabled('lift-split') && s.hit && t>=0) {
+      const trial=s.sequence?.live && s.sequence.trial===true;
+      c.save();
       for(const p of s.targets) {
+        // The wider moving arc can pick up another target several ticks
+        // later. Each glint starts when that victim actually reacts.
+        const age=trial ? p.reaction?.age ?? t : t;
+        if(age>=13)continue;
+        c.globalAlpha=opacity*unit((13-age)/7);
         c.save();c.translate(Math.round(p.x),Math.round(p.y-p.z-22));
         for(let i=0;i<10;i++){
-          const r=(i%2?10:22)+(i*31%15),u=unit((t-5)/8),b=2+u*r;
+          const r=(i%2?10:22)+(i*31%15),u=unit((age-5)/8),b=2+u*r;
           const h=i%2?1.6:3.5;
           c.rotate(.6283); poly(c,i%2?'#ffab47':'#fff1ae',[[b,0],[b+3,h],[r+4,0],[b+3,-h]]);
         }

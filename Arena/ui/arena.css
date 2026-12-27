@@ -59,6 +59,14 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
 #playModes button{padding:0 10px;font-size:13px;font-weight:600;color:var(--muted);border:1px solid transparent;border-radius:4px}
 #playModes button:hover{color:var(--ivory)}
 #playModes button[aria-pressed=true]{background:#71f6d118;border-color:#71f6d184;color:var(--mint)}
+#trialStatus{display:flex;align-items:stretch;max-width:100%;min-width:0;padding:3px;border-color:#ffc27187}
+#trialStatus button{min-height:34px;padding:0 8px;font-size:13px;font-weight:700;white-space:nowrap}
+#trialSwitch{color:var(--amber);background:#ffc27112;border-radius:4px;overflow:hidden;text-overflow:ellipsis;max-width:13em}
+#endTrial{flex:none}
+@container (max-width:470px){
+  .is-trial #mapButton{display:none}
+  #trialStatus button{font-size:12px;padding:0 6px}
+}
 .location{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
 #mapButton{display:flex;align-items:center;gap:11px;font-size:16px;font-weight:800;height:43px;padding:0 16px 0 12px;letter-spacing:1px;max-width:100%}
 #mapName{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -166,8 +174,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
   box-shadow:inset 0 0 0 1px var(--mint),0 0 13px #71f6d149}
 .skill.next .skill-figure{color:var(--mint);--ink-accent:var(--ivory)}
 .skill.next kbd{color:#072420;background:var(--mint);border-color:var(--mint)}
-.skill.held,.skill.fired{background:#206256;border-color:#8dffe0;transform:translateY(2px);box-shadow:inset 0 0 18px #71f6d133}
-.skill.held kbd,.skill.fired kbd{color:var(--shade);background:var(--mint);border-color:#42c39b}
+.skill.held{transform:translateY(2px)}
+.skill.fired{background:#206256;border-color:#8dffe0;transform:translateY(2px);box-shadow:inset 0 0 18px #71f6d133}
+.skill.fired kbd{color:var(--shade);background:var(--mint);border-color:#42c39b}
 #pathHint{margin-bottom:8px;padding:5px 11px;text-align:center;background:#091824ee;border:1px solid #71f6d149;box-shadow:0 3px 7px #0002;border-radius:5px;
   font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--mint);pointer-events:none;white-space:nowrap;
   max-width:100%;overflow:hidden;text-overflow:ellipsis}

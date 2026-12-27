@@ -60,6 +60,88 @@
   font-size: 15px;
 }
 
+.sk-panel .sk-pending {
+  margin: 10px 0 14px;
+  border: 1px solid #ffc27154;
+  border-radius: 6px;
+  background: #ffc27105;
+  padding-inline: 10px;
+}
+.sk-panel .sk-pending summary {
+  color: var(--amber);
+  font-weight: 700;
+  padding-block: 10px;
+}
+.sk-pending summary small {
+  margin-left: auto;
+  color: var(--ivory);
+  font-weight: 500;
+}
+.sk-pending .hint {font-size: 13px; margin-bottom: 8px}
+.sk-family {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sk-cut {min-width: 0; max-width: 100%}
+.sk-cut.sk-main {width: 100%}
+.sk-cut .choice {
+  max-width: 100%;
+  padding: 5px 8px;
+  min-height: 34px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sk-main .choice {
+  width: 100%;
+  min-height: 40px;
+  justify-content: flex-start;
+  font-size: 15px;
+  background: #29424e;
+}
+.sk-cut .choice small {color: var(--muted); font-size: 12px; white-space: nowrap}
+.sk-cut .choice em {font: 600 12px/1 Consolas, monospace; white-space: nowrap; color: var(--amber)}
+.sk-cut .choice b {margin-left: auto; color: var(--mint); font-size: 13px; white-space: nowrap}
+.sk-cut .sk-warn {font-size: 13px; margin-top: 4px; overflow-wrap: anywhere}
+.sk-state {
+  flex: 1 0 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.sk-pending .sk-state summary {
+  padding: 3px 6px;
+  color: var(--mint);
+  flex-wrap: wrap;
+}
+.sk-state[open] {
+  background: #101f29;
+  border-radius: 5px;
+  padding: 3px 6px 6px;
+}
+.sk-state .hint {margin: 0 6px 5px}
+.sk-state ul {list-style: none; padding: 0; margin: 0}
+.sk-state li button {
+  width: 100%;
+  min-height: 34px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  gap: 6px;
+  padding: 5px 6px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.sk-state li button:hover, .sk-state li button:focus-visible {background: #71f6d114}
+.sk-state li span {color: var(--muted)}
+.sk-state li small {color: var(--mint); font-size: 12px}
+.sk-state li .sk-spend {color: var(--amber)}
+
 .sk-guided .sk-kits {
   grid-template-columns: 1fr 1fr 1.1fr;
 }
@@ -149,6 +231,7 @@
 .sk-key .icon {flex:none}
 .sk-panel .sk-ready {color:var(--mint);white-space:nowrap}
 .sk-glyph[data-ability=earth] {--ink-accent:#e7b57d}
+.sk-glyph[data-ability=metal] {--ink-accent:#ffd485}
 .sk-glyph[data-ability=wood] {--ink-accent:#b9e889}
 .sk-glyph[data-ability=water] {--ink-accent:#66ddf7}
 @container (max-width: 384px) {
@@ -425,7 +508,7 @@
 }
 
 @media (pointer: coarse) {
-  .sk-slot .sk-tune, .sk-panel section details summary, .sk-guided .sk-kits button {
+  .sk-slot .sk-tune, .sk-panel section details summary, .sk-guided .sk-kits button, .sk-cut .choice {
     min-height: 44px;
   }
 }

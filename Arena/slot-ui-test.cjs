@@ -10,6 +10,7 @@ for (const [,src] of html.matchAll(/<script src="([^"]+)"/g)) {
 const A = globalThis.Arena, library = A.skillLibrary, browser = require('./input-test.cjs');
 deepEqual(library.errors,[]);
 doesNotMatch(html,/practiceMenu|practiceExit|大招试练/);
+match(html,/三键连招接上前两招后，仅在等待第三次按键时放慢/);
 for (const id of ['orb','quake','windpunch','briarbind','thunderseed','thunderfall','tidecall'])
   ok(library.ability(id),id);
 for (const id of ['rising','falling','drive','briar','thunder','tide']) ok(library.combo(id),id);
@@ -78,6 +79,29 @@ for (const row of library.combos) {
     equal(b.get('pathHint').textContent,'连招 · '+row.name);
     launches++;
   }
+  // Leave the buffered launches above intact. Wait for each real prompt as
+  // well, with slot 3 in the middle and slot 1 at the end of every long path.
+  for (const focus of [true,false]) {
+    const b=browser(), game=b.ui.game, long=row.path.length===3;
+    const slots=[row.path.at(-1),row.path[0],long ? row.path[1] : null];
+    b.ui.configure({tier:row.tier,slots,weights:{slide:0},window:61});
+    if (!focus) b.ui.toggleFocus();
+    press(b,1,false);
+    for (const [index,id] of row.path.slice(1).entries()) {
+      const slot=slots.indexOf(id), slow=focus && long && index===1;
+      for (let n=0;n<240 && !game.offer()?.keys.includes(slot);n++) game.step();
+      b.expectCue(slot,slow);
+      if (slow) equal(game.offer().total,61);
+      else ok(game.offer().total<=12);
+      const tick=game.state.tick;
+      game.step(); b.expectCue(slot,slow);
+      equal(game.state.tick-tick,slow?0:1);
+      game.step(game.offer().left-1); b.expectCue(slot,slow);
+      press(b,slot,index===0);
+    }
+    equal(game.state.history.at(-1).routeId,active);
+    ok(b.get('comboOffer').hidden && b.get('offerGauge').hidden);
+  }
   // The same tier browser assigns the combo, preserves compatible slots and
   // restores the previous toggles and keys with the ordinary Undo button.
   const b=browser(), game=b.ui.game;
@@ -120,6 +144,25 @@ for (const ability of library.abilities) {
   ok(b.get('panelBody').innerHTML.includes(ability.name));
   b.key('Digit2');
   ok(!game.state.practiceCast);
+  ok(!b.get('dock').children[1].classList.contains('fired'));
+  equal(game.state.events.at(-1).type,'rejected');
+}
+
+// A hit or even a long visual trail is independent of press acceptance.
+// Follow the actual input lock, so a shorter recovery keeps this check valid.
+{
+  const b=browser(), game=b.ui.game;
+  b.ui.configure({tier:5,slots:['orb','dash','jump']});
+  press(b,0,false);
+  game.step(1);
+  press(b,1,true);
+  equal(game.state.inputSeq,1);
+  ok(!b.get('dock').children[1].classList.contains('fired'));
+  equal(b.get('notice').textContent,game.state.events.at(-1).text);
+  for (let i=0;i<240 && game.state.practiceCast;i++) game.step();
+  press(b,1,false);
+  equal(game.state.inputSeq,2);
+  ok(b.get('dock').children[1].classList.contains('fired'));
 }
 
 {
@@ -160,9 +203,7 @@ for (const ability of library.abilities) {
     const i=slots.indexOf(id);
     if (n) {
       for (let t=0;t<240 && !game.offer()?.keys.includes(i);t++) game.step();
-      b.draw();
-      ok(!b.get('comboOffer').hidden);
-      ok(b.get('offerKeys').textContent.includes(String(i+1)));
+      b.expectCue(i,n===2);
     }
     press(b,i,n%2);
   }

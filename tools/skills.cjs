@@ -1,4 +1,4 @@
-/* Read-only adapter for the two skill roots. The same loader drives CI and local practice. */
+/* Archived skill sources. For current Arena skills run node tools/guide.cjs moves. */
 'use strict';
 const path=require('node:path'),fs=require('node:fs');
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
@@ -47,8 +47,9 @@ function verify(files,local=false){
   return SkillLibrary.prepare([...trial.values()]);
 }
 function report(root,local=false){
-  const graph=verify(scan(root,local),local),lines=['## Skill checks',''];
-  if(!graph.rows.length)return lines.concat('No extension packs found. Using the built-in skill catalog.').join('\n');
+  const graph=verify(scan(root,local),local),lines=['## Archived Kinetics packs','',
+    'For current Arena skills and trials, run `node tools/guide.cjs moves`.',''];
+  if(!graph.rows.length)return lines.concat('Kinetics uses its built-in catalog. No archived extension packs found.').join('\n');
   for(const r of graph.rows){
     const p=r.data;
     lines.push('- `'+r.path+'` · '+p.version+' · '+p.actions.length+' actions · '+p.effects.length+' effects');

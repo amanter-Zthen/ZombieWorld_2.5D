@@ -11,14 +11,17 @@ const scripts = ['icons','recipes','tiers','skills','records','arena'].map(name 
   return new vm.Script(fs.readFileSync(filename,'utf8'),{filename});
 });
 
-function browser(storage = new Map()) {
+function browser(storage = new Map(),desktop) {
   let now = 100, frame;
   const nodes = new Map();
   const listen = function(type,fn) { this['on'+type] = fn; };
   function element(id) {
-    const node = {id,dataset:{},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},
+    const classes=new Set(), timing={style:{}};
+    const node = {id,dataset:{},style:{setProperty(){}},classList:{
+      add:key=>classes.add(key),remove:key=>classes.delete(key),contains:key=>classes.has(key),
+      toggle(key,on){if (on) classes.add(key); else classes.delete(key);}},
       addEventListener:listen,children:[],append(child){this.children.push(child);},replaceChildren(){this.children=[];},
-      querySelector:get,querySelectorAll(){return this.children;},setAttribute(){},insertAdjacentHTML(){},
+      querySelector:key=>key==='.timing'?timing:get(key),querySelectorAll(){return this.children;},setAttribute(){},insertAdjacentHTML(){},
       contains:()=>false,matches:()=>false,focus(){},showModal(){this.open=true;},close(){this.open=false;},setPointerCapture(){},
       clientWidth:800,clientHeight:450,getBoundingClientRect:()=>({width:800,height:450,left:0,top:0}),
       getContext:()=>({drawImage(){}})};
@@ -29,7 +32,7 @@ function browser(storage = new Map()) {
     if (!nodes.has(id)) nodes.set(id,element(id));
     return nodes.get(id);
   }
-  const window = {addEventListener:listen,ArenaIcon:()=>'',clearTimeout(){},setTimeout(){},
+  const window = {addEventListener:listen,ArenaDesktop:desktop,ArenaIcon:()=>'',clearTimeout(){},setTimeout(){},
     Arena:{...A,draw(){},shelf:{title:'Samples'},
       buildPanel:{create:()=>({buildFor:tier=>A.builds.defaults(tier),render(){},close(){}})}}};
   const context = vm.createContext({window,performance:{now:()=>now},requestAnimationFrame:fn=>frame=fn,
@@ -41,7 +44,22 @@ function browser(storage = new Map()) {
     if (down) window.onkeydown({code,target:get('stage'),preventDefault(){}});
     if (up) window.onkeyup({code});
   }
-  return {ui:window.ArenaUI,window,get,key,storage,wait(ms){now+=ms;},draw(lag=0){frame(now-lag);}};
+  function expectCue(slot,slow) {
+    frame(now);
+    const ui=window.ArenaUI, offer=ui.game.offer(), button=get('dock').children[slot];
+    ok(offer?.keys.includes(slot));
+    equal(offer.rate<1,slow);
+    ok(!get('comboOffer').hidden && get('offerKeys').textContent.includes(String(slot+1)));
+    ok(button.classList.contains('next'));
+    equal(get('focusToggle').classList.contains('running'),slow && !ui.paused);
+    equal(get('offerGauge').hidden,!slow);
+    equal(get('offerTime').hidden,!slow);
+    equal(get('offerTime').textContent,slow ? (offer.left/(A.Hz*ui.speed)).toFixed(2)+' 秒' : '');
+    const bar='scaleX('+(slow ? offer.left/offer.total : 0)+')';
+    equal(get('offerGauge').firstElementChild.style.transform,bar);
+    equal(button.querySelector('.timing').style.transform,bar);
+  }
+  return {ui:window.ArenaUI,window,get,key,expectCue,storage,wait(ms){now+=ms;},draw(lag=0){frame(now-lag);}};
 }
 
 // Reuse the same real device handlers and deterministic frame clock for street practice.
@@ -68,6 +86,47 @@ for (const device of ['keyboard','pad','street']) for (const split of [0,20,50])
   equal(g.state.clock,12);
   equal(g.state.player.x-start,9);
   deepEqual(g.tape().commands,[{at:3,type:'move',x:1,y:0},{at:9,type:'move',x:0,y:0}]);
+}
+
+// The active drag owns both axes, even on an exact cardinal heading. The
+// sprite uses whole pixels, while the recorded aim retains sub-pixel angles.
+for (const surface of ['movePad','stage']) {
+  const {ui,get,key,window}=browser(), game=ui.game, pad=get(surface);
+  const event=(x,y)=>({currentTarget:pad,button:0,pointerId:9,clientX:400+x,clientY:225+y,preventDefault(){}});
+  key('KeyW',true,false);
+  pad.onpointerdown(event(0,0));
+  pad.onpointermove(event(100,0));
+  deepEqual(game.state.move,{x:1,y:0});
+  key('KeyA',true,false);
+  pad.onpointermove(event(0,100));
+  deepEqual(game.state.move,{x:0,y:1});
+  pad.onpointermove(event(100,1.5));
+  const angle=Math.atan2(1.5,100);
+  ok(Math.abs(Math.atan2(game.state.move.y,game.state.move.x)-angle)<1e-12);
+  key('Digit1');
+  const {dx,dy}=game.state.history.at(-1);
+  ok(Math.abs(Math.atan2(dy,dx)-angle)<1e-12);
+  window.onpointercancel(event(100,1.5));
+  equal(game.state.move.x,game.state.move.y);
+  ok(game.state.move.y<0);
+  key('KeyA',false,true); key('KeyW',false,true);
+  deepEqual(game.state.move,{x:0,y:0});
+}
+
+// A rejected edge can depress the key but must not show accepted-cast ink,
+// even if the previous success was less than 110 ms ago.
+{
+  const {ui,key,get,window}=browser(), game=ui.game, jump=get('dock').children[2];
+  key('Digit3');
+  ok(jump.classList.contains('fired'));
+  game.step();
+  jump.onpointerdown({button:0,pointerId:11,preventDefault(){}});
+  equal(game.state.inputSeq,1);
+  equal(game.state.events.at(-1).type,'rejected');
+  ok(jump.classList.contains('held') && !jump.classList.contains('fired'));
+  window.onpointerup({pointerId:11});
+  jump.onclick({detail:1});
+  equal(game.state.inputSeq,1);
 }
 
 {
@@ -105,6 +164,24 @@ for (const guided of [true,false]) {
   equal(g.state.queue[1].routeId,guided?null:'drive');
 }
 
+// With the keys reversed, slot 1 is both a normal second-press hint and the
+// actual third input after the jump. Toggling focus preserves that join.
+{
+  const {ui,key,expectCue,get}=browser(), g=ui.game;
+  ui.configure({slots:['attack','jump','dash'],weights:{slide:0},window:67});
+  for (const t of g.state.targets.slice()) g.remove(t.id);
+  key('Digit3'); g.step(20); expectCue(0,false);
+  equal(g.offer().total,12);
+  key('Digit2'); g.step(13); expectCue(0,true);
+  equal(g.offer().total,67);
+  key('Space'); expectCue(0,true); key('Space');
+  ui.toggleFocus(); expectCue(0,false);
+  ui.toggleFocus(); g.step(1); expectCue(0,true);
+  key('Digit1');
+  equal(g.state.queue[0].routeId,'rising');
+  ok(get('comboOffer').hidden && get('offerGauge').hidden && !get('focusToggle').classList.contains('running'));
+}
+
 {
   const {ui,key,wait,draw,get} = browser(), live = ui.game;
   key('F8'); key('Digit2'); key('F8');
@@ -134,6 +211,6 @@ for (const guided of [true,false]) {
   equal(g.state.queue[0].routeId,guided?'falling':null);
   ui.open('skills');
   get('panelBody').firstElementChild.onclick({target:{closest:()=>({dataset:{timing:''}})}});
-  match(get('tuneBody').innerHTML,guided?/末键衔接/:/按键间隔上限/);
+  match(get('tuneBody').innerHTML,guided?/单招和两键连招保持常速。三键连招接上前两招后，只有等待第三次按键时才会放慢/:/按键间隔上限/);
 }
 console.log('Arena input passed movement cadence, guided interruptions, pause, timing and replay endpoints.');

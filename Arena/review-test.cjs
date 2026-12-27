@@ -104,7 +104,7 @@ function checkSequence(id,expected,cut){
   assert.equal(timeline.at(-1),expected.end);
   for(let i=1;i<timeline.length;i++){
     const t=timeline[i],previous=timeline[i-1];
-    assert(t===previous+1 || (t===previous && contact>=0 && t>=contact && t<=peak),id+' timeline '+i);
+    assert(t===previous+1 || (t===previous && t===contact),id+' timeline '+i);
   }
   const first=frames[0],target=first.targets[0];
   assert.equal(first.map.id,'city-07');
@@ -272,6 +272,20 @@ for(const id of performances){
   const expected=Object.hasOwn(studies,id)?studies[id]:undefined;
   const cut=A.rehearsal(id),list=D.layers(id),initial=D.read(id);
   assert(cut?.frames.length && list.length,id+' has no playable layers');
+  const normal=A.rehearsal(id,{focus:false}), triple=cut.inputs.length===3;
+  assert.deepEqual(cut.inputs,normal.inputs);
+  assert.deepEqual(cut.beats,normal.beats);
+  if(!triple){
+    assert.deepEqual(cut.timeline,normal.timeline,id+' short rehearsal stretched');
+    assert.deepEqual(cut.frames,normal.frames,id+' short rehearsal slowed');
+  }
+  for(const [t,f] of cut.frames.entries()){
+    const pending=triple && t>=cut.inputs[1].at && t<cut.inputs[2].at;
+    if(!pending)assert.equal(f.sequence.worldRate,1,id+' frame '+t);
+    assert.equal(f.sequence.phase,normal.frames[t].sequence.phase);
+  }
+  const hold=clock=>clock.timeline.filter(t=>t===clock.contact).length;
+  assert.equal(hold(cut),hold(normal),id+' changed contact hold');
   if(expected)checkSequence(id,expected,cut);
   else {
     const report=A.artInputs.inspect(id);

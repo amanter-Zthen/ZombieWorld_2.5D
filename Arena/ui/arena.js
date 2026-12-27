@@ -47,9 +47,11 @@
   const practiceKit = () => watching && game.state.practiceId ? A.practice?.find(game.state.practiceId) : null;
   let picking, browsing=false, undo=null, tierSlot;
   let cue=null, routeRevision='', routeSummary='', routeError='';
+  let trial=null;
   const focusStage = () => stage.focus({preventScroll:true});
   const ui = window.ArenaUI = {
     get game(){return game;}, get paused(){return game.state.paused;}, get speed(){return speed;},
+    get reloadConfig(){return live.config;}, get trial(){return trial?.plan || null;}, beginTrial,endTrial,
     get debug(){return debug;}, get watching(){return watching;}, get panel(){return panel;},
     onFrame(fn){frameHook=fn;}, highlightTarget(id){highlighted=id;}, escape,icon,open,close,refresh,notify,configure,reset,
     defaultPick(fn){picking=fn;}, setPlacement,setTools,resetTools,step,tune,closeTune,play,leaveReplay,focusStage,
@@ -91,6 +93,8 @@
   byId('dismissTune').onclick = closeTune;
   byId('mapButton').onclick = () => open('scene');
   byId('trialCue').onclick = clearCue;
+  byId('trialSwitch').onclick = () => open('skills');
+  byId('endTrial').onclick = endTrial;
   A.builds.profile.tiers.forEach((_,tier)=>{
     const button=document.createElement('button');
     button.type='button';
@@ -105,7 +109,7 @@
   byId('overrides').onclick = () => open('cheats');
   byId('recoverKit').onclick = () => configure(kit(creativeDefaults),'已恢复基础体术');
   byId('undoKit').onclick = () => {
-    if(!undo || watching) return;
+    if(!undo || watching || trial) return;
     const prior=undo;
     undo=null;
     configure(prior,'已恢复原配招与成长设置');
@@ -168,7 +172,7 @@
       item.kind==='proposal' && item.key.startsWith('absorption.');
   }
   function sampleAction(item) {
-    if(watching) return '';
+    if(watching || trial) return '';
     if(item.archived || (item.kind==='preset' && item.key!=='kits.body')) return '';
     if(absorptionSample(item)) return '试算';
     if(item.kind==='policy') {
@@ -219,7 +223,7 @@
   // Resolve the exact item against the live registry. Inspection never
   // activates a preset, changes the selected mode, or approves an entry.
   function inspectSample(sample) {
-    if(watching) return;
+    if(watching || trial) return;
     const item=A.shelf.get(sample.id);
     if(!item) {notify('样板已更新，请重新选择');return;}
     closeTune(true);
@@ -280,7 +284,7 @@
     notify('此样板目前仅有说明');
   }
   function openTiers(slot) {
-    if(panel!=='skills' || watching) return;
+    if(panel!=='skills' || watching || trial) return;
     tierSlot=Number.isInteger(slot) && slot>=0 && slot<3 ? slot : undefined;
     releaseAll();
     browsing=true;
@@ -307,8 +311,72 @@
       body.querySelector('[data-tiers]')?.focus({preventScroll:true});
     }
   }
+  // A pending selection owns its street, never a saved profile or a take.
+  // Validate the replacement before disposing the current attempt.
+  function beginTrial(id,branchId=id) {
+    if(watching || records.capturing) {
+      notify('请先结束录制或回放，再试招');
+      return false;
+    }
+    let plan, next;
+    try {
+      if(!A.trials?.prepare || !A.createTrial) throw Error('缺少街区试招模块');
+      plan=A.trials.prepare(id,branchId);
+      if(!plan.ok) throw Error(plan.errors.join('，') || '试招方案无效');
+      next=A.createTrial(game,plan);
+      const branch=plan.path.length===1 ? plan.path[0] : 'skill.'+plan.branchId;
+      const gate=next.game.gate(branch);
+      if(!gate.ok) throw Error(gate.reasons.join('，'));
+      if(plan.slots.some((key,i)=>key!==next.game.config.slots[i])) throw Error('试招按键与方案不符');
+    } catch(error) {
+      next?.dispose();
+      notify('无法试招 · '+error.message);
+      return false;
+    }
+    const saved=trial?.saved || {cue,speed,debug,elapsed};
+    close();
+    clearCue();
+    trial?.dispose();
+    trial={...next,plan,saved};
+    game=next.game;
+    backdropDirty=true;
+    resetTime();refresh();focusStage();
+    notify('已临时装配 · 请按 '+trialKeys());
+    return true;
+  }
+  function trialKeys() {
+    return trial.plan.path.map(key=>game.config.slots.indexOf(key)+1).join(' → ');
+  }
+  // At rest an equipped state can start a fresh one- or two-press action.
+  // The selected trial still owns the full loadout. Only shorten its hint.
+  function stateHint(s,latest) {
+    if(!trial || s.practiceCast || s.action || s.queue.length || s.player.flight || s.stop)return '';
+    const {path,branchId}=trial.plan,rule=A.trialDelivery?.stateFor?.(path[0]);
+    const held=rule && s[rule.field];
+    if(!held || (latest?.routeId && s.clock-latest.clock<110))return '';
+    const label=rule.label+(held.until==null?'':' · '+(Math.ceil((held.until-s.tick)*10/A.Hz)/10)+' 秒');
+    const route=A.learnedCombos(game.config).find(r=>r.path[0]===path[0] &&
+      (path.length===1 ? r.path[1]==='attack' : r.id===branchId) &&
+      s.clock>=(s.cooldowns['skill.'+r.id]??0));
+    if(!route)return label;
+    const order=route.path.slice(1).map(key=>game.config.slots.indexOf(key)+1);
+    return label+' · '+order.join(' → ')+(path.length===1?' 攻击':'');
+  }
+  function endTrial() {
+    if(!trial) return;
+    close();
+    const {saved}=trial;
+    trial.dispose();
+    trial=null;
+    game=live;
+    backdropDirty=true;
+    resetTime();
+    ({cue,speed,debug,elapsed}=saved);
+    refresh();focusStage();
+    notify('已返回原街区和配招');
+  }
   function tryKit(patch,name,guide) {
-    if(watching) return;
+    if(watching || trial) return;
     if(guide?.routeId && !window.ArenaRecipes(game.config).learned.byId.has(guide.routeId) &&
        !guidedRoutes().some(r=>r.id===guide.routeId) &&
        !A.routeById(guide.routeId)?.extension) {notify('此连招仅供旧版回放');return;}
@@ -459,7 +527,7 @@
       (i+1)+' '+name(before[i])+'→'+name(id)).filter(Boolean).join('，');
   }
   function switchMode(mode) {
-    if(watching || !Object.hasOwn(profiles,mode)) return;
+    if(watching || trial || !Object.hasOwn(profiles,mode)) return;
     if(live.config.mode===mode) {refresh();return;}
     releaseAll();
     setPlacement(null);
@@ -468,7 +536,7 @@
     applyProfile(next,infoForSlots(before.slots,next.slots));
   }
   function setPlayerTier(tier) {
-    if(watching || !Number.isInteger(tier) || tier<0 || tier>=tierButtons.length) return false;
+    if(watching || trial || !Number.isInteger(tier) || tier<0 || tier>=tierButtons.length) return false;
     if(tier!==live.config.tier) configure({tier});
     return live.config.tier===tier;
   }
@@ -476,6 +544,11 @@
   // loadout, the active trial and its undo snapshot when switching it.
   function toggleFocus() {
     if(watching) return;
+    if(trial) {
+      game.configure({focus:!game.config.focus});
+      refresh();
+      return;
+    }
     focusEnabled=!focusEnabled;
     const patch={guided:true,focus:focusEnabled};
     live.configure(patch);
@@ -490,7 +563,7 @@
     catch {notify('子弹时间设置仅在本页有效');}
   }
   function configureRules(patch,message,build) {
-    if(watching) return;
+    if(watching || trial) return;
     const next=previewRules(patch,build).config;
     const notice=infoForSlots(profiles.growth.slots,next.slots) || message;
     if(live.config.mode==='growth') applyProfile(next,notice,!!build);
@@ -506,6 +579,17 @@
   }
   function configure(patch,message) {
     if(watching) return;
+    if(trial) {
+      const {slots}=patch;
+      if(!Array.isArray(slots) || slots.length!==3 ||
+          !game.config.slots.every(key=>slots.includes(key)) ||
+          !slots.every(key=>game.config.slots.includes(key))) return;
+      releaseAll();
+      game.configure({slots});
+      refresh();
+      notify('已换位 · 请按 '+trialKeys());
+      return;
+    }
     const planned=previewKit(patch);
     const repair=planned.mode==='growth' && patch.slots ? infoForSlots(patch.slots,planned.slots) : '';
     applyProfile(planned,repair || message);
@@ -549,7 +633,9 @@
   }
   function resetTools() {
     if(watching) return;
-    debug=false;speed=1;undo=null;
+    debug=false;speed=1;
+    if(trial) {setTools({paused:false});return;}
+    undo=null;
     game.pause(false);
     const mode=game.config.mode,defaults=A.defaults(mode);
     resetTime();
@@ -567,6 +653,7 @@
     resetTime();refresh();
   }
   function play(tape) {
+    if(trial) {notify('退出试招后可回放');return;}
     const replay = A.create();
     replay.replay(tape);
     if(records.capturing) records.finish();
@@ -588,6 +675,10 @@
     const c = game.config, defaults = A.catalog.policy;
     owner.classList.toggle('is-paused',paused);
     owner.classList.toggle('is-replay',watching);
+    owner.classList.toggle('is-trial',!!trial);
+    byId('playModes').hidden=!!trial;
+    byId('trialStatus').hidden=!trial;
+    if(trial) byId('trialSwitch').textContent='待审核 · '+trial.plan.title;
     if(map!==cachedMap) {
       const shortName = map.name.split('·')[0].trim();
       byId('mapName').textContent = shortName || map.name;
@@ -596,11 +687,11 @@
     }
     const active = [];
     for(const button of byId('playModes').children) {
-      button.disabled=watching;
+      button.disabled=watching || !!trial;
       button.setAttribute('aria-pressed',String(button.dataset.mode===c.mode));
     }
     tierButtons.forEach((button,tier)=>{
-      button.disabled=watching;
+      button.disabled=watching || !!trial;
       button.setAttribute('aria-pressed',String(c.tier===tier));
     });
     focusToggle.disabled=watching;
@@ -609,7 +700,7 @@
     if(debug) active.push('判定框');
     if(c.window!==defaults.window || c.cooldown!==defaults.cooldown) active.push('自定时机');
     const overrides = byId('overrides');
-    byId('undoKit').hidden=watching || !undo;
+    byId('undoKit').hidden=watching || !!trial || !undo;
     overrides.hidden = !active.length;
     overrides.title = active.join(' · ');
     overrides.setAttribute('aria-label',overrides.title);
@@ -651,15 +742,16 @@
     lastKit=game.config;
     const slots=practice?.icons || lastKit.slots;
     const combos=practice ? [] : A.learnedCombos?.(lastKit) || [];
-    dockCombo=combos.slice(0,2).map(row=>row.name+' · '+row.path.map(id=>slots.indexOf(id)+1).join(' → ')).join('　');
+    dockCombo=trial ? trial.plan.title+' · '+trialKeys() :
+      combos.slice(0,2).map(row=>row.name+' · '+row.path.map(id=>slots.indexOf(id)+1).join(' → ')).join('　');
     const wrap=byId('dock');
     const focus=rememberFocus(wrap);
     wrap.replaceChildren();
     let hasSkill=false;
     dock = slots.map((id,i) => {
-      const ability=window.ArenaRecipes.ability(id);
-      const learned=!practice && A.skillLibrary?.ability(id);
-      const symbol=window.ArenaRecipes.symbol(id);
+      const ability=window.ArenaRecipes.ability(id,lastKit);
+      const learned=!practice && game.library?.ability(id);
+      const symbol=window.ArenaRecipes.symbol(id,lastKit);
       const name=practice?.slots[i] || ability?.name || '空位';
       const reasons=!practice && ability?.kind==='element' ? game.gate(id).reasons : [];
       const blocked=reasons[0] || (!practice && !learned && ability && !A.weightTotal(game.config,id) ? '此键招式全部停用' : '');
@@ -689,7 +781,7 @@
       return el;
     });
     restoreFocus(wrap,focus);
-    byId('recoverKit').hidden=watching || hasSkill;
+    byId('recoverKit').hidden=watching || !!trial || hasSkill;
   }
   function activate(index,token) {
     if(watching || tuning || bindings.has(token)) return;
@@ -700,8 +792,17 @@
     }
     advance(performance.now());
     bindings.set(token,index);
-    stamps[index]=performance.now()+110;
-    if(!game.press(index)) {
+    if(game.press(index)) {
+      stamps[index]=performance.now()+110;
+      if(trial) {
+        // Save the accepted branch before recovery clears it. An already
+        // armed weapon can spend only two keys on a three-key study.
+        const used=game.state.practiceCast?.used;
+        const keys=used?.length ? used.map(edge=>edge.slot+1) : [index+1];
+        trial.trace={edge:game.state.history.at(-1),keys:keys.join(' → ')};
+      }
+    } else {
+      stamps[index]=0;
       // The engine records the rejected edge and invalidates a guided prefix.
       if(!practiceKit() && !game.config.slots[index]) {open('skills');return;}
       const event=game.state.events.at(-1);
@@ -715,7 +816,8 @@
     if(sync) advance(performance.now());
     const x=Number(bindings.has('KeyD'))-Number(bindings.has('KeyA'));
     const y=Number(bindings.has('KeyS'))-Number(bindings.has('KeyW'));
-    const dx=drag?.dx || x,dy=drag?.dy || y;
+    const pointing=drag && (drag.dx || drag.dy);
+    const dx=pointing ? drag.dx : x,dy=pointing ? drag.dy : y;
     if(dx || dy) owner.classList.add('moved');
     game.move(dx,dy);
     for(const [i,key] of [...byId('keys').children].entries()) key.classList.toggle('held',bindings.has(moves[i]));
@@ -729,9 +831,11 @@
     if(!drag || drag.id!==e.pointerId) return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     const length=Math.hypot(dx,dy);
-    drag.dx = length>5 ? Math.round(dx/length*16) : 0;
-    drag.dy = length>5 ? Math.round(dy/length*16) : 0;
-    byId('thumb').style.transform='translate('+drag.dx+'px,'+drag.dy+'px)';
+    // Round only the thumb artwork. The game normalizes the actual pointer vector.
+    drag.dx = length>5 ? dx : 0;
+    drag.dy = length>5 ? dy : 0;
+    const radius=length>5 ? 16/length : 0;
+    byId('thumb').style.transform='translate('+Math.round(dx*radius)+'px,'+Math.round(dy*radius)+'px)';
     updateMove();
   }
   function pointerStart(e) {
@@ -829,22 +933,22 @@
     const locked=watching || tuning || document.hidden || (browsing && tierMobile.matches);
     const offer=locked ? null : game.offer?.();
     const keys=offer?.keys || [], ready=keys.length>0;
-    const fraction=ready ? Math.min(1,Math.max(0,offer.left/offer.total)) : 0;
+    // Ordinary joins keep their key prompts. Only the engine's stretched
+    // third-input window gets a countdown, gauge and focus indicator.
+    const slowed=ready && offer.rate<1;
+    const fraction=slowed ? Math.min(1,Math.max(0,offer.left/offer.total)) : 0;
     guideInput(s,ready);
     offerPanel.hidden=!ready;
-    focusToggle.classList.toggle('running',ready && !s.paused && offer.rate<1);
-    if(ready) {
-      const label=(s.paused ? '继续后按 ' : '按 ')+keys.map(i=>i+1).join(' 或 ');
-      if(offerKeys.textContent!==label) offerKeys.textContent=label;
-      // The general playback multiplier changes real-time duration. The
-      // offer's world rate never scales the input window a second time.
-      const time=(offer.left/(A.Hz*speed)).toFixed(2)+' 秒';
+    focusToggle.classList.toggle('running',slowed && !s.paused);
+    if(ready || offerKeys.textContent) {
+      const prompt=ready ? (s.paused ? '继续后按 ' : '按 ')+keys.map(i=>i+1).join(' 或 ') : '';
+      if(offerKeys.textContent!==prompt) offerKeys.textContent=prompt;
+      // Only playback speed scales the remaining input time.
+      const time=slowed ? (offer.left/(A.Hz*speed)).toFixed(2)+' 秒' : '';
       if(offerTime.textContent!==time) offerTime.textContent=time;
+      gauge.hidden=offerTime.hidden=!slowed;
       gauge.setAttribute('aria-valuenow',String(Math.round(100*fraction)));
       gaugeBar.style.transform='scaleX('+fraction+')';
-    } else if(offerKeys.textContent) {
-      offerKeys.textContent=offerTime.textContent='';
-      gauge.setAttribute('aria-valuenow','0');
     }
     const held=[...bindings.values()];
     for(const [index,button] of dock.entries()) {
@@ -866,8 +970,10 @@
       const book=window.ArenaRecipes(game.config);
       const route=latest.routeId && (book.learned.byId.get(latest.routeId) || book.byId.get(latest.routeId));
       label=route ? '连招 · '+route.name : latest.name || latest.practiceName ||
-        A.skillLibrary?.ability(latest.abilityId)?.name || A.outcomeById(latest.outcomeId)?.name || '';
+        game.library?.ability(latest.abilityId)?.name || A.outcomeById(latest.outcomeId)?.name || '';
+      if(trial?.trace?.edge===latest) label+=' · '+trial.trace.keys;
     }
+    if(!ready && !cue)label=stateHint(s,latest)||label;
     if(hint.textContent!==label) hint.textContent=label;
     hint.hidden=ready || !!cue || !label;
   }
@@ -959,6 +1065,7 @@
   function confirmRoutes(host) {
     const revision=routeRevision;
     host.innerHTML='<p id="routeSummary"></p>'+
+      (trial ? '<p>试招将结束，重新载入后使用试招前的配招。</p>' : '')+
       '<p>确认同步会结束本轮，保留兼容的创造模式招式键位。临时布置、规则试验值和未记住的加点会清空。已保存的记录仍在，旧回放可能需要原版招式。</p>'+
       '<div class="route-actions"><button type="button" class="minor" id="cancelRoutes">暂不载入</button>'+
       '<button type="button" class="primary" id="confirmRoutes">重新载入</button></div>';
@@ -985,6 +1092,7 @@
   byId('changes').onclick=()=>{
     if(fieldError) {notify(fieldError);return;}
     if(!pendingField) return;
+    if(trial) {notify('退出试招后再应用新地图');return;}
     if(watching || records.capturing) {notify('结束回放或录制后再应用');return;}
     try {
       A.loadField(pendingField);

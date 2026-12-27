@@ -212,6 +212,7 @@ function routeIndex(rows, sources) {
 // Only direct sample scripts registered by the engine can join a page.
 // Keep paths exact on Windows too. The manifest never authorizes traversal.
 const legacy = new Set(['../Lab/stage.js', '../Lab/figure.js', '../Kinetics/poses.js']);
+const trialScripts = Object.freeze(['core/trial-delivery.js','core/trials.js']);
 function registeredModules(root) {
   const file = path.join(root, 'workspaces.json');
   try {
@@ -224,7 +225,7 @@ function registeredModules(root) {
     const samples = relative(paths.filter(p => typeof p === 'string' &&
       /^Arena\/samples\/[a-z][a-z0-9_-]*\.js$/.test(p)));
     const shared = relative([...paths, ...(manifest.tasks.play?.requires || [])].filter(p =>
-      typeof p === 'string' && /^Arena\/(?:(?:core|ui)\/[\w-]+|samples\/(?:tiers|designs|builds))\.js$/.test(p)));
+      typeof p === 'string' && /^Arena\/(?:core|ui)\/[\w-]+\.js$/.test(p)));
     for (const name of legacy) if (paths.includes(name.slice(3))) shared.push(name);
     return {samples:new Set(samples), shared};
   } catch { throw Error('请检查 workspaces.json 中的引擎脚本登记'); }
@@ -265,7 +266,7 @@ function libraryMonitor(root) {
         hashes.set(name,record.digest);
         return record.text;
       }catch{
-        throw Error('入库招式缺少文件或脚本有误 · Arena/'+name);
+        throw Error('招式文件缺失或脚本有误 · '+path.posix.join('Arena',name));
       }
     }
     const text=read(libraryFile);
@@ -274,9 +275,9 @@ function libraryMonitor(root) {
     try{raw=JSON.parse(match[1]);}
     catch{throw Error('入库清单格式有误 · Arena/'+libraryFile);}
     const rows=libraryReader.Arena.compileLibrary(raw);
-    // Changes to bindings, dispatch or the picker are significant even when
-    // the approval list is unchanged. Draft samples remain outside this set.
-    for(const name of new Set([artReader,skillReader,...shared]))read(name);
+    // Watch every registered sample, including pending studies. Only the
+    // approval file can put a record into the separate approved index.
+    for(const name of new Set([artReader,skillReader,...shared,...samples]))read(name);
     const bodies=new Set(catalog.catalog.abilities.filter(a=>a.kind==='body').map(a=>a.id));
     const abilities=new Map();
     for(const row of rows)for(const def of row.abilities){
@@ -378,7 +379,7 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
     return fs.readFileSync(file, 'utf8');
   };
   const scripts = new Set();
-  const {samples} = registeredModules(root);
+  const {samples,shared} = registeredModules(root);
   const modules = catalogSources.keys();
   const script = source => {
     if (/<\/script/i.test(source)) throw Error('Unexpected script terminator');
@@ -410,6 +411,8 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
       }
       const source = read(name);
       const expected=desktop && routeSnapshot.library?.hashes.get(name);
+      if(desktop && routeSnapshot.library && !expected && (samples.has(name) || trialScripts.includes(name)))
+        throw Error('Registration changed during assembly');
       if(expected && hash(source)!==expected)throw Error('Library changed during assembly');
       // Verify the exact strings being sent, even if a save landed after the
       // scan. A fresh launch with rejected JSON still gets the built-in page.
@@ -428,6 +431,15 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
        order.indexOf(libraryFile)>order.indexOf(artReader) || order.indexOf(artReader)>=i)
       throw Error('Unexpected Arena skill library order');
   }
+  // Older distributions may have no trial scripts or just delivery. A
+  // registered trial picker always needs delivery first, before the UI.
+  if(trialScripts.some(name=>shared.includes(name) || scripts.has(name))){
+    const order=[...scripts], i=order.indexOf('core/practice.js');
+    if(i<0 || order.slice(0,i).some(name=>name.startsWith('ui/')) ||
+       !shared.includes(trialScripts[0]) || trialScripts.some((name,j)=>
+         shared.includes(name)!==scripts.has(name) || (scripts.has(name) && order[i+1+j]!==name)))
+      throw Error('Unexpected Arena trial script order');
+  }
   if(desktop && routeSnapshot.library){
     for(const name of routeSnapshot.library.hashes.keys()){
       if(!scripts.has(name))throw Error('Missing library dependency: '+name);
@@ -436,4 +448,4 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
   return {html, revision: hash(html).slice(0, 16)};
 }
 
-module.exports = {bundle, readField, readRoutes, readRouteBatch, etag, routeMonitor, routeLimits};
+module.exports = {bundle, readField, readRoutes, readRouteBatch, etag, routeMonitor, routeLimits, trialScripts};

@@ -67,11 +67,40 @@ for (const row of L.combos) {
     assert.equal(g.state.player.z,0);
     assert.equal(JSON.stringify(g.config),before);
     assert(!g.state.events.some(e=>e.type==='mastery_contribution'));
-    assert(g.tape().rules.startsWith('[6,'));
+    assert(g.tape().rules.startsWith('[12,'));
     if (['rising','falling','drive','briar','thunder','tide'].includes(row.id))
       assert(hits(g).some(e=>e.routeId===id),'default encounter miss · '+row.id);
     replay(g);layouts++;
   }
+}
+
+// Reordered layouts put the second press on key 3 and the third on key 1.
+// Pin the authored spans for these six fixtures only. Take the final legal
+// edge of each prompt after checking every tick of both types of window.
+for (const id of ['rising','falling','drive','briar','thunder','tide']) for (const window of [7,73]) {
+  const {path}=L.combo(id);
+  const slots=path.length===3 ? [path[2],path[0],path[1]] : [path[1],null,path[0]];
+  const g=make(slots,5,{window}), s=g.state;
+  keys(g,[path[0]]);
+  for (let step=1;step<path.length;step++) {
+    wait(g,()=>g.offer());
+    assert.equal(s.clock,s.tick,id+' slowed before the final decision');
+    const span=Math.min(window,step===2 && id==='tide' ? 10 : 12);
+    const total=step===2 ? window : span, tick=s.tick;
+    for (let n=0;n<total;n++) {
+      if (n) g.step();
+      assert.deepEqual(g.offer(),{keys:[slots.indexOf(path[step])],left:total-n,total,rate:span/total});
+      assert.equal(s.tick-tick,Math.floor(n*span/total));
+      if (s.sequence) assert.equal(s.sequence.worldRate,span/total);
+    }
+    keys(g,[path[step]]);
+    assert.equal(g.offer(),null);
+  }
+  assert.equal(routes(g).at(-1).routeId,'skill.'+id);
+  const tick=s.tick;
+  g.step(250);
+  assert.equal(s.tick,tick+250,'a consumed decision cannot slow the recovery');
+  replay(g);
 }
 
 // Every learned component is individually equipable and tier-gated. Keep
@@ -87,7 +116,15 @@ for (const row of L.abilities) {
   keys(g,[row.id]);g.step();
   assert.equal(g.state.sequence.id,row.studyId);
   assert(!g.state.practiceId && !g.state.practiceCast.routeId);
-  wait(g,()=>!g.state.practiceCast);
+  for (let n=0;g.state.practiceCast && n<900;n++) {
+    const {tick,stop}=g.state;
+    assert.equal(g.offer(),null);
+    g.step();
+    assert.equal(g.state.tick,tick+(stop ? 0 : 1),row.id+' only pauses for hit stop');
+  }
+  assert(!g.state.practiceCast);
+  // The cast can finish before the released projectile reaches the target.
+  if (g.state.tails) wait(g,()=>!g.state.tails?.length);
   if (mark) assert(hits(g).some(e=>e.targetId===mark && e.outcomeId===row.id));
   assert(!routes(g).length);
   g.configure({mode:'growth'});
@@ -140,7 +177,8 @@ for (const [main,solo] of [['thunder','thunderseed'],['tide','tidecall']]) {
   keys(g,[solo]);wait(g,()=>g.offer());
   g.step(g.offer().total);
   assert(!g.offer());assert.equal(g.state.sequence.id,solo);
-  wait(g,()=>g.state.sequence?.t===m.contact);
+  wait(g,()=>g.state.sequence?.t===m.contact ||
+    g.state.tails?.some(t=>t.sequence.id===solo && t.sequence.t===m.contact));
   assert(!routes(g).length);g.step(200);
   keys(g,row.path.slice(0,2));wait(g,()=>g.offer());
   assert.equal(g.offer().total,72);
@@ -158,6 +196,30 @@ for (const [main,solo] of [['thunder','thunderseed'],['tide','tidecall']]) {
   const hand=A.performance.hand(g.state.player,g.state.sequence);
   close(g.state.sequence.projectile.x,hand.x);close(g.state.sequence.projectile.y,hand.y);
   assert(!routes(g).length);replay(g);
+}
+
+// A missing, disabled or interrupted third step cannot leave a slow clock.
+{
+  const path=L.combo('thunder').path;
+  for (const edit of [{slots:[path[0],path[1],null]},{learnedRoutes:{thunder:false}}]) {
+    const g=make(edit.slots || path,5,edit);
+    keys(g,[path[0]]);
+    for (let n=0;n<180;n++) {assert.equal(g.offer(),null);g.step();}
+    assert.equal(g.state.tick,180);
+    replay(g);
+  }
+  for (const edit of [{learnedRoutes:{thunder:false}},{tier:4},{focus:false}]) {
+    const g=make(path,5,{window:73});
+    keys(g,path.slice(0,2));wait(g,()=>g.offer());
+    assert.equal(g.offer().rate,12/73);
+    g.step(7);g.configure(edit);
+    if (edit.focus===false) assert.deepEqual(g.offer(),{keys:[2],left:11,total:12,rate:1});
+    else assert.equal(g.offer(),null);
+    const tick=g.state.tick;
+    g.step(40);
+    assert.equal(g.state.tick,tick+40);
+    replay(g);
+  }
 }
 
 // Canvas geometry in both production passes on off-axis, relocated actors.
@@ -233,16 +295,17 @@ A.direction=original;
   const mark=g.place(466,232);assert(mark);
   keys(g,['tidecall']);g.step(60);assert(!g.state.hits);
   wait(g,()=>g.state.hits>0);
-  assert.equal(g.state.sequence.targetId,mark);
-  assert(g.state.sequence.impactAt<80);g.step(36);
+  const wave=g.state.sequence || g.state.tails.find(t=>t.sequence.id==='tidecall').sequence;
+  assert.equal(wave.targetId,mark);
+  assert(wave.impactAt<80);g.step(36);
   assert(g.state.targets[0].x>512);replay(g);
 }
 
 // Only signatures for the enrolled slots and their available combos enter a
-// v6 take. A pure physical attempt keeps v4. Validate mid-attempt swaps too.
+// v12 take. A pure physical attempt keeps v10. Validate mid-attempt swaps too.
 {
   const g=make(['jump','attack','dash']);
-  assert(g.tape().rules.startsWith('[4,'));
+  assert(g.tape().rules.startsWith('[10,'));
   g.configure({slots:['jump','orb','dash']});keys(g,['dash','orb','jump']);g.step(44);
   const tape=g.tape();
   assert.deepEqual(Object.keys(tape.skills).sort(),['orb','skill.rising']);
@@ -255,6 +318,62 @@ A.direction=original;
     } finally {track.contact=before;}
   }
   g.configure({slots:['dash','jump','orb']});assert(!g.state.practiceCast);replay(g);
+}
+
+// Delayed presses and observed poses from the pre-change v4/v5/v6 engine.
+// Each second edge is well outside today's ordinary window. Reuse only the
+// map/catalog envelope, never ask today's offer when to place an old input.
+for (const {version,preset,slots,edges,cue,duration,tick,x,z=0,pose,route} of [
+  {version:4,slots:['dash','attack','jump'],edges:[[0,0],[60,1]],cue:20,
+    duration:159,tick:125,x:446,route:'drive'},
+  {version:5,preset:'rising',slots:['dash','attack','jump'],edges:[[0,0],[65,1],[131,2]],cue:25,
+    duration:230,tick:162,x:456.2825,pose:161,route:'practice.rising'},
+  {version:6,slots:['dash','thunderfall','thunderseed'],edges:[[0,2],[79,0],[143,1]],cue:39,
+    duration:242,tick:174,x:443.6388598313361,z:40.01817453311287,pose:173,route:'skill.thunder'},
+  {version:6,slots:['windpunch','dash','jump'],edges:[[0,1],[60,0]],cue:20,
+    duration:159,tick:125,x:458,route:'skill.drive'}
+]) {
+  const seed=make(slots,5,{weights:{slide:0},window:73});
+  if (preset) assert(seed.practice(preset));
+  const tape=seed.tape(), current=tape.rules;
+  assert(current.startsWith('['+(version+6)+','));
+  tape.rules='['+version+current.slice(current.indexOf(','));
+  for (const key of Object.keys(tape.skills || {})) tape.skills[key]=A.practice.skillSignature(key,true);
+  tape.commands.push(...edges.map(([at,slot])=>({at,type:'press',slot})));
+  tape.duration=duration;
+  const g=A.create(), second=edges[1][1];
+  g.replay(tape);g.step(cue);
+  assert.deepEqual(g.offer(),{keys:[second],left:73,total:73,rate:12/73});
+  g.step(39);
+  assert.equal(g.offer().left,34);assert.equal(g.state.tick,cue+6);
+  g.step(duration-g.state.clock);
+  assert(!g.state.replaying);
+  assert.equal(g.state.tick,tick);close(g.state.player.x,x);close(g.state.player.z,z);
+  assert.equal(g.state.sequence?.t,pose);
+  assert.deepEqual(routes(g).map(e=>e.routeId),[route]);
+  assert.deepEqual(g.tape(),tape);
+
+  // Stopping midway hands control back on the same tape. Its appended
+  // commands must still round-trip against the original time base.
+  g.replay(tape);g.step(cue+2);g.stopReplay();
+  assert.equal(g.offer().left,71);
+  g.step(38);assert(g.press(second));g.step(9);
+  const resumed=g.tape();
+  assert.equal(resumed.rules,tape.rules);
+  const copy=A.create();copy.replay(resumed);copy.step(resumed.duration);
+  assert.deepEqual(copy.state,g.state);
+
+  // reset() and loading a modern take on the same object both restore 1x.
+  g.reset({keepTargets:true});
+  assert.equal(g.tape().rules,current);
+  assert(g.press(edges[0][1]));g.step(cue);
+  const ordinary={keys:[second],left:12,total:12,rate:1};
+  assert.deepEqual(g.offer(),ordinary);
+  const fresh=g.tape();
+  g.replay(tape);g.step(duration);
+  g.replay(fresh);g.step(cue);
+  assert.deepEqual(g.offer(),ordinary);
+  g.step(12);assert.equal(g.state.tick,cue+12);assert.equal(g.offer(),null);
 }
 
 // Exercise the actual desktop key, alternative key and pointer edge handlers.

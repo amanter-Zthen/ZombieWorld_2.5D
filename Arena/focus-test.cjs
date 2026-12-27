@@ -29,9 +29,20 @@ function draw(state,config) {
   equal(stack.length,0);
   return commands;
 }
-const street=A.create({config:{guided:true,focus:true,window:72}});
+const options={config:{mode:'free',guided:true,focus:true,window:72}};
+const early=A.create(options);
+ok(early.press(0));
+for(let i=0;i<90 && !early.offer();i++) early.step();
+equal(early.offer().rate,1);
+equal(early.offer().total,12);
+const start=early.state.tick;
+early.step(5);equal(early.state.tick,start+5);
+ok(early.press(1),'ordinary-speed second input is still accepted');
+
+const street=A.create(options);
 draw(street.state,street.config); // Cache static scenery.
 ok(street.press(0));
+ok(street.press(2)); // The buffered jump leaves the last key of a triple open.
 for(let i=0;i<90 && !street.offer();i++) street.step();
 equal(street.offer().rate,A.focusRate(street.config));
 const still=draw(street.state,street.config);
@@ -57,19 +68,26 @@ for (const id of ['rising','falling','drive','orb']) {
   deepEqual(on.inputs,off.inputs);
   equal(on.frames.length,off.frames.length);
   const min=cut=>Math.min(...cut.frames.map(f=>f.sequence.worldRate));
-  const low=min(on);
+  const low=min(on), triple=on.inputs.length===3;
   rates.push(low);
-  ok(low>0 && low<.5);
   equal(min(make({window:1})),1);
   equal(min(make({window:12})),1);
-  ok(min(make({window:24}))>low);
-  ok(min(make({window:240}))<low);
   equal(min(make({window:240,focus:false})),1);
+  if(triple){
+    ok(low>0 && low<.5);
+    ok(min(make({window:24}))>low);
+    ok(min(make({window:240}))<low);
+  }else{
+    equal(low,1);
+    deepEqual(on.frames,off.frames);
+    deepEqual(make({window:240}).frames,off.frames);
+  }
   for (const [t,f] of on.frames.entries()) {
     const q=f.sequence, normal=off.frames[t], prev=on.frames[t-1];
     equal(q.t,t);
     equal(normal.sequence.worldTick,t); equal(normal.sequence.worldRate,1);
     ok(q.worldRate>0 && q.worldRate<=1);
+    if(!triple || t<on.inputs[1].at || t>=on.inputs[2].at)equal(q.worldRate,1,id+' frame '+t);
     near(q.worldTick,prev?prev.sequence.worldTick+q.worldRate:0);
     if(prev) ok(Math.abs(q.worldRate-prev.sequence.worldRate)<.15);
     deepEqual(f.player,normal.player);
@@ -83,10 +101,12 @@ for (const id of ['rising','falling','drive','orb']) {
         ok(prev.fx.some(old=>old.x===cue.x && Math.abs(old.age+q.worldRate-cue.age)<1e-9));
     }
   }
+  if(!triple)continue;
   const t=on.frames.findLastIndex(f=>f.sequence.worldRate===low);
   const frame=on.frames[t];
   ok(t>2 && t<on.contact);
-  ok(frame.sequence.worldTick<t-5);
+  const third=on.inputs[2].at;
+  ok(on.frames[third].sequence.worldTick<third-5);
   notDeepEqual(A.performance.hand(frame.player,frame.sequence),
     A.performance.hand(on.frames[t-3].player,on.frames[t-3].sequence));
   // All layers muted. Only swap the world clock, keeping the pose unchanged.
@@ -98,7 +118,7 @@ for (const id of ['rising','falling','drive','orb']) {
   deepEqual(make().frames[t],frame);
 }
 near(rates[0],A.focusRate(street.config));
-equal(new Set(rates).size,4);
+equal(new Set(rates).size,3);
 
 // The earth decision plays ten grounded poses over the configured budget.
 // Its buffered rehearsal cues never open a second live input window.
@@ -147,6 +167,24 @@ function checkDecision() {
   }
   const probe=Symbol('invalid decision');
   try{
+    // Inherited timing data cannot grant focus to a short branch. A reordered
+    // three-input path gets its own window, even when its final key is 1.
+    for(const inputs of [[[3,'solo',0]],[[1,'start',0],[3,'finish',74]]]){
+      A.arts[probe]={study:{...study,inputs}};
+      const short=A.sequence.cut(probe);
+      deepEqual(short.timeline,off.timeline);
+      ok(short.frames.every(f=>f.sequence.worldRate===1 && f.sequence.worldTick===f.tick));
+    }
+    const inputs=[[3,'start',0],[2,'next',66],[1,'finish',73]];
+    A.arts[probe]={study:{...study,inputs}};
+    const clipped=A.sequence.cut(probe);
+    equal(clipped.timeline.indexOf(66),66);
+    equal(clipped.timeline.indexOf(73),66+72);
+    for(const {sequence:q} of clipped.frames)equal(q.worldRate,q.t>=66 && q.t<73?7/72:1);
+    A.arts[probe]={study:{...study,inputs,decisionSpan:[5,17]}};
+    const outside=A.sequence.cut(probe);
+    deepEqual(outside.timeline,off.timeline);
+    ok(outside.frames.every(f=>f.sequence.worldRate===1));
     for(const decisionSpan of [null,[64],[64,74,75],[-1,74],[64,64],[74,64],[64,74.5],[64,130],[64,232]]){
       A.arts[probe]={study:{...study,decisionSpan}};
       throws(()=>A.sequence.cut(probe),/decisionSpan/);
@@ -166,4 +204,4 @@ for (const id of ['mass','light','sparks','strike','dive-cracks','dive-crown','d
   deepEqual(solo(130,[id]),solo(130,[]));
 }
 A.direction.apply('falling',null);
-console.log('Arena focus passed: live clock, pause, replay, four rate curves, earth decision budgets, cursor remapping, bare rendering and B contact layers.');
+console.log('Arena focus passed: ordinary early cues, final decisions, pause, replay, earth budgets, cursor remapping, bare rendering and B contact layers.');

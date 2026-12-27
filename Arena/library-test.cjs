@@ -18,7 +18,7 @@ function register(A,ready) {
   const id='guest-arc-47';
   if(Object.hasOwn(A.arts,id))throw Error('Fixture ID already in use');
   A.arts[id]={
-    id,title:'试演弧步',tier:2,element:'E-03',kind:'combo',ready,
+    id,title:'试演弧步',tier:2,element:'E-03',kind:'combo',ready,source:'Arena/samples/guest-arc.js',
     idea:'移步引潮，落地出拳',scale:'近身',poseNote:'起跳后沉肩',
     inputSources:[{key:3,branch:'rush',detail:'横冲起步'},{key:1,ability:'tidecall',detail:'借潮出拳'}],
     study:{
@@ -34,7 +34,13 @@ function register(A,ready) {
     }
   };
 }
-function load(ready,approval,damage) {
+function physical(api){
+  const art=api.arts[id];
+  art.element='E-08';
+  art.inputSources[1]={key:1,branch:'jump',detail:'跃起落地'};
+  art.study.inputs[1]=[1,'跳跃',16];
+}
+function load(ready,approval,damage,author) {
   const ctx=vm.createContext({structuredClone});
   ctx.window=ctx;
   for(const file of scripts) {
@@ -42,13 +48,9 @@ function load(ready,approval,damage) {
     const code=file===source?'('+register+')(Arena,'+ready+');':read(file);
     if(file===projection && damage)damage(ctx.Arena);
     vm.runInContext(code,ctx,{filename:file,timeout:3000});
+    if(file===source && author)author(ctx.Arena);
     // Reuse the fixture with a purely physical second key for tape migration.
-    if(file===source && approval?.element==='E-08'){
-      const art=ctx.Arena.arts[id];
-      art.element='E-08';
-      art.inputSources[1]={key:1,branch:'jump',detail:'跃起落地'};
-      art.study.inputs[1]=[1,'跳跃',16];
-    }
+    if(file===source && approval?.element==='E-08')physical(ctx.Arena);
     if(file===registry && approval)ctx.Arena.approvedSkills.push(approval);
     if(file===projection && damage)return ctx.Arena.skillLibrary;
   }
@@ -77,6 +79,31 @@ for(const api of [draft,pending]){
   assert.equal(api.skillLibrary.combo(id),undefined);
 }
 assert.equal(draft.artInputs.inspect(id).status,'invalid');
+// Registering the study is enough for a private trial. Approval moves it
+// out of the trial queue and into the ordinary learned library.
+assert(!draft.trials.prepare(id).ok && !A.trials.prepare(id).ok);
+{
+  const plan=pending.trials.prepare(id),route='skill.'+id;
+  assert(plan.ok && !plan.revision && !pending.trialDelivery.has(id));
+  assert.deepEqual([...plan.path],row.path);
+  assert.deepEqual([...plan.slots],['dash','tidecall','attack']);
+  assert.equal(plan.library.combo(id).delivery,'strike');
+  assert.equal(plan.library.combo(id).source,'Arena/'+source);
+  assert.equal(plan.library.ability('tidecall'),pending.skillLibrary.ability('tidecall'));
+  const live=pending.create({mapId:'city-07',config:{weights:{rush:100,slide:0}}});
+  const before=JSON.stringify(live.state), {game,dispose}=pending.createTrial(live,plan);
+  game.configure({slots:['tidecall','attack','dash']});
+  assert(game.gate(route).ok && game.press(2) && game.press(0));
+  game.step(25);
+  assert.equal(game.state.sequence?.id,id);
+  assert(game.state.sequence.trial && !game.state.practiceId);
+  game.step(80);
+  assert(!game.state.sequence && !game.state.practiceCast);
+  assert.throws(()=>pending.validateTape(game.tape()));
+  dispose();
+  assert.equal(JSON.stringify(live.state),before);
+  assert(!pending.practice.skillSignature(route) && !pending.skillLibrary.combo(id));
+}
 const report=pending.artInputs.inspect(id);
 assert.equal(report.status,'complete',report.issues.join(' / '));
 assert.deepEqual(Array.from(report.rows,r=>[r.key,r.kind,r.label]),[[3,'body','位移'],[1,'element','引潮']]);
@@ -158,7 +185,7 @@ function draw(game){
       if(key in obj)return obj[key];
       return (...args)=>{
         if(key==='createLinearGradient'||key==='createRadialGradient')return {addColorStop(){}};
-        if(key==='fillRect' && args[0]===402 && args[1]===232 && args[2]===7 && args[3]===3)marks++;
+        if(key==='fillRect' && args[0]===game.state.player.x && args[1]===232 && args[2]===7 && args[3]===3)marks++;
       };
     }
   });
@@ -185,17 +212,20 @@ for(const mode of ['hit','miss','drop']){
   assert(g.gate(route).ok && !s.practiceId);
   const config=JSON.stringify(g.config);
   for(const t of [...s.targets])assert(g.remove(t.id));
-  const target=g.place(s.player.x+100,s.player.y+(mode==='hit'?0:60));
+  // The native dash now completes its physical sweep. Put this target
+  // outside that sweep so a hit proves contact from the authored punch.
+  const target=g.place(s.player.x+140,s.player.y+(mode==='hit'?0:60));
   assert(target && g.press(1));
   if(mode!=='drop'){
     assert(g.press(2));
-    g.step(17);
+    assert(s.practiceCast.transfer && !s.sequence);
+    for(let n=0;n<48 && !s.sequence;n++)g.step();
     assert.equal(s.sequence.id,id);
     assert(s.sequence.live);
     assert.equal(s.sequence.t,16);
-    assert.equal(s.player.x,402);
+    assert.equal(s.player.x,438);
     assert.equal(draw(g),1);
-    g.step(art.study.contact-17);
+    g.step(art.study.contact-s.sequence.t-1);
     assert.equal(s.hits,0);
     g.step();
     assert.equal(s.sequence.t,art.study.contact);
@@ -220,7 +250,7 @@ for(const mode of ['hit','miss','drop']){
   assert(!g.gate(route).ok);
   assert.equal(events('mastery_contribution').length,0);
   const replay=A.create(),tape=JSON.parse(JSON.stringify(g.tape()));
-  assert(tape.skills[route] && tape.skills.tidecall && !tape.commands.some(c=>c.type==='practice'));
+  assert(tape.rules.startsWith('[12,') && tape.skills[route] && tape.skills.tidecall && !tape.commands.some(c=>c.type==='practice'));
   replay.replay(tape);replay.step(tape.duration);
   assert.deepEqual(replay.state,s);
   assert.throws(()=>pending.validateTape(tape));
@@ -230,6 +260,15 @@ for(const mode of ['hit','miss','drop']){
 // new slot ID. Record its signature going forward. Preserve historical
 // dispatch for takes made before the same keys acquired a learned branch.
 {
+  const preview=load(stamp,null,null,physical),plan=preview.trials.prepare(id);
+  assert(plan.ok && !preview.skillLibrary.combo(id));
+  assert.deepEqual([...plan.path],['dash','jump']);
+  const trial=preview.createTrial(preview.create(),plan);
+  assert(trial.game.press(0) && trial.game.press(1));
+  trial.game.step(25);
+  assert.equal(trial.game.state.sequence?.id,id);
+  assert(trial.game.state.sequence.trial);
+  trial.dispose();
   const body=load(stamp,{...row,element:'E-08',extras:['catalog'],
     path:['dash','jump'],street:['jump','rush','start']});
   const key='skill.'+id, config={mode:'free',tier:2,guided:true,slots:['dash','jump',null]};
@@ -240,19 +279,39 @@ for(const mode of ['hit','miss','drop']){
   }
   const current=body.create({config}), tape=play(current);
   assert(current.gate(key).ok && current.state.events.some(e=>e.type==='route' && e.routeId===key));
-  assert(tape.rules.startsWith('[6,') && tape.skills[key],'physical-only learned path must be signed');
+  assert(tape.rules.startsWith('[12,') && tape.skills[key],'physical-only learned path must be signed');
   assert.throws(()=>pending.validateTape(tape),'missing physical-only route');
   assert.throws(()=>A.validateTape(tape),'same ID with a different path');
   const same=body.create();
   same.replay(tape);same.step(tape.duration);
   assert.deepEqual(same.state,current.state);
-  for(const version of [3,4,5]){
+  // The earlier learned format signed this same study before the native
+  // dash handoff. Pin the old checksum independently of the current writer.
+  for(const version of [6,9]){
+    const old={...tape,rules:tape.rules.replace(/^\[12,/, '['+version+','),skills:{[key]:'284-adac8712'}};
+    const replay=body.create();
+    replay.replay(old);replay.step(17);
+    assert.equal(replay.state.sequence?.t,16);
+    assert.equal(replay.state.player.x,402);
+    replay.step(old.duration-17);
+    assert.equal(replay.state.player.x,435);
+    assert(replay.state.events.some(e=>e.type==='route' && e.routeId===key));
+    assert.throws(()=>pending.validateTape(old));
+  }
+  for(const version of [3,4,5,7,8,10,11]){
     const original=pending.create({config:{...config,guided:version!==3}});
-    if(version===5)assert(original.practice('briar') && original.practice(null));
+    if([5,8,11].includes(version))assert(original.practice('briar') && original.practice(null));
     const old=play(original), replay=body.create();
+    // Compare the same historical motion protocol before and after approval.
+    // Newer guidance records air steering even when the stick is centred.
+    if([4,5,7,8].includes(version))old.rules='['+version+old.rules.slice(old.rules.indexOf(','));
     assert(old.rules.startsWith('['+version+','));
+    const baseline=pending.create();
+    baseline.replay(old);baseline.step(old.duration);
+    assert(!baseline.state.events.some(e=>e.type==='route' && e.routeId===key));
+    if(version===3 || version>=10)assert.deepEqual(baseline.state,original.state);
     replay.replay(old);replay.step(old.duration);
-    assert.deepEqual(JSON.parse(JSON.stringify(replay.state)),JSON.parse(JSON.stringify(original.state)),
+    assert.deepEqual(JSON.parse(JSON.stringify(replay.state)),JSON.parse(JSON.stringify(baseline.state)),
       'new physical route changed v'+version+' playback');
   }
 }
@@ -266,6 +325,11 @@ for(const patch of [{id:'../escape'},{source:'x.js'},{linked:[id]},{street:['sta
 }
 assert.throws(()=>A.compileLibrary([row,row]));
 const {arts,artInputs}=pending,main=arts[id],[dash,basic]=main.inputSources;
+const borrowed=arts.tidecall;
+delete arts.tidecall;
+assert.match(pending.trials.prepare(id).errors.join(' '),/tidecall/);
+arts.tidecall=borrowed;
+assert(pending.trials.prepare(id).ok);
 function invalid(key){
   const result=artInputs.inspect(key);
   assert.equal(result.status,'invalid',key);
@@ -278,17 +342,56 @@ for(const inputSources of [undefined,[],[null,basic],[dash,dash],[basic,dash],
     [dash,{...basic,ability:'absent'}],[dash,{...basic,ability:'thunderfall'}]]){
   arts[id]={...main,inputSources};
   invalid(id);
+  assert(!pending.trials.prepare(id).ok);
 }
+// A proposed combo cannot capture an existing approved sequence. Even a
+// partial projection must retain the ordinary winner and its signature.
+arts[id]={...main,element:'E-02',inputSources:[dash,{...basic,ability:'briarbind'}],
+  study:{...main.study,inputs:[[3,'位移',0],[1,'缠藤',16]]}};
+assert.equal(artInputs.inspect(id).status,'complete');
+assert.match(pending.trials.prepare(id).errors.join(' '),/重复 briar/);
+assert.equal(pending.trials.library(id).combo('briar'),pending.skillLibrary.combo('briar'));
+assert(!pending.trials.library(id).combo(id));
+arts[id]={...main,study:{...main.study,strike:'jump'}};
+assert.match(pending.trials.prepare(id).errors.join(' '),/命中动作/);
+arts[id]={...main,study:{...main.study,strike:undefined}};
+assert.match(pending.trials.prepare(id).errors.join(' '),/判定处理器.*guest-arc-47/);
 for(const inputs of [[[3,'位移',1],[1,'引潮',16]],[[3,'位移',0],[1,'引潮',0]],[[3,'位移',0],[1,'引潮',99]]]){
   arts[id]={...main,study:{...main.study,inputs}};
   invalid(id);
 }
 const single='guest-spark',label=pending.outcomeById('spray').name;
-arts[id]={...main,element:'E-04',study:{...main.study,inputs:[[3,'位移',0],[1,label,16]]},
-  inputSources:[dash,{key:1,single,branch:'spray',tier:1,detail:'引火'}]};
+function link(api,includeSingle){
+  const root=api.arts[id];
+  api.arts[id]={...root,element:'E-04',study:{...root.study,inputs:[[3,'位移',0],[1,label,16]]},
+    inputSources:[root.inputSources[0],{key:1,single,branch:'spray',tier:1,detail:'引火'}]};
+  if(includeSingle)api.arts[single]={...api.arts[id],id:single,parent:id,tier:1,kind:'single',title:label,
+    inputSources:undefined,layers:[...root.layers],study:{...root.study,inputs:[[1,label,0]]}};
+}
+// A new self-described single and its parent have no delivery table,
+// approval, icon or route entry. Both use the existing body strike.
+{
+  const api=load(stamp,null,null,a=>link(a,true)),live=api.create({mapId:'city-07'});
+  for(const key of [id,single]){
+    const plan=api.trials.prepare(id,key);
+    assert(plan.ok,plan.errors.join(' / '));
+    assert.deepEqual([...plan.path],key===id?['dash',single]:[single]);
+    assert.equal(plan.library.ability(single).delivery,'strike');
+    assert.equal(plan.library.combo(id).delivery,'strike');
+    const {game,dispose}=api.createTrial(live,plan);
+    assert(game.press(0));
+    if(key===id)assert(game.press(1));
+    game.step(25);
+    assert.equal(game.state.sequence?.id,key);
+    assert(game.state.sequence.trial);
+    dispose();
+  }
+  assert(!api.skillLibrary.ability(single) && !api.skillLibrary.combo(id));
+}
+link(pending,false);
 invalid(id); // A catalog branch alone cannot substitute for the linked performance.
-arts[single]={...arts[id],id:single,parent:id,tier:1,kind:'single',title:label,
-  inputSources:undefined,layers:[...main.layers],study:{...main.study,inputs:[[1,label,0]]}};
+arts[id]=main;
+link(pending,true);
 assert.equal(artInputs.inspect(single).status,'complete');
 assert.match(artInputs.inspect(id).rows[1].source,/E-04 .*motion\.spray .*M-0010 .*guest-spark .*K1/);
 assert.equal(artInputs.inspect(id).status,'complete');
@@ -302,4 +405,4 @@ const briar=arts.briar;
 arts.briar={...briar,inputSources:main.inputSources,study:{...briar.study,inputs:main.study.inputs}};
 invalid('briar'); // Self-description cannot replace a pinned contract.
 arts.briar=briar;
-console.log('Arena library OK · isolated promotion, shared single, tiers, ordinary slots, hit, miss, dropped cue, physical-only v6 and historical v3–5 replay.');
+console.log('Arena library OK · isolated trial and promotion, shared single, hit, miss, dropped cue, physical-only v12 and v3–11 replay.');

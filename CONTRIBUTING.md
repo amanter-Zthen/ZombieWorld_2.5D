@@ -4,6 +4,30 @@
 
 Agents should do the technical work on behalf of the contributor. Begin with a plain-language description of what will change and how the contributor can judge it. A request for advice or a story idea can go straight to [Issues](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new/choose). An issue is optional for a PR.
 
+**Making a skill?** Go straight to [the studio checkout](#skill-studio), [classify each move](Arena/content/library/README.md#classify-the-move), then follow the [skill PR steps](#skill-pr). A contributor can describe the desired action in one sentence. The agent owns the technical breakdown, real-input checks and explanation of what the creator can try.
+
+## Find a task or move
+
+The [role table](AGENTS.md#route-by-the-contributors-goal) and [manifest](workspaces.json) work directly on GitHub. From a trusted checkout use Node 24. These commands read the current tree and write no files.
+
+```sh
+node tools/guide.cjs
+node tools/guide.cjs action
+node tools/guide.cjs effect --json
+node tools/guide.cjs bases E-06 K4
+node tools/guide.cjs bases 雷 K3 --json
+node tools/guide.cjs moves orb
+node tools/guide.cjs moves E-06 K3
+node tools/guide.cjs moves M-0005 --json
+```
+
+The first command lists task IDs. Select one to see its entry, handoff, files missing from this checkout, references and checks. Expand a sparse checkout only as needed. Both lookup commands execute Arena's built-in scripts in page order.
+
+- `bases` shows the three physical families, their branches and motion IDs, plus approved elemental singles up to a chosen tier. Omit filters for the whole pool. Each `usedBy` list shows existing ordinary combos across tiers for impact review. [Choose what to reuse or create](Arena/content/library/README.md#reuse-or-create-a-base).
+- `moves` searches ordinary singles and combos, trial paths and discipline proposals. Multiple terms narrow results. Use `approved`, `candidate`, `revision` or `proposal` to limit status. Follow the group ID into **招式 → 待审核**. Ordered paths describe setup from neutral. Check [state branches](Arena/content/library/README.md#state-branches) for shorter paths from an active state.
+
+Motion matches cover explicit input bindings. For older choreography and implicit joins, check the [catalog](Arena/samples/catalog.js) and move source as well. Desktop recipe files have their [own loader](Arena/samples/routes/README.md). The older `tools/skills.cjs` checks archived packs.
+
 ## Workspaces
 
 Use the published repository as the upstream. Pick a clean directory per assignment. Preserve an existing full checkout and any uncommitted changes. Read `workspaces.json` for the directory lists, checks and task-specific dependencies. Git cone mode includes the root files and the immediate files of parent directories. Keep the whole relative layout when downloading. The commands below use Git on PATH. Use the installed Git executable in an environment with a managed toolchain.
@@ -17,6 +41,8 @@ git switch -c story/rescue
 node tools/check-project.cjs full
 ```
 
+### Skill studio
+
 **Action, effect and skill production** use the studio workspace. It includes Arena, current system rules, sandbox references and archived trial checks. Heavy map imagery and archived character studies stay outside the working tree.
 
 **Quick playtest.** After extracting the repository, open [Arena/index.html](Arena/index.html) with its sibling folders intact. In **创造模式**, choose a tier and discipline under **招式 → 按阶选招**. Equip individual skills on the ordinary three buttons, then follow their actual key order. Try K5 雷 with 贯星雷梭 → 位移 → 凌霄引雷 or K3 水 with 引潮 → 位移 → 跳跃. To hand someone one offline file, run `node tools/export-sandbox.cjs` with Node 24 and share `WorkspaceData/Share/Linjiang.html`. Rebuild it after changes. The recipient needs only a browser. The file contains the built-in street, skills and training targets, with no local recordings, external route JSON or live directory access. Keep the generated copy out of Git. Use [the desktop launcher](Skills/Open.cmd) to test local file changes.
@@ -26,12 +52,15 @@ git clone --filter=blob:none --sparse --single-branch --branch main https://gith
 cd ZombieWorld-Studio
 git sparse-checkout set --cone Arena Kinetics Skills Field Lab Workbench Play TestRecords tools Coordination Tech Sources Story/Contracts Story/GameSystems Story/Sandbox
 git switch -c skill/my-move
+node tools/guide.cjs skill
 node tools/check-project.cjs studio
 node tools/skills.cjs
 node Kinetics/check.cjs --all
 ```
 
-**Runtime development** uses a small independent checkout. Arena reuses the street, figure, poses and Field file reader. It owns the simulation, input, recording and rendering logic. Keep Kinetics, Workbench and TestRecords for archived regressions. The checks run without starting a desktop session.
+### Runtime development
+
+Use a small independent checkout. Arena reuses the street, figure, poses and Field file reader. It owns the simulation, input, recording and rendering logic. Keep Kinetics, Workbench and TestRecords for archived regressions. The checks run without starting a desktop session.
 
 ```sh
 git clone --filter=blob:none --sparse --single-branch --branch main https://github.com/amanter-Zthen/ZombieWorld_2.5D.git ZombieWorld-Engine
@@ -63,6 +92,13 @@ All profiles run the [story and Arena consistency checks](tools/check-alignment.
 
 A new dependency needs its purpose, version, license, installation steps, offline implications and a matching update to the appropriate manifest. External research links are optional references.
 
+## Skill PR
+
+1. Start from [classification and examples](Arena/content/library/README.md#classify-the-move). Record one line for each independent action, short branch and full chain. Identify the closest existing move, affected consumers and decisions still open. Keep the global three-key limit and all three physical pillars usable.
+2. Follow [the study interface](Arena/INTERFACE.md#input-sources-and-linked-studies) for authored moves. Use [route JSON](Arena/samples/routes/README.md) for a desktop recipe using existing outcomes. Keep proposals and trial calculations in [智能体实验样板](Arena/samples/README.md). Credit external assets and link to their licenses.
+3. Verify [move acceptance](Arena/samples/README.md#move-acceptance) at normal speed. Return the exact **招式 → 待审核** selection and real keys for the playable study. Report a hit, a deliberate miss, reversed direction, dropped and late inputs, ordinary movement and first free action. Test manual remapping and exit. Trial sessions stay outside public tapes. Test replay with affected ordinary loadouts.
+4. Run the studio checks and report any gaps. Include just the source, required bindings, tests and documentation. Keep unrelated experiments and generated output local. [Submit](#submit) for creator review. For an approved revision, follow the [admission checklist](Arena/content/library/README.md#record-the-decision-and-verify-delivery) separately.
+
 ## Story PR
 
 1. **Pre-authoring mandatory checklist:** read in order [navigation & workflow](Story/00_导航与协作规范.md) → [the fifteen rules](Story/03_创作与游戏铁律.md) → [level & instance loop](Story/GameSystems/关卡结构与副本循环.md) → [engine/episode contracts](Story/Contracts/README.md) → the relevant skeleton/volume, [character records](Story/StorySkeleton/人物与阵营档案.md), [world clock](Story/World/00_全球时钟与共同事件.md), [Atlas](Story/MapEngine/Atlas.json), affected [systems](Story/GameSystems/), and [decision ledger](Story/Sandbox/00_待决策与留白.md). Give the author the scene before and after the change, its stable IDs and any spoiler risk.
@@ -70,16 +106,6 @@ A new dependency needs its purpose, version, license, installation steps, offlin
 3. For a main event, faction, map or system change, edit only the source that owns that fact and reference it by ID. Use the navigation document's dependency order and coordinate with other owners. Keep proposals in [Sandbox](Story/Sandbox/00_待决策与留白.md). Preserve retention, design approval and verification separately. CHECKED and PRESERVE alone do not make a proposal LOCKED. Record a creator decision and update the affected owners and links before resolving only the approved scope.
 4. Run the full structural check. Compare the relevant story and gameplay facts manually. For cross-file narrative changes, proposal promotions or a story version lock, follow the independent read-only GPT-6.3 High review step in the story guide. Include its result, or mark it pending for the maintainer. Automated checks cover files and references, not narrative approval.
 5. In the PR include the changed scene, upstream and downstream IDs, affected gameplay, protected boundaries, review state and decisions requested. A prose-only PR can mark playtesting inapplicable. Map changes should describe the affected slice and spoiler restrictions.
-
-## Skill PR
-
-Apply [move acceptance](Arena/samples/README.md#move-acceptance). Show each element on its own and how the first action sets up the last. Include the intended tier and footprint, a miss, a reversal, a late press and a replay. Compare the same buttons in a different order when relevant.
-
-Use [智能体实验样板](Arena/samples/README.md) for unconfirmed content, including trial calculations, presets and rule-mode behavior. Check the owner, source references and dependencies before editing. Keep distinct alternatives under distinct IDs. Report conflicting or missing definitions. Only the creator can confirm an item. When specifically confirmed, promote it in a small separate change with its affected consumers and checks. A sample's test status is independent of its design approval.
-
-Start at [Arena](Arena/README.md) and follow [the interface](Arena/INTERFACE.md). For a new recipe using registered actions, add one [route JSON file](Arena/samples/routes/README.md) in a topic checkout. Change the [catalog](Arena/samples/catalog.js) for new outcomes or motion bindings. Describe the input sequence, eligibility, timing, affected moves, visual source, contacts and recovery. Test the change, its removal and replay. Use `BODY-001` and stable motion IDs before adding stats.
-
-Respect the global three-key cap and the three physical pillars (`BP-ATK`, `BP-DASH`, `BP-JUMP`). Keep experimental controls and story progression separate. [Archived Kinetics packs](Skills/README.md) and their `Skills/Local` workflow belong to the earlier runtime. Use the corresponding archive for existing saves and recordings.
 
 ## Submit
 

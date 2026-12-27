@@ -113,12 +113,15 @@
       {branch:'rush',detail:'带电向前冲刺'},
       {single:'thunderfall',detail:'升空引雷，沿途放电'}
     ]},
-    metal:{element:'E-01',tier:4,slots:[
+    metal:{element:'E-01',tier:3,
+      trialIssue:()=>typeof A.performance?.grip==='function' ? '' : '缺少持刀手部定位',slots:[
       {single:'metalform',detail:'凝刃持刀，下一次攻击改用刀斩'},
       {branch:'jump',detail:'举刃跃起'},
       {branch:'sweep',detail:'横扫为挥臂攻击参考，新编空中金刃下劈'}
     ]},
-    cinder:{element:'E-04',tier:4,slots:[
+    cinder:{element:'E-04',tier:4,
+      trialIssue:()=>typeof A.fire?.paint==='function' && typeof A.performance?.hand==='function' ?
+        '' : '缺少火焰图层或手部定位',slots:[
       {single:'cindercoat',detail:'周身附火，改变跳跃、攻击或位移的表现'},
       {branch:'jump',detail:'带火前跳，不接攻击时落地收势'},
       {branch:'sweep',detail:'借横扫的转肩挥臂，蹬空后撤，离身火焰化凰掠地'}
@@ -132,8 +135,8 @@
     tidecall:{parent:'tide',keys:[1],label:'引潮',tier:2,detail:'引水汇流'},
     thunderseed:{parent:'thunder',keys:[1],tier:3,detail:'蓄雷成梭，向前贯出'},
     thunderfall:{parent:'thunder',keys:[3],tier:4,detail:'独立引雷落地'},
-    metalform:{parent:'metal',keys:[1],label:'凝刃',tier:4,detail:'持刀待发，按 3 用金刃替代徒手横扫'},
-    metalstrike:{parent:'metal',keys:[1,3],tier:4,detail:'持刀后将横扫换成一步斜劈'},
+    metalform:{parent:'metal',keys:[1],label:'凝刃',tier:3,detail:'持刀待发，按 3 用金刃替代徒手横扫'},
+    metalstrike:{parent:'metal',keys:[1,3],tier:3,detail:'持刀后将横扫换成一步斜劈'},
     metalcut:{parent:'metal',keys:[1,2,3],tier:4,detail:'沉肩横冲，借前势平斩过靶，后脚追步收势',
       slotOverrides:{2:{branch:'rush',detail:'沉肩横冲，贴地逼近后踩实前脚'}}},
     cindercoat:{parent:'cinder',keys:[1],tier:4,label:'火焰附身',detail:'短时附火，火焰随全身动作流动'},
@@ -219,7 +222,7 @@
         input[1]!==press[1] || input[1]!== (ref.label || a.title)) return;
     return a;
   }
-  function inspect(id,resolve=key=>A.skillLibrary?.ability(key)) {
+  function inspect(id,resolve=key=>A.skillLibrary?.ability(key),checkChildren=true) {
     const counts={body:0,element:0,total:0};
     if (!validId(id)) return {status:'invalid',rows:[],issues:['招式标识无效'],counts};
     const a=art(id), fixed=own(linked,id), parent=fixed?.parent ?? (own(bindings,id) ? id : a?.parent ?? id);
@@ -246,7 +249,7 @@
           issues.push('替换槽位必须对应两项体术分支');
       }
     }
-    if (!child) {
+    if (!child && checkChildren) {
       for (const [base,ref] of Object.entries(linked)) {
         if (ref.parent===id && ref.keys.length>1 && inspect(base).status!=='complete')
           issues.push('缺少有效关联连招 '+base);
@@ -307,5 +310,14 @@
     const invalid=invalidHeader || rows.some(r=>r.status==='invalid');
     return {status:invalid?'invalid':'complete',rows,issues,counts};
   }
-  A.artInputs=Object.freeze({inspect});
+  // The viewer checks the entire submission. A street trial can still
+  // exercise one healthy cut while an alternate combo is being repaired.
+  function children(id) {
+    const spec=own(bindings,id) || authored(art(id));
+    return Object.keys(spec?.singles || {}).concat(
+      Object.keys(linked).filter(key=>linked[key].parent===id));
+  }
+  A.artInputs=Object.freeze({inspect:(id,resolve)=>inspect(id,resolve),
+    inspectCut:(id,resolve)=>inspect(id,resolve,false),children,
+    trialIssue:id=>own(bindings,id)?.trialIssue?.() || ''});
 })();

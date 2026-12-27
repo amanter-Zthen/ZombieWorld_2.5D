@@ -170,7 +170,8 @@
   }
 
   // The dummy's ride. Position is one smooth carry. Shudder is layered on it
-  // from the same strike list that places the pillars.
+  // from the same strike list that places the pillars. `control` is the last
+  // tick the street holds the player, mirrored from core/practice.js.
   const volleyHits=[104,146,186,222,256,288,318,344,368,390];
   const casts={
     thunder:{
@@ -178,20 +179,21 @@
       x:[[104,458],[112,463,.42],[404,528,.22],[436,535,.3],[446,545,.7],[471,553],[570,553]],
       z:[[104,0],[112,17,1],[124,21],[408,18],[434,36],[439,35,-1],[446,0,-7],[447,.5,2],[459,12.5],[471,0,-2],[570,0]],
       crawl:t=>max(envelope(t,0,20,88,110),.46*envelope(t,90,108,462,488),envelope(t,406,430,444,462),.25*envelope(t,440,470,506,550)),
-      grade:t=>max(.55*envelope(t,6,50,540,569),envelope(t,82,112,470,540)),stop:462
+      grade:t=>max(.55*envelope(t,6,50,540,569),envelope(t,82,112,470,540)),stop:462,control:505
     },
     thunderfall:{
       hits:[[34,1.2],[40,.5]],free:62,land:76,level:.4,
       x:[[34,458],[40,466,1.2],[62,488,.6],[76,494],[116,494]],
       z:[[34,0],[40,12,1.3],[48,17],[62,14,-.5],[76,0,-2.2],[116,0]],
       crawl:t=>max(envelope(t,0,8,16,23),.26*envelope(t,16,24,60,92)),
-      grade:t=>.8*envelope(t,3,18,66,106),stop:64
+      grade:t=>.8*envelope(t,3,18,66,106),stop:64,control:47
     },
     thunderseed:{
       hits:[[59,1.1],[64,.6],[70,.85]],free:78,land:93,level:.5,
       x:[[59,458],[63,463,1],[78,476,1.1],[93,494,.8],[106,500],[150,500]],
       z:[[59,0],[64,6,.8],[76,11,.4],[84,11.5],[93,0,-2.4],[150,0]],
-      crawl:t=>max(envelope(t,0,18,50,62),.22*envelope(t,52,64,84,124))
+      crawl:t=>max(envelope(t,0,18,50,62),.22*envelope(t,52,64,84,124)),
+      grade:t=>.72*envelope(t,4,44,84,146),control:70
     }
   };
   const ride=(cast,t)=>({x:along(cast.x,t),z:max(0,along(cast.z,t))});
@@ -392,14 +394,14 @@
   // around it is lit from this one curve, never from the flicker of its core.
   function lamp(b,t) {
     const a=t-b.at;
-    return a<=-2?0:smooth((a+2)/7)*min(1,strength(b,a))*(1-smooth((a-b.burn+2)/(linger(b)+2)));
+    return a<=-2 || a<0 && b.blind?0:smooth((a+2)/7)*min(1,strength(b,a))*(1-smooth((a-b.burn+2)/(linger(b)+2)));
   }
   const crossing=(b,y)=>mix(b.to[0],b.from[0],(b.to[1]-y)/(b.to[1]-b.from[1]));
   // The K3 lance strains at the fist, then crosses everything on its last tick.
   const thrown=a=>unit((a+3)/3)**5;
   function column(c,b,t) {
     const a=t-b.at,{w,seed,burn}=b,giant=w>30,far=b.dim<1,tone=tints[b.tone||0],rest=linger(b);
-    if(a<=-3 || a>=burn+rest)return;
+    if(a<=-3 || a<0 && b.blind || a>=burn+rest)return;
     const [x0,y0]=b.from;
     const dx=b.to[0]-b.from[0],dy=b.to[1]-b.from[1],len=hypot(dx,dy),tx=dx/len,ty=dy/len;
     if(!len)return;
@@ -613,8 +615,10 @@
       const d=x-start,r=(y-232)*side,shift=corrections.findLast(step=>step.at<=at);
       return [originX+dx*d-dy*r+(shift?.x??0),originY+dy*d+dx*r+(shift?.y??0)];
     };
+    // A released cast's snapshot stays where control came back. Its later ticks
+    // are read from the authored road like any past one.
     const root=at=>{
-      if(at===q.t)return p;
+      if(at===q.t && !q.detached)return p;
       const [x,y]=ground(along(study.x,at),232,at);
       return projected({x,y,z:max(0,along(study.z,at))});
     };
@@ -627,21 +631,32 @@
       .filter(Boolean).map(projected);
     const impact=q.impactAt??study.contact;
     const ceiling=min(0,originY-232+min(0,dy*(study.x.at(-1)[1]-start)));
+    // Pending in the trial only. A strike that lands past the edge of the road
+    // comes down at that edge, as the K3 bolt already stops there.
+    const box=q.trial && state.map?.bounds,inset=4;
+    const open=([x,y])=>!box || x>=box.x && x<=box.x+box.w && y>=box.y && y<=box.y+box.h;
+    const kerb=([x,y])=>box?[max(box.x+inset,min(box.x+box.w-inset,x)),max(box.y+inset,min(box.y+box.h-inset,y))]:[x,y];
+    // Also pending. The first victim keeps every main strike, and the leader
+    // seeks him while he hangs in the current. Where nobody is confirmed yet,
+    // no leader guesses an address. That channel opens on its own tick.
+    const order=q.confirmedTargets??[];
     function channel(b,primary=false){
-      const at=id==='thunderfall'?11:b.at;
-      const hit=primary && (id==='thunderfall'||b.mark) && (q.strikes?.find(h=>h.at===b.at) ??
-        (impact===b.at && q.impactX!=null?{x:q.impactX,y:q.impactY}:null));
-      const to=hit?[hit.x,hit.y]:ground(...b.to,at);
+      const at=id==='thunderfall'?11:b.at,aimed=primary && (id==='thunderfall'||b.mark);
+      const struck=aimed?(q.strikes??[]).filter(h=>h.at===b.at):[];
+      if(q.trial)struck.sort((m,n)=>order.indexOf(m.targetId)-order.indexOf(n.targetId));
+      const hit=struck[0]??(aimed && impact===b.at && q.impactX!=null?{x:q.impactX,y:q.impactY}:null);
+      const early=q.trial && aimed && !hit && q.t<b.at,prey=early && id==='thunder' && targets[0];
+      const to=hit?[hit.x,hit.y]:prey?[prey.x,prey.y]:kerb(ground(...b.to,at));
       // Roof and ground are never rotated together. A southbound channel
       // falls into the screen along its own axis and still reaches the road.
       const top=min(62+ceiling,to[1]-96),lean=(b.to[0]-b.from[0])/(b.to[1]-b.from[1]);
       const from=[to[0]-lean*(to[1]-top)*dx,top];
       const [x,y]=ground(along(study.x,b.at),232,b.at);
-      return {...b,to,from,cloud:top+26,front:to[1]>p.y+4,away:atan2((to[1]-y)/.42,to[0]-x)};
+      return {...b,to,from,cloud:top+26,blind:early && !prey,front:to[1]>p.y+4,away:atan2((to[1]-y)/.42,to[0]-x)};
     }
     const map=(rows,primary)=>rows.map(b=>channel(b,primary));
     const field=queue[id];
-    return {q,dx,dy,side,ground,root,targets,impact,ceiling,field:field && {
+    return {q,dx,dy,side,ground,open,root,targets,impact,ceiling,field:field && {
       beams:map(field.beams,true),veins:map(field.veins),forks:map(field.forks)
     }};
   }
@@ -651,17 +666,19 @@
   function conductor(c,t,street) {
     for(const [i,y,w,life,late] of [[0,234,6.4,26,0],[1,243,2.8,18,2.5]]){
       const path=jag([300+i*9,y],[690,y-5],i*41+17,i?5:6.4,10);
-      blade(c,street?path.map(pt=>street.ground(...pt,11)):path,(v,j)=>{
+      const road=street?path.map(pt=>street.ground(...pt,11)):path;
+      blade(c,road,(v,j)=>{
         const q=(t-late-passing(path[j][0]))/life,heavy=(j+floor(j*.36)+i)%2;
-        if(q<0 || q>=1)return 0;
+        if(q<0 || q>=1 || street && !street.open(road[j]))return 0;
         return w*.5*((heavy?.8+.62*rnd(i,j,151):.2+.24*rnd(i,j,151))*(.55+.9*exp(-q*9)+.3*(1-q))-1.15*q*q);
       },i+21,1,1-smooth((t-56)/26));
     }
     // Side leaks leave it at uneven places and always lean down the road.
     for(const [x,way,l,w] of [[330,1,32,2.6],[362,-1,38,4],[412,1,46,3.4],[452,1,54,4.6],[492,-1,50,3.8],[552,1,52,4.2]]){
       const a=t-round(passing(x))-1,dir=way*(.5+.5*rnd(x,1,87));
-      if(street) crawler(c,...street.ground(x,234,11),atan2(street.dy,street.dx)+street.side*dir,l,x,a,w);
-      else crawler(c,x,234,dir,l,x,a,w);
+      if(!street){crawler(c,x,234,dir,l,x,a,w);continue;}
+      const leak=street.ground(x,234,11);
+      if(street.open(leak))crawler(c,...leak,atan2(street.dy,street.dx)+street.side*dir,l,x,a,w);
     }
   }
 
@@ -733,20 +750,20 @@
   }
   // Both figures block that light. Their shadows swing away from every foot.
   const stand=[[[0,0],[0,-10]],[[-6,-16],[6,-16]],[[-7,-22],[7,-22]],[[0,-32],[0,-38]]];
-  function umbra(c,beams,t,p,rig,mark,street) {
-    const base=c.globalAlpha,bones=[...rig.segs,[rig.head,rig.chest]];
-    const figures=[[p,bones],...(street?street.targets:[mark]).map(d=>[d,stand])];
+  function umbra(c,beams,t,p,rig,mark,street,own) {
+    const base=c.globalAlpha,figures=(street?street.targets:[mark]).map(d=>[d,stand,1]);
+    if(own)figures.unshift([p,[...rig.segs,[rig.head,rig.chest]],own]);
     c.save();c.globalCompositeOperation='source-over';c.strokeStyle='#05010f';c.lineCap='round';
     for(const b of beams){
       const k=lamp(b,t)*min(1,.25+b.w/34);
       if(k<.06)continue;
       const [lx,ly]=footing(b);
-      for(const [{x,y,z},body] of figures){
+      for(const [{x,y,z},body,part] of figures){
         const dx=x-lx,dy=(y+1-ly)/.42,d=hypot(dx,dy),near=k/(1+(d/80)**2);
         if(d<16 || near<.07)continue;
         const slant=.32+.34*unit(d/90),at=([bx,by])=>[x+bx*.8+dx/d*(z-by)*slant,y+2+dy/d*.42*(z-by)*slant];
         for(const [w,alpha] of [[10,.26],[6,.42]]){
-          c.globalAlpha=base*alpha*unit(1.5*near**1.7);c.lineWidth=w;c.beginPath();
+          c.globalAlpha=base*part*alpha*unit(1.5*near**1.7);c.lineWidth=w;c.beginPath();
           for(const [m,n] of body){c.moveTo(...at(m));c.lineTo(...at(n));}
           c.stroke();
         }
@@ -758,16 +775,14 @@
   // Read a pose's joints from the performer itself, in body space. A pose is a
   // closed function of its cast and tick, so each reading can be kept.
   const suit={ink:'#0d1b26',near:'#8ba7ae',far:'#617887'},rigs=new Map();
-  // One bounded cache for the current street heading. The performer's
-  // light/dark sleeves swap on a reversal, but the throwing arm stays right.
+  // One bounded cache for street headings. A released cast and the next one may
+  // face different ways in the same frame. The performer's light/dark sleeves
+  // swap on a reversal, but the throwing arm stays right.
   const directedRigs=new Map();
-  let rigDX,rigDY;
   function rigAt(id,t,street) {
-    const name=id+':'+t;
+    const name=id+':'+t+(street?':'+street.dx+':'+street.dy:'');
     const cache=street?directedRigs:rigs;
-    if(street && (rigDX!==street.dx || rigDY!==street.dy)){
-      cache.clear();rigDX=street.dx;rigDY=street.dy;
-    }
+    if(street && cache.size>1200)cache.clear();
     const transition=street?.q.bridge && street.q.t===t;
     if(!transition && cache.has(name))return cache.get(name);
     const rig={segs:[],near:{},far:{},pelvis:[0,-17],chest:[0,-27],head:[2,-40]},nop=()=>{};
@@ -801,7 +816,8 @@
   const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),css=v=>`rgb(${v.map(round).join()})`;
   const toward=(v,h,u)=>{const w=rgb(h);return v.map((n,i)=>mix(n,w[i],unit(u)));};
   const pale=['#eaf2ea','#a6bdc0','#fff8de'],muted=[suit.near,suit.far];
-  function relight(c,p,s,rig,{left,right,back,top,low,dim=0}) {
+  function relight(c,p,s,rig,light,own) {
+    const [left,right,back,top,low,dim]=['left','right','back','top','low','dim'].map(k=>light[k]*own);
     const sum=left+right,L=unit(1.35*left),R=unit(1.35*right),B=unit(back),total=unit(sum+B+.7*low+dim);
     // Two lights never average out to grey. The stronger side takes the form.
     const key=unit(2.1*abs(right-left)/(sum+.3))*unit(1.5*sum);
@@ -960,14 +976,16 @@
       blade(c,[[x,y],[mid[0]-1.4*sin(dir),mid[1]+1.4*cos(dir)],to],v=>v<1?(v?1.15:.7)*(.5+.7*level):0,j*7+i,k,.9);
     }
   }
-  function mantle(c,id,p,t,front,level,rig,hands,street) {
+  function mantle(c,id,p,t,front,level,rig,hands,street,own) {
     const core=heart(id,p,t,rig),held=ramp(t,...gathering[id]);
+    c.save();c.globalAlpha*=own;
     if(!front){glow(c,...core,20+12*level,.42*level);for(const h of hands)glow(c,...h,16,.4*level*held);}
     sparks(c,id,t,front,street);
     if(front){
       const k=level*smooth((held-.45)/.55);
       ember(c,hands[0],k,t,0);ember(c,hands[1],oneHand(id)?.3*k:k,t,1);
     }
+    c.restore();
   }
   // His own charge lights him from the feet up, then from the loaded hand.
   function selflight(id,p,t,rig,level,light) {
@@ -1009,6 +1027,17 @@
     const g=c.createLinearGradient(0,90,0,300);
     g.addColorStop(0,'#090220');g.addColorStop(1,'#0d0530b0');
     c.globalAlpha*=.68*level;c.fillStyle=g;c.fillRect(0,0,800,450);c.restore();
+  }
+  // One night over the street, however many casts are in it. A released thunder
+  // cast still dims the road, so the next one adds only what is missing. Tails
+  // cannot see each other, so its own share is whole again before release.
+  function veil(state,level) {
+    const {id,t,detached}=state.sequence;
+    const loose=detached?[]:(state.tails??[]).filter(tail=>casts[tail.sequence.id]);
+    if(!loose.length)return level;
+    let open=1,peak=level;
+    for(const {sequence:q} of loose){const k=casts[q.id].grade(q.t);open*=1-.68*k;peak=max(peak,k);}
+    return mix(max(0,(1-(1-.68*peak)/open)/.68),level,smooth((t-casts[id].control+20)/20));
   }
   function sky(c,s,level,flying,street) {
     dusk(c,level);
@@ -1060,10 +1089,11 @@
   function overProps(c,paintBack,state) {
     c.save();c.beginPath();
     if(state.sequence.live===true){
-      const actors=[state.player,...state.targets];
+      // Keep the depth of the cast, but mask the bodies in this frame.
+      const someBody=state.someBody??(test=>[state.player,...state.targets].some(p=>test(p.x,p.y-p.z)));
       for(const {x,y,w,h,kind} of state.map?.props??[]){
-        if(y+h>=state.player.y || actors.some(p=>p.x>x-30 && p.x<x+w+30 &&
-            p.y-p.z>=y-18 && p.y-p.z-55<=y+h))continue;
+        if(y+h>=state.player.y || someBody((px,py)=>px>x-30 && px<x+w+30 &&
+            py>=y-18 && py-55<=y+h))continue;
         const rise=kind==='crate'?17:kind==='barrier'?12:0;
         c.rect(x,y-rise,w,h+rise);
         if(kind==='post')c.rect(x+w/2-5,y-16,10,16);
@@ -1084,22 +1114,27 @@
     }
     c.restore();
   }
-  function storm(c,p,state,front,on,rig,hands,street) {
+  function storm(c,p,state,front,on,rig,hands,street,own) {
     const s=state.sequence,{id,t}=s,cast=casts[id],{beams,veins,forks}=street?.field??queue[id];
     const targets=street?street.targets:[state.targets[0]];
     const main=id==='thunder',level=cast.crawl(t),[dawn,launch]=main?[90,86]:[5,11];
     const flying=envelope(t,dawn,dawn+14,cast.stop-8,cast.stop+14);
-    const shade=cast.grade(t),far=()=>{
+    const shade=veil(state,cast.grade(t)),far=()=>{
       for(const b of veins)column(c,b,t);
       for(const b of beams)if(!b.front && b.w>30)column(c,b,t);
       for(const b of beams)if(!b.front && b.w<=30)column(c,b,t);
     };
     if(!front){
-      if(on('sky') && shade>.01)sky(c,s,shade,flying,street);
-      if(on('crater'))for(const b of beams){scorch(c,b,t);if(!b.front)spray(c,b,t);}
+      if(on('sky') && cast.grade(t)>.01)sky(c,s,shade,flying,street);
+      if(on('crater')){
+        // The far burns of K4 outlast their cast. On the street they cool out
+        // before it is retired, so none of them blinks off the road.
+        const base=c.globalAlpha,cool=street && !main?1-smooth((t-arts[id].study.end+24)/24):1;
+        for(const b of beams){c.globalAlpha=base*cool;scorch(c,b,t);c.globalAlpha=base;if(!b.front)spray(c,b,t);}
+      }
       if(on(main?'pool':'lance')){
-        if(main)glow(c,p.x+4*(street?.dx??1),p.y+2+4*(street?.dy??0),46,.13*flying,.36);
-        roadlight(c,beams,t);umbra(c,beams,t,p,rig,targets[0],street);
+        if(main && own)glow(c,p.x+4*(street?.dx??1),p.y+2+4*(street?.dy??0),46,.13*flying*own,.36);
+        roadlight(c,beams,t);umbra(c,beams,t,p,rig,targets[0],street,own);
         if(main)hops(c,beams,t);
       }
       if(on('runoff')){
@@ -1108,35 +1143,37 @@
         const mark0=along(arts[id].study.x,launch),takeoff=street?street.ground(mark0,233,launch):[mark0,233];
         for(let i=0,n=main?5:3;i<n;i++)crawler(c,...takeoff,i*1.26+.3,36+34*rnd(i,1,161),i+900,t-launch-i%3,i%2?2:3.6);
       }
-      if(on('shuttle') && main)wake(c,p,s,rig,street);
+      if(on('shuttle') && main && own)wake(c,p,s,rig,street);
       if(on('lance'))far();
       if(on('branch')){
         for(const e of forks)if(!e.front)fork(c,e,t,id,street);
         if(main)cast.hits.forEach(([at,k],i)=>{if(k>.6)radiate(c,...trail(id,at,[2,-25],street),t-at,i,at===440?86:46);});
         // Both arms throw the power out along their own line on one tick. Nothing
         // leaves the head or the feet, so the light keeps the shape of the arms.
-        else for(const [j,dx,dy] of [[0,-36,13],[1,38,9]]){
+        else if(own)for(const [j,dx,dy] of [[0,-36,13],[1,38,9]]){
           const q=trail(id,19,rigAt(id,19,street).fists[j],street);
           arc(c,jag(q,[q[0]+dx*(street?.dx??1),q[1]+dy+dx*(street?.dy??0)],j+57,5,6),4.4,j+57,t-18,15);bloom(c,q,2.6,t-18,.8);
         }
       }
-      if(on('lance')){
+      if(on('lance') && own){
         // Only a channel that really passes behind him opens this margin.
         let behind=0;
-        for(const b of beams)if(!b.front && t>b.at-2){
+        for(const b of beams)if(!b.front && t>b.at-(b.blind?0:2)){
           const x=crossing(b,p.y-p.z-25);
           behind=max(behind,envelope(t-b.at,-2,2,b.burn,b.burn+linger(b)*.7)*unit(1.5-(abs(x-p.x)-b.w*.5)/26));
         }
-        carve(c,p,rig,flying*behind);
+        carve(c,p,rig,flying*behind*own);
       }
     }else{
       overProps(c,()=>{
         if(on('sky'))dusk(c,shade);
         if(on('lance')){far();for(const b of beams)glow(c,crossing(b,142),142,42+b.w,.34*lamp(b,t));}
       },state);
-      const light=daylight(on('lance')?beams:[],t,p);
-      if(on('mantle'))selflight(id,p,t,rig,level,light);
-      relight(c,p,s,rig,light);
+      if(own){
+        const light=daylight(on('lance')?beams:[],t,p);
+        if(on('mantle'))selflight(id,p,t,rig,level,light);
+        relight(c,p,s,rig,light,own);
+      }
       if(on('branch'))for(const mark of targets){
         const at=street && !main?(s.strikes?.find(h=>h.targetId===mark.id)?.at??street.impact):s.contact;
         shock(c,mark,t,charge(cast,t-at+s.contact));
@@ -1152,29 +1189,40 @@
         c.fillStyle=g;c.fillRect(0,0,800,max(0,127+top));c.restore();
       }
     }
-    if(on('mantle'))mantle(c,id,p,t,front,level,rig,hands,street);
+    if(on('mantle') && own)mantle(c,id,p,t,front,level,rig,hands,street,own);
   }
 
   // The K3 cast uses the same rushing channel, turned level and let go once.
   const lances=[{at:59,w:17,burn:19,seed:7},{at:70,w:12,burn:9,seed:23}];
-  function seed(c,p,state,front,on,rig,hands,street) {
-    const s=state.sequence,{id,t}=s,cast=casts[id],hand=hands[0],level=cast.crawl(t);
+  function seed(c,p,state,front,on,rig,hands,street,own) {
+    const s=state.sequence,{id,t}=s,cast=casts[id],level=cast.crawl(t);
     const targets=street?street.targets:[state.targets[0]],hitTime=street?t-street.impact+59:t;
+    // Both discharges share the point in the air where his fist let go. The hand
+    // may recoil and the body may leave, and the shot stays on its line.
+    const letGo=min(t,59),hand=street?trail(id,letGo,rigAt(id,letGo,street).fists[0],street):hands[0];
     const from=street?[hand[0]+3*s.dx,hand[1]+3*s.dy]:[hand[0]+3,hand[1]];
+    // Each flash opens where the bolt met its victim, the second a short ride
+    // later. Only the arcs that hold the body follow it.
+    const met=mark=>s.strikes?.find(h=>h.targetId===mark.id)??(s.impactX!=null?{x:s.impactX,y:s.impactY}:mark);
+    const flash=(mark,at)=>{
+      if(!street)return [mark.x,mark.y-mark.z-20];
+      const hit=met(mark),{x,z}=ride(cast,at),d=x-458;
+      return [hit.x+s.dx*d,hit.y+s.dy*d-z-20];
+    };
     const end=street?(s.endX!=null?[s.endX,s.endY]:street.ground(632,232,56)):[632,232];
     const to=[end[0],end[1]-21],held=max(...lances.map(b=>lamp(b,t)));
     const reach=street?(to[0]-from[0])*s.dx+(to[1]-from[1])*s.dy:230;
     if(on('charge')){
-      const shade=.72*envelope(t,4,44,84,146);
+      const shade=veil(state,cast.grade(t));
       if(front)overProps(c,()=>dusk(c,shade),state);else dusk(c,shade);
     }
-    if(front){
+    if(front && own){
       const light={left:0,right:0,back:0,top:0,low:0,dim:0};
       if(on('shuttle')){light[street?.dx<0?'left':'right']+=held;light.top+=.3*held;}
       if(on('charge'))selflight(id,p,t,rig,level,light);
-      relight(c,p,s,rig,light);
+      relight(c,p,s,rig,light,own);
     }
-    if(on('charge'))mantle(c,id,p,t,front,level,rig,hands,street);
+    if(on('charge') && own)mantle(c,id,p,t,front,level,rig,hands,street,own);
     if(!front){
       if(on('runoff') && t>=57){
         const pool=street?street.ground(470,235,56):[470,235];
@@ -1191,12 +1239,13 @@
         }
       }
       if(on('shuttle') && reach>0){
-        const foot=street?[p.x+s.dx*min(56,reach),p.y+s.dy*min(56,reach)-7]:[p.x+56,225];
-        umbra(c,[{at:59,w:30,burn:20,seed:7,to:foot}],t,p,rig,targets[0],street);
+        const stood=street?street.root(letGo):p;
+        const foot=street?[stood.x+s.dx*min(56,reach),stood.y+s.dy*min(56,reach)-7]:[p.x+56,225];
+        umbra(c,[{at:59,w:30,burn:20,seed:7,to:foot}],t,p,rig,targets[0],street,own);
         for(const b of lances)column(c,{...b,from,to},t);
       }
       if(on('burst'))for(const mark of targets){
-        radiate(c,mark.x,mark.y-mark.z-20,hitTime-59,3,42);radiate(c,mark.x,mark.y-mark.z-20,hitTime-70,8,30);
+        radiate(c,...flash(mark,59),hitTime-59,3,42);radiate(c,...flash(mark,70),hitTime-70,8,30);
       }
       return;
     }
@@ -1221,21 +1270,25 @@
         const at=q=>{
           q=max(0,q);
           if(!street)return [466+v*q*(1-.016*q),212-up*q+.09*q*q];
-          const d=8+v*q*(1-.016*q);
-          return [(s.impactX??mark.x)+s.dx*d,(s.impactY??mark.y)+s.dy*d-20-up*q+.09*q*q];
+          const d=8+v*q*(1-.016*q),hit=met(mark);
+          return [hit.x+s.dx*d,hit.y+s.dy*d-20-up*q+.09*q*q];
         };
         blade(c,[at(a-4),at(a-2.4),at(a-1),at(a+.3)],n=>n<1?.3+1.8*n:.7,i+5,1-(a/life)**2,1-.8*a/life);
       }
     }
   }
   function paint(c,p,state,front,on) {
-    const {id,t}=state.sequence;
+    const {id,t,detached}=state.sequence;
     if(!arts[id].layers.some(l=>on(l.id)))return;
     const street=state.sequence.live===true?streetFrame(p,state):null;
-    const rig=rigAt(id,t,street),hands=rig.fists.map(([x,y])=>[p.x+x,p.y-p.z+y]);
+    // The light on his body belongs to the performance. On the street it drains
+    // over his last committed ticks. A released cast has no body to paint, only
+    // what it left in the world. Rehearsals and old recordings keep the whole cut.
+    const own=detached?0:detached===false?1-smooth((t-casts[id].control+5)/6):1;
+    const rig=own?rigAt(id,t,street):null,hands=rig?rig.fists.map(([x,y])=>[p.x+x,p.y-p.z+y]):[];
     c.save();
     c.lineCap='round';c.lineJoin='miter';c.miterLimit=3;c.globalCompositeOperation='lighter';
-    (id==='thunderseed'?seed:storm)(c,p,state,front,on,rig,hands,street);
+    (id==='thunderseed'?seed:storm)(c,p,state,front,on,rig,hands,street,own);
     c.restore();
   }
 })();

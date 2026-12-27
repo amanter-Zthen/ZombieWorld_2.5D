@@ -1,5 +1,7 @@
 # Project handoff · Updated 2026-12-27 · Arena
 
+**Contributor entry.** Pick a [role](../AGENTS.md#route-by-the-contributors-goal) and read the [active decisions](Dispatch.md#active--arena--27-december). Use the [skill checklist](../Arena/content/library/README.md#classify-the-move) for playable contributions and the [story procedure](../CONTRIBUTING.md#story-pr) for narrative changes.
+
 **Gameplay entry.** Start with [Arena](../Arena/README.md) and its [interface](../Arena/INTERFACE.md). Test skills with `BODY-001` and stable motion IDs before adding balance. Keep the street, skill controls, motion review, staging and replay in one administrator playtest window. Follow [the latest direction](Dispatch.md). Story ownership remains separate.
 
 **Sample review.** [智能体实验样板](../Arena/samples/README.md) tracks unconfirmed content and its dependencies. Only the creator can confirm an item. Rule-mode use and test results leave its review status unchanged. One creator decision must reach the normal tier and element selectors, editable ability slots, live combo matching, and **招式监制 → 已入库**. Confirm playable street behavior and a clean offline copy before marking integration complete. See the [current acceptance checks](Dispatch.md).
@@ -29,6 +31,8 @@ The original [combat tuning assignment](Combat.md) covers the retained fire tria
 * The street name, gestures, test timings and two example sequences are temporary experiments outside story canon. The creator decides what survives playtesting.
 
 ## Combat direction to retain
+
+For every new skill handoff, start with [the input and timing checklist](../Arena/content/library/README.md#before-authoring). Establish each branch and its independent physical actions before assigning effects. Only two accepted actions of a valid three-input path can open bullet time for the last input.
 
 The prototype binds up to three replaceable actions. RULE-02 and RULE-15 in the [creative rules](../Story/03_创作与游戏铁律.md) govern the cap and physical pillars. Preserve meaningful individual moves and player-authored sequences. Each accepted press starts a movement, attack or effect of its own, including incomplete sequences. Let one beginning lead to several different finishes. Keep base actions available during a finish's internal cooldown. Make readiness visible during ordinary play.
 

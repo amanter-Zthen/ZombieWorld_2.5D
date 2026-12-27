@@ -137,7 +137,7 @@
     function add(branch, prefix, min) {
       if (tier >= min && (tier <= 2 || min === 3 && tier === 3) && !implemented.has(branch.start))
         rows.push(prefix + branch.start);
-      if (tier === 4) rows.push(prefix + branch.finisher);
+      if (tier === (branch.finisherTier ?? 4)) rows.push(prefix + branch.finisher);
       if (tier === 5) rows.push(prefix + branch.weapon + ' ＋ ' + branch.field);
     }
     if (track.start) add(track,'',track.id === 'mind' ? 3 : 1);
@@ -217,7 +217,9 @@
       line('命名提案','以下为设计参考，不能用来解锁战役。');
       const branch = (b, title, start) => {
         line(start,title + b.start);
-        line('K4 选形',b.forms + ' → ' + b.finisher);
+        const tier = b.finisherTier ?? 4;
+        if (tier !== 4) line('K' + tier + ' 终结',b.finisher);
+        line('K4 选形',tier === 4 ? b.forms + ' → ' + b.finisher : b.forms);
         line('K5 常驻',b.weapon + ' ＋ ' + b.field);
       };
       branch(track, '', track.id === 'mind' ? 'K3 起步' : 'K1–K2');

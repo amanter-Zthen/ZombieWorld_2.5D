@@ -5,7 +5,13 @@
   // Fixed source rectangles in the 800 × 450 rehearsal stage. The drawer
   // and the inline viewer share the same view for the entire performance.
   const standard=Object.freeze({x:290,y:103,width:290,height:188});
+  // Both branches share the airborne flame and the same landing plane.
+  const fireJump=Object.freeze({...standard,y:74});
+  // The bird runs on far past its target. This wider cut has the same proportions
+  // and keeps the standing point and the landing plane of the jump.
+  const fireFlight=Object.freeze({x:281,y:34,width:364,height:236});
   const framing=new Map([
+    ['cinderjump',fireJump],['cinder',fireFlight],
     ['windstep',Object.freeze({x:290,y:64,width:290,height:188})],
     // Include the first diagonal's sky entry and the last strike's runoff.
     ['thunderfall',Object.freeze({x:210,y:0,width:520,height:337})]
@@ -41,17 +47,86 @@
     if(kits.has(id))A.joins.preview(id,patch==null?null:{blend:patch.blend,effects});
     return read(id);
   }
-  function studyPass(c,p,s,front) {
-    const art=A.arts?.[s.sequence?.id];
-    if(!art)return;
-    const mask=maskFor(art.id,s.sequence);
+  // Transform authored ground marks, not a flattened canvas. The lateral
+  // sign is the caster's right. Height stays vertical, even on north shots.
+  // Each emitted strand samples the collision offset from its birth tick.
+  function space(p,q) {
+    const study=A.sequence.studyFor(q.id), start=study.x[0][1];
+    const length=q.live && Math.hypot(q.dx,q.dy);
+    const dx=length?q.dx/length:1,dy=length?q.dy/length:0;
+    const shifts=q.corrections || [];
+    const shiftAt=t=>shifts.findLast(step=>step.at<=t);
+    const d=A.sequence.rootAt(study,q.t).x-start, current=shiftAt(q.t);
+    const ox=q.live ? q.originX ?? p.x-d*dx-(current?.x??0) : start;
+    const oy=q.live ? q.originY ?? p.y-d*dy-(current?.y??0) : 232;
+    function offset(along,lateral=0,z=0,at=q.t) {
+      const shift=q.live && shiftAt(at);
+      return {x:ox+dx*along-dy*lateral+(shift?.x??0),
+        y:oy+dy*along+dx*lateral+(shift?.y??0),z};
+    }
+    function point(x,y=232,z=0,at=q.t) {
+      return q.live ? offset(x-start,y-232,z,at) : {x,y,z};
+    }
+    function root(at=q.t) {
+      const v=A.sequence.rootAt(study,at);
+      return point(v.x,232,v.z,at);
+    }
+    function project(v) {
+      const {x,y,z}=A.projected(v.z==null?{...v,z:0}:v);
+      return {x,y:y-z};
+    }
+    return {point,offset,root,project};
+  }
+
+  // Keep actual cast order and drop stale or immune actors. An aimed end
+  // point alone is never proof of contact.
+  function confirmed(s) {
+    const q=s.sequence;
+    if(!q?.live)return s.targets;
+    const ids=new Set(q.confirmedTargets || []);
+    for(const hit of q.hits || [])if(hit.at<=q.t)ids.add(hit.targetId);
+    if(q.vine?.targetId!=null)ids.add(q.vine.targetId);
+    const targets=[];
+    for(const id of ids){
+      const actor=s.targets.find(t=>t.id===id);
+      if(actor && !actor.tags?.['tag:invulnerable'])targets.push(actor);
+    }
+    return targets;
+  }
+  function studyPass(c,p,s,front,actors) {
+    const q=s.sequence, art=A.arts?.[q?.id];
+    // A rehearsal paints a scripted pair. If the preview loses its dummy
+    // during a seek, leave the body visible until the pair is available.
+    // Street effects below always run, including on an empty lane.
+    if(!art || (!q.live && !s.targets?.length))return;
+    const mask=maskFor(art.id,q);
     if(!mask?.size)return;
+    const draw=q.live && art.drawLive || art.draw;
+    // Background masks can test every projected body without acquiring
+    // target references. A detached cast still paints from its own anchor.
+    function someBody(test) {
+      actors??=[p,...s.targets.map(A.projected)];
+      return actors.some(({x,y,z})=>test(x,y-z));
+    }
+    const state=q.live?{...s,targets:confirmed(s),someBody}:s;
+    const empty=q.live && !state.targets.length && !art.drawLive;
+    // Original rehearsal-only layers assume a fixed training dummy. New
+    // live painters can use their real impacts and a separate miss pass.
+    function on(key) {
+      if(!mask.has(key))return false;
+      if(empty && (key==='metal-contact' || key==='cinder-light' || key==='cinder-break' ||
+          key==='lift-crush' || key==='lift-break' ||
+          key==='metal-shadow' && q.contact>=0 && q.t>=q.contact ||
+          key==='cinder-ash' && q.id==='cinder' && q.t>=q.contact))return false;
+      return true;
+    }
     c.save();
-    try { art.draw(c,p,s,front,key=>mask.has(key)); }
+    try { draw.call(art,c,p,state,front,on); }
     finally { c.restore(); }
   }
   const nudge=[2,2,1,0,-1,-1];
   function camera(c,p,a,sequence) {
+    if(sequence?.detached || sequence?.idle)return;
     if(!maskFor(a?.routeId,sequence)?.has('camera') || !a.confirmedTargets?.length || reduce?.matches)return;
     const t=sequence?sequence.t-sequence.contact:a.age-A.motionById(a.motionId).wind-1;
     // One short offset in the line of force, with a one-pixel return.
@@ -67,6 +142,7 @@
     c.translate(dx,dy);
   }
   function echo(c,p,a,tick,figure,join,sequence) {
+    if(sequence?.detached || sequence?.idle || sequence?.bridge || sequence?.settle)return;
     if(!maskFor(a?.routeId,sequence)?.has('echo'))return;
     if(sequence){
       // Rewind both the pose and its root. Only the impulse gets a second
@@ -97,7 +173,7 @@
     const on=maskFor(a.routeId,s.sequence);
     if(!kit.layers.some(f=>on.has(f.id)))return;
     const m=A.motionById(a.motionId), o=A.outcomeById(a.outcomeId);
-    const targets=s.targets.filter(t=>a.confirmedTargets.includes(t.id)).map(project);
+    const targets=s.targets.filter(t=>a.confirmedTargets?.includes(t.id) && !t.tags?.['tag:invulnerable']).map(project);
     c.save();
     // Keep the old glints, arc and ground ring under the new leading edge.
     if(s.sequence?.id==='rising'){
@@ -112,6 +188,10 @@
   function accents(c,p,a,sequence){
     const on=maskFor(a?.routeId,sequence);
     if(!on)return;
+    if(sequence?.detached){
+      A.accents.paint(c,p,a,key=>key!=='light' && on.has(key),sequence);
+      return;
+    }
     if(sequence?.id==='rising'){
       // The original broad curl opens on contact, clears the knuckles, then
       // leaves a softer light pool. These are draw-only ages on the same cast.
@@ -126,5 +206,5 @@
     }else A.accents.paint(c,p,a,key=>on.has(key),sequence);
   }
   A.direction=Object.freeze({layers:id=>rows.get(id),has:(id,key,sequence)=>maskFor(id,sequence)?.has(key),
-    reviewFrame,read,apply,studyPass,accents,camera,echo,draw});
+    reviewFrame,read,apply,space,confirmed,studyPass,accents,camera,echo,draw});
 })();

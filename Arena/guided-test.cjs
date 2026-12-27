@@ -48,7 +48,7 @@ for (const {mode,prefix,id,outcome} of routes) for (const focus of [true,false])
     const g = game({mode,focus,weights}), s = g.state;
     press(g,prefix);
     equal(g.offer(),null);
-    const budget = focus ? 72 : 12, initial = open(g);
+    const budget = focus && prefix.length===2 ? 72 : 12, initial = open(g);
     deepEqual(initial,{keys:[1],left:budget,total:budget,rate:12/budget});
     initial.keys.length = 0;
     deepEqual(g.offer().keys,[1],'offer must be detached');
@@ -148,7 +148,7 @@ for (const focus of [true,false]) {
   const g = game({focus,weights:{slide:0}});
   g.press(0);
   g.step(open(g).left-1);
-  ok(g.press(2)); // Still the same dash, even after 72 input ticks under focus.
+  ok(g.press(2)); // Last ordinary-speed dash frame can still feed a jump.
   open(g);
   ok(g.press(1));
   equal(g.state.queue[0].routeId,'rising');
@@ -177,7 +177,7 @@ for (const focus of [true,false]) {
 // Neither a frame observer nor a pause advances the rational world clock.
 for (const window of [1,7,13,23,71,72,240]) {
   const g = game({window});
-  g.press(0);
+  press(g,[0,2]);
   const offer = open(g), tick = g.state.tick;
   equal(offer.total,window);
   g.step(window-1);
@@ -226,8 +226,8 @@ for (const [disable,restore] of [
 ]) {
   const g = game();
   g.press(0);
-  open(g);
-  g.step(14);
+  g.step(open(g).left-1);
+  equal(g.offer().left,1);
   g.configure(disable);
   g.configure(restore);
   equal(g.offer(),null);
@@ -279,7 +279,9 @@ for (const mode of ['free','growth']) for (const tier of [0,1,2,3,4,5]) {
   const extra = {schema:'arena-route/1',id:'test-turn',name:'Turn',description:'Test order',
     trial:false,path:['attack','dash'],outcome:'ram',
     requirements:{tier:2,story:true,awakened:true,proficiency:0,mastery:0}};
-  A.loadRoutes([extra,{...extra,id:'test-hop',path:['attack','jump'],outcome:'uppercut'}]);
+  const repeat={...extra,id:'test-repeat',path:['attack','attack','dash'],outcome:'drive',
+    requirements:{...extra.requirements,tier:3}};
+  A.loadRoutes([extra,{...extra,id:'test-hop',path:['attack','jump'],outcome:'uppercut'},repeat]);
   try {
     const g = game({mode:'growth',story:true,slots:['jump','dash','attack']});
     equal(g.gate(extra.id).ok,false);
@@ -287,10 +289,30 @@ for (const mode of ['free','growth']) for (const tier of [0,1,2,3,4,5]) {
     ok(g.gate(extra.id).ok);
     g.press(2);
     deepEqual(open(g).keys,[0,1]);
+    equal(g.offer().rate,1);
     g.press(1);
     equal(g.state.queue[0].routeId,extra.id);
     g.step(80);
     replay(g);
+    // The same last action and available keys can end a short route or a
+    // longer one. Only an accepted, eligible two-attack prefix can slow it.
+    for (const enabled of [true,false]) {
+      const h=game({mode:'growth',tier:3,story:true,slots:['jump','dash','attack'],
+        window:73,weights:{punch:0,kick:100,sweep:0},routes:{[repeat.id]:enabled}});
+      for (const target of h.state.targets.slice()) h.remove(target.id);
+      press(h,[2]);
+      deepEqual(open(h),{keys:[0,1],left:12,total:12,rate:1});
+      h.step(11);equal(h.offer().left,1);equal(h.state.tick,h.state.clock);
+      press(h,[2]);
+      const total=enabled ? 73 : 12;
+      deepEqual(open(h),{keys:[0,1],left:total,total,rate:12/total});
+      h.step(total-1);
+      equal(h.offer().left,1);
+      press(h,[1]);
+      equal(h.state.queue[0].routeId,enabled ? repeat.id : extra.id);
+      h.step(80);
+      replay(h);
+    }
   } finally { A.loadRoutes([]); }
 }
 
@@ -318,7 +340,7 @@ for (const mode of ['free','growth']) for (const tier of [0,1,2,3,4,5]) {
   throws(() => A.validateTape({...tape,commands:[{at:0,type:'configure',patch:{guided:true}}]}));
   throws(() => A.validateTape({...tape,rules:tape.rules.replace('[3,','[4,')}));
   g.configure({guided:true,focus:false});
-  equal(JSON.parse(g.tape().rules)[0],4);
+  equal(JSON.parse(g.tape().rules)[0],10);
   replay(g);
 }
 console.log('Arena guided passed',cases,'edge replays, timing, misses, cooldowns, tiers, extensions and legacy imports.');

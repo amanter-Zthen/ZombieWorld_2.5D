@@ -42,6 +42,8 @@ equal(S.list('passive').length,25);
 ok(exist('passive','K1:PT-BODY-TANK').id !== exist('passive','K2:PT-BODY-TANK').id);
 equal(exist('profile',A.absorptionProfile.id).owner,'Arena/samples/absorption.js');
 equal(exist('proposal','water.ice.start').tier,3);
+equal(exist('proposal','metal.finisher').tier,3);
+equal(exist('proposal','fire.finisher').tier,4);
 equal(exist('pair','F2-07').name,'风 × 雷');
 equal(exist('field','city-07').owner,'Field/Maps/city-07.json');
 ok(exist('route','storm').dependencies.includes('outcome:storm'));

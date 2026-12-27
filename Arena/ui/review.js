@@ -39,15 +39,16 @@
     if(A.sequence?.cut)return A.sequence.cut(id,options);
     if(!group.path)return;
     // Older offline bundles can still sample their isolated physical trial.
-    const game=A.create({mapId:'city-07',seed:7,config:{...patchFor(id),mode:'free',tier:1,focus:true,guided:true}});
-    const s=game.state,frames=[],timeline=[];
+    const game=A.create({mapId:'city-07',seed:7,config:{...patchFor(id),mode:'free',tier:1,
+      focus:group.path.length===3 && options?.focus!==false,guided:true}});
+    const s=game.state,frames=[],timeline=[],last=group.path.at(-1);
     for(const t of [...s.targets])game.remove(t.id);
     game.place(s.player.x+98,s.player.y);
     for(const slot of group.path.slice(0,-1))game.press(slot);
     let pressed=false,join=-1,contact=-1,end=Infinity;
     for(let i=0;i<360 && s.tick<end;i++){
       const w=game.offer();
-      if(!pressed && w?.keys.includes(1) && w.left<=w.total-10){game.press(1);pressed=true;}
+      if(!pressed && w?.keys.includes(last) && w.left<=Math.max(1,w.total-10)){game.press(last);pressed=true;}
       game.step();
       if(s.tick!==frames.at(-1)?.tick){
         const {map,player,targets,tick,fx,shape,action}=s;
@@ -474,8 +475,8 @@
               <button data-prev aria-label="上一帧">‹</button>
               <input type="range" class="rv-time" min="0" max="${frames.length-1}" aria-label="逐帧查看">
               <button data-next aria-label="下一帧">›</button>
-              ${inputs.length?`<button data-focus-toggle class="tool-switch" role="switch" aria-checked="${!!ui.game.config.focus}"
-                title="与街区共用。蓄力时周围放慢，出招后恢复。">子弹时间<span aria-hidden="true"></span></button>`:''}
+              ${inputs.length===3?`<button data-focus-toggle class="tool-switch" role="switch" aria-checked="${!!ui.game.config.focus}"
+                title="与街区共用。仅在三键连招的第二步之后、等待最后一键时放慢。">子弹时间<span aria-hidden="true"></span></button>`:''}
             </div>
             <div class="rv-controls">
               <button data-play>播放${move}</button>

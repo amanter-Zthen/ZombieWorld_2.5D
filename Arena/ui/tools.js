@@ -305,7 +305,7 @@
       }).join(' · ')
       : '调配中可查看内置连招条件，扩展配方请到「招式」查看。';
     host.innerHTML = `
-      <fieldset class="tool-body section tool-set" aria-label="试验设置" ${state.replaying ? 'disabled' : ''}>
+      <fieldset class="tool-body section tool-set" aria-label="试验设置" ${state.replaying || ui.trial ? 'disabled' : ''}>
         <div class="row spread"><span class="label">试验设置</span>
           <button id="tool-tune" class="minor" type="button" aria-haspopup="dialog">调配${icon(ui, 'right')}</button></div>
         <div class="tool-options tool-modes">

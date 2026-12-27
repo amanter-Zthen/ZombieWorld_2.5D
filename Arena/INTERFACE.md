@@ -44,6 +44,8 @@ core/direction.js
 core/sequence.js
 content/skill-library.js
 core/practice.js
+core/trial-delivery.js
+core/trials.js
 [UI]
 ```
 
@@ -51,9 +53,9 @@ core/practice.js
 
 The player opens both profiles with `guided:true` and shared `focus` preference. The left and right selectors use the same live `game.config.tier`. Apply `Arena.guidedRoute(route,config)` to the catalog, then `game.gate(id)` for actual availability. K0 uses singles. From K1, guided `drive` uses `motion.punch` in both modes as a practice control. This bypasses the story and awakening flags for that drill alone. The campaign still requires both flags. Creative includes `rising` and `falling`. The archived route descriptions below apply to unguided use. Optional recipes keep their own gates.
 
-`game.offer()` returns null or `{keys,left,total,rate}` with zero-based eligible inputs. The clock runs at 120 Hz. Focus stretches up to 12 world ticks over the default 72 input ticks. Turning it off keeps the world-frame boundary. Changing tier invalidates the old prefix. An unmodified guided drill can still use rules v4. A normal recording that uses the learned library stores its skill dependencies under rules v6 in `arena-tape/1`. The v3 reader keeps its original behavior.
+`game.offer()` returns null or `{keys,left,total,rate}` with zero-based eligible inputs. The clock runs at 120 Hz. An offer is an input hint. All singles, two-action paths and first-to-second hints run at `rate:1`. Only two accepted adjacent actions in a valid three-input path can open a slowed decision for the third. The button number is immaterial. If the third input is already accepted, the decision is closed. When focus is on, an eligible final cue can stretch up to 12 world ticks over the default 72 input ticks. When off, the physical span stays unchanged. Changing tier invalidates the old prefix.
 
-The street renderer reads the same offer for a player-centered vignette and up to 4% zoom. Reduced motion suppresses the zoom. Committing or missing an input releases the effect. Pause, reset, focus-off and inspection clear it. Camera transforms stay in the renderer and never enter hit tests or recordings. See [camera checks](camera-test.cjs).
+The street renderer uses only offers with `rate < 1` for a player-centered vignette and up to 4% zoom. Reduced motion suppresses the zoom. Committing or missing an input releases the effect. Pause, reset, focus-off and inspection clear it. Camera transforms stay in the renderer and never enter hit tests or recordings. See [camera checks](camera-test.cjs).
 
 ### Normal street skills and saved practice takes
 
@@ -63,7 +65,27 @@ The street renderer reads the same offer for a player-centered vignette and up t
 
 The first `game.press(slot)` starts the actor's track on the live map. Enter follow-ups in order before their authored cues or use `game.offer()` during the final 12 world ticks of each decision. Movement uses collision-checked root deltas along the opening heading. `state.practiceCast` tracks commitment and target evidence. `state.sequence.live` identifies the active pose and effects. A completed learned combination emits a `skill.`-prefixed route ID. Its `state.practiceCast.learned` flag distinguishes the ordinary slot path from historical preset recordings. Airborne openings can land without the strike. A gathered orb can leave the palm on its own. Standalone wind punch and ground shock borrow only their respective finishes. The throw and plant commit to one real target at release and recheck cover, height, range and immunity on contact. The plant can hold that target after the player recovers.
 
-For compatibility, [practice](core/practice.js) retains the historical `street` bindings for `game.practice(id)` and v5 takes. The default player uses the normal slot controls. Check these paths separately with `node Arena/slot-test.cjs` and `node Arena/practice-test.cjs`.
+In `arena-tape/1`, guided physical and extension takes use rules v10, the internal [practice](core/practice.js) adapter uses v11 and ordinary learned slots use v12 with skill signatures. Earlier v3–v9 recordings retain their original timing when replayed. Continuing the same historical take after `stopReplay()` keeps its original timing. Use `game.reset()` for a new take. The street UI keeps replay separate from live play. Unguided play still uses v3. Check normal controls with `node Arena/slot-test.cjs` and legacy presets with `node Arena/practice-test.cjs`.
+
+### Live candidate sessions
+
+[trials.js](core/trials.js) builds the **待审核** list from ready families, linked actions and selected revisions. `Arena.trials.list()` returns groups with the main path first. Inspect `branch.errors` for missing dependencies. Prepare the selected branch again at click time. Each projection has a private library keyed by action ID. An approved record with the same ID keeps its existing behavior in other games.
+
+```js
+const plan = Arena.trials.prepare('briar', 'briar')
+if (!plan.ok) throw Error(plan.errors.join('，'))
+const session = Arena.createTrial(liveGame, plan)
+const street = session.game
+// Use street.move, street.press, street.step and street.configure as usual.
+// On exit, release this instance and return the UI to liveGame.
+session.dispose()
+```
+
+The trial copies valid placements, focus settings and weights. The host keeps the original game for restoration. `arena-trial/1` stays outside public replay. The [delivery module](core/trial-delivery.js) owns the new families' contact, fallback and persistent equipment. A held weapon or timed coat can occupy a guard layer while normal movement continues. Use `q.trial` for candidate-only sampling and `art.trialPoses(helpers)` for a pose override. `helpers.original(id)` returns an independent track.
+
+Treat each committed projectile or field as an independent effect. The current body reads `state.sequence`. Released effects read `state.tails` with their frozen player and `sequence.detached`. A detached pass may draw its own effect and real contacts. Keep body lighting and sockets on the active actor. Stable world anchors come from `Arena.direction.space(player, sequence)` and confirmed impacts. The renderer projects those positions onto the street. Resolve hits once in simulation, even if several layers sample the same tick.
+
+Use [projection](trials-test.cjs), [manual controls](trial-ui-test.cjs), [contacts](trial-delivery-test.cjs), [release boundaries](recovery-test.cjs) and [world-space rendering](tail-view-test.cjs) as separate checks.
 
 ### Whole-move rehearsal
 
@@ -98,11 +120,42 @@ The K4 fire rehearsal shares a full-body ignition across all five cuts. `cinderc
 4. Read `Arena.artInputs.inspect(id)` for a fresh check of the loaded records. It returns `{status,rows,issues,counts}`. The rows follow the input triples and provide `{key,kind,label,source,detail,status}`. Counts report resolved `body`, `element` and `total` slots. The UI displays the base label from the binding and describes the specific motion separately. Only `complete` passes the dependency check. A missing, stale, conflicting or malformed source yields `invalid` and a reason. A draft or pending proposal still needs a playable base before review acceptance. A complete binding grants no gameplay unlock or visual approval.
 5. Add expected source IDs and any shorter key sequences to [the integration test](seven-test.cjs). Keep the implementation, panel registration and tests in sync. The normal check requires every main and linked performance. During parallel authoring, `node Arena/seven-test.cjs --available` checks installed studies and identifies unresolved dependencies.
 
+#### State branches in the street
+
+The pending trial handler exposes `Arena.trialDelivery.stateFor(setupId)` for the grant beat, state field, title, optional lifetime and spending route. The drawer draws **状态派生** from the declared paths sharing that opener. It always equips a fresh complete trial. The idle hint uses the current slots and remaining world time. Combat eligibility and slowed time come from the engine.
+
+| Setup | After its cast yields | Ends when |
+| --- | --- | --- |
+| K3 凝刃 (`metalform`) | A single attack cycles three cuts. Jump then attack uses K3 孤锋凝刃. With the dash path equipped, dash then attack uses K4 横冲长斩. A hit, whiff or dropped follow-up keeps the blade. | Removing the setup, losing access or resetting clears the weapon. There is no timer in this trial. |
+| K4 火焰附身 (`cindercoat`) | Coated attacks, jumps and dashes preserve the original expiry. After setup, jump then attack releases the bird. Letting the jump finish preserves the remaining coat. | Expires after 720 world ticks at 120 Hz or is consumed on release at t148, even on a miss. Expiry blocks an uncommitted finish. An accepted finish can resolve after expiry. Removal and reset clear the state. |
+
+`skip` advances the recipe past an existing setup. Only the new input edges belong to `used`. A stored state never extends the previous input window. Keep the setup duration, character commitment, flight and per-target burn on their own clocks. See [live inputs](trial-delivery-test.cjs) and [drawer tests](trial-ui-test.cjs).
+
+#### Next systems review
+
+**Three-way review of skill authoring decisions · requested, open.** Use the [current authoring choices](content/library/README.md#reuse-or-create-a-base) as a starting point. The creator wants a new contributor to have room to invent and to build on admitted singles. Bring the following to the next joint review.
+
+| Reviewer | Question to resolve |
+| --- | --- |
+| Gameplay architecture | Which parts of an approved single must remain invariant across consumers? When can timing or delivery vary per branch, and how should input collisions, shared states, versioning and replay be handled? |
+| BODY-001 and effects | Which differences fit an existing join, effect or contact shape? Which require a new single, motion slot or hand-drawn turn? Compare production cost and independent readability. |
+| Independent systems reviewer | Give a fresh contributor the same short brief. Test whether they find usable bases, recognize a poor fit and know when to propose an engine extension. Challenge both unnecessary duplication and forced reuse. |
+
+Compare three small cases at the same tier and controls. Recombine approved singles, add one missing single, then design a fresh family. Include a deliberately bad fit that sacrifices travel or air control. Check hits, misses, dropped branches, control release, downstream regressions and drawing cost. Return examples of accepted and rejected tradeoffs, which decisions agents may make independently, what needs creator review and which checks can be automated. Leave numeric thresholds open until the comparison.
+
+**Creator agenda · 27 December 2026.** Review the whole sequence from summoning through movement, attacks, expiry and the return to normal movement. The table above describes the current trial. The following requests await the next joint review.
+
+- **Summoning while moving.** The creator saw the feet slide when drawing the blade, particularly while walking. Compare a planted weight shift or a visibly supported step at rest with a walking summon that preserves the player's stride. Check starting, stopping, turning, reversing and reaching a wall during the draw. Track the planted foot against the ground and distinguish intentional travel from unintended drift. Compare the same inputs on 火焰附身.
+- **Movement after summoning.** Define what a held state changes across idle, walk, turn, dash, jump, landing and attack. Compare shared BODY-001 steps with state-specific upper-body motion against a dedicated full pose where the weight or grip requires it. Use a recognizable armed stance and coherent weapon handoffs for 凝刃. Consider individual K4 elemental possession actions as an option. Identify what can be shared, which new motion slots or transition drawings each choice would cost, and which differences can be expressed through effects alone.
+- **Temporary K3 blade.** Keep the weapon through ordinary cuts and combos while it lasts. The creator wants a distinct shatter and dissipation when its lifetime ends. Start the discussion with roughly **10 seconds of combat**. Decide when the clock starts, whether it runs outside combat, how pause and bullet time affect it, and what happens on recast or expiry mid-swing. Distinguish the actual break from a normal slash's fading light. Check the remaining-time hint, final eligible hit, hand release and next free action together.
+
+**Reproduction.** Linjiang trial `c1d33dd0533d6364`, `city-07`, clear lane, default slots, press the standalone setup once. Compare standing still with holding right from before the press. At local pose ticks 44–59, the moving body advanced 22.5 px. Both projected ankle positions advanced 21.5 px for 凝刃 and 24.5 / 20.5 px for 火焰附身, with unchanged projected height at every sample to 0.01 px. At rest the blade setup had zero net ankle travel over the same interval. These are [joint positions](samples/performance.js) from the simulation. Inspect [setup movement](core/trial-delivery.js), [blade keys](samples/metal.js) and [coat keys](samples/cinder.js) together. Compare foot contact at play speed before choosing a fix.
+
 #### Armed guard and physical variants
 
 `metalform` holds the guard from tick 60 onward. Its rehearsal-only `followUp` connects key 3 to `metalstrike` at the shared guard without repeating formation. The two grounded attacks share this single-handed guard. The aerial cut retains its original opening from tick zero. The aerial `metal` keeps jump on key 2. The grounded `metalcut` explicitly selects `BP-DASH` → `motion.rush` (M-0004) on key 2. Both use `BP-ATK` → `motion.sweep` (M-0008) as their attack source.
 
-Declare a physical change on the linked combo row with `slotOverrides:{2:{branch:'rush',detail:'…'}}` using the one-based key. Keep the parent source valid and validate the alternate branch against the same catalog. Declare the independent expectation `slotOverrides:{2:'rush'}` on the test's child record. Other keys retain strict inheritance. The armed stance and branches leave street equipment, progression and combat unchanged.
+Declare a physical change on the linked combo row with `slotOverrides:{2:{branch:'rush',detail:'…'}}` using the one-based key. Keep the parent source valid and validate the alternate branch against the same catalog. Declare the independent expectation `slotOverrides:{2:'rush'}` on the test's child record. Other keys retain strict inheritance. Required openers and prefixes must be available at the parent's tier. A separately equipped alternate with a different physical input may have its own higher gate. The armed stance and branches leave the original street equipment and progression unchanged.
 
 #### Dummy reaction and drawing
 
@@ -141,11 +194,11 @@ Pass `{focus:game.config.focus, window:game.config.window}` to a cut to use the 
 
 The pose track uses `sequence.t`. Scenery, reactions and free effects use `sequence.worldTick`. A contact hold repeats both clocks. Rehearsal accepts the whole input sequence before playback, so its cue times describe the performance. Only live offers govern when the player can commit a follow-up.
 
-For a decision that slows both tracks, set `study.decisionSpan` to two integer pose indices `[start,endExclusive]` with `0 <= start < endExclusive <= study.end`. End the span by contact. With focus on, playback distributes those poses evenly over the configured window. A budget at or below the span length, or focus off, plays each pose once. This mode takes precedence over `study.focus`. The timeline repeats samples at the rational rate `span / total`, so `worldTick === t` and the displayed `worldRate` is that ratio during the span and 1 elsewhere.
+For a three-input decision that slows both tracks, set `study.decisionSpan` to two integer pose indices `[start,endExclusive]` with `0 <= start < endExclusive <= study.end`. Keep the span between the second and third cues, ending by contact. With focus on, playback distributes those poses evenly over the configured window. A budget at or below the span length, or focus off, plays each pose once. This mode takes precedence over `study.focus`. The timeline repeats samples at the rational rate `span / total`, so `worldTick === t` and the displayed `worldRate` is that ratio during the span and 1 elsewhere.
 
 K4 earth uses `[64,74]`. At 1× the ten grounded poses take 72 playback ticks (0.6 seconds) by default. Key 3 starts at playback tick 136, first ascent at 138 and dummy contact at 191. With focus off the same events occur at 74, 76 and 129. Find a cue's first playback tick with `cut.timeline.indexOf(t)`. When toggling focus during playback or pause, use `Arena.sequence.remapCursor(oldCut,newCut,cursor)` to retain fractional progress through the current pose or contact hold. Manual preview speed scales timeline consumption independently.
 
-Without a decision span, the actor advances one pose per tick outside holds. The world clock advances by `worldRate` per pose. Set `study.focus` to `[start,slow,unwind,normal,depth]` for a background slowdown. The rate eases down over the first pair, holds through the windup and eases back to 1 over the last pair. Depth in [0,1] defaults to 1 for the full live slowdown. A move without timing data inherits a gather ahead of release. Focus off or a window of 12 ticks or less gives normal speed in this mode. Use `node Arena/focus-test.cjs` to check both clocks, effect isolation and playback.
+Without a decision span, the actor advances one pose per tick outside holds. The world clock advances by `worldRate` per pose. Only a three-input cut can use `study.focus` to ease the surrounding motion while waiting for the last action. Outside that interval both clocks advance normally. Old timing metadata on singles and two-input cuts grants no slowdown. Test focus independently of manual playback speed, pause and authored contact holds with `node Arena/focus-test.cjs`.
 
 Render with `Arena.draw(canvas,{state:frames[t],config,reviewId:id})`. [Performance](samples/performance.js) supplies the body and projected palm position. [Wind](samples/wind.js) draws behind and in front of the performer. Use `Arena.direction.layers(id)`, `read(id)` and `apply(id,{effects,blend})` to compare layers and `apply(id,null)` to reset them. The review keeps optional local drafts in `zw.arena.review.v1`. Replays record gameplay independently of art preferences. See [art direction](samples/README.md#art-direction-pass) and run `node Arena/review-test.cjs` from the project root.
 
@@ -203,6 +256,59 @@ Read `Arena.catalog` for array collections. [Arena.catalog.policy](samples/catal
 * `game.state` has {clock,tick,paused,replaying,seed,mapId,map,player,targets,action,queue,history,cooldowns,events,hits,stop}. clock counts input ticks, tick counts world ticks. `action` is null or {castId,abilityId,routeId,outcomeId,motionId,age,duration,dx,dy,...}. `queue` contains locked actions with these IDs. `history` is recent input edges {clock,slot,abilityId,outcomeId,...}. `cooldowns` maps route ID to next allowed clock. `events` is bounded chronological records {clock,tick,type,text,...}. `hits` is total confirmed hits. Entities have {id,bodyId:'BODY-001',visualId,x,y,z,fx,fy,r,tags,...}. fx,fy are facing vector. Map positions are continuous logical pixels, y increases towards camera.
 
 ## Authoring boundaries
+
+### Order of work
+
+1. **Before artwork**, test input order, native travel and aerial steering, missed cues, first usable next command, collision, target policy and replay on BODY-001. Keep continuous aim independent of the number of drawn views. A different start pose alone does not warrant another motion slot.
+2. **After the relevant engine contract passes**, make temporary effects against its real anchors. Hits need confirmed targets, water needs the supporting foot and foam depth, wind needs the release point, lightning needs planted contacts and vines need a victim-owned clock. Saber and flame need guard and equipment lifetimes. Fix the contract first if a branch would otherwise require a fake contact, shortened physical action or forced return to guard.
+3. **After hands-on approval**, record the action IDs, reused M-numbers and any proposed new keys. Show the creator what cannot be expressed by existing poses. Commission final hand-drawn turns, contact, cloth, weapon and occlusion frames only after view tests. Use the mannequin until character production resumes.
+4. **Before committing an atlas budget**, measure unique cels plus joins, compressed bytes, decoded peak RAM, texture uploads, simultaneous effects and frame times on target devices. Test rapid reversals and kit changes. Reuse cropped regions with pivots intact, retain pages while active and evict unused pages under an explicit budget. The estimates below inform experiments. They set no art quota.
+
+### Architecture checks
+
+Include the [next systems review agenda](#next-systems-review) when comparing state transitions and BODY-001 motion reuse.
+
+Keep stable action IDs and simulation events when changing the drawings. Separate the last committed action, return of control, final hit opportunity and final visible frame. A settled body can respond to the next input while a previously emitted effect finishes at its own position. Track hand, weapon and foot anchors and near/far layer order per view. Verify the handedness and silhouette at a turn. A mirrored endpoint still needs a transition test.
+
+**Aim belongs to the move.** Declare manual, area, release-time selection or continuous tracking in the move brief. Keep steering, facing, launch, collision and the drawing separate. Current rules keep player intent.
+
+| Current case | Lock and follow-up |
+| --- | --- |
+| 贯星雷梭 | Keep the keydown heading, sample the world origin and available distance at t56, then check a piercing lane at t59. Later steering cannot pull the ray sideways. |
+| 掌中孕风 / 缠藤 | Pick the nearest eligible unobstructed target in the aimed lane on release. Recheck that identity at impact. A lost target leaves a miss. |
+| 浮岩 | Select the nearest eligible target in the forward lane when the stones launch. Keep the chosen identity and test the arrival point against that target. |
+| 焰凰掠地 (trial) | Carry the heading of the input that starts this cast. That is 火焰附身 for a fresh chain, or 跳跃 if the coat is already active and the opening cast has ended. Air steering can move the release point. The bird sweeps along its own lane from that point, can hit multiple bodies once each, and stops at cover. |
+| 凌霄引雷 / 紫霄雷庭 | Keep each landed strike at its world coordinate. Successive contacts move the front. |
+| Nearby field or sweep | Check actual shape, height and occlusion. An area can hit several victims while using a left or right drawing. |
+
+Keep exact vectors at the simulation boundary and capture them in the same input order for replay. Eight keyboard headings are one input source. An analog stick or touch adapter can supply a continuous vector. A one-time correction trades some manual precision for near misses. Continuous tracking adds steering, target loss, occlusion and replay decisions on later ticks. Require a deliberate per-skill choice of cone, distance, height, deterministic tie-break, lock instant, loss policy and player override before enabling either. Test crossing zero, mirrored aim, a moving target, an intentional miss and a reversal just after release.
+
+**Check when the player can change direction.** Start a fresh cast facing right, steer down on the jump and press the finisher while holding left. Repeat after the opener has returned control. Record the facing, launch origin and flight heading separately. Choosing the player's latest direction on a later input is a manual aiming decision. Selecting an enemy or bending a shot toward one requires its own explicit rule.
+
+#### Aim decisions before art
+
+These are design questions for new moves and revisions. The current behavior is listed [above](#architecture-checks). A successful assist saves the intended hit while preserving deliberate misses, escape routes and the other targets the player lined up.
+
+| What the player is doing | Decision to test first | What to watch in the street |
+| --- | --- | --- |
+| Escaping, dashing or jumping | Keep travel independent. Assign any target-dependent movement to an explicitly named attack beat. | A nearby enemy should leave the planned escape and air steering intact. |
+| Closing for a physical strike | During anticipation, try a small reach adjustment toward a clear frontal target. Taper it toward the sides. Finish it by contact. | Feet, reach and strike meet together. A passerby cannot pull the actor sideways. |
+| Picking one victim with 缠藤 or 掌中孕风 | Compare current nearest-in-lane with aim alignment first. Check whether a nearer body should intercept. Indicate the chosen direction before release. | A target lost at contact has an explicit miss or continuation. Make a target switch legible if the move allows one. |
+| Sweeping a lane with 贯星雷梭 or 焰凰掠地 | Let the player choose the line at a declared input. Try a small release correction only for a clearly intended, otherwise empty line. Freeze the launch in the world. | Test shooting through a gap, leading a moving target, a close flanker and two opposite edges of the same lane. A correction that loses the second hit costs something. |
+| Placing a field | Clamp to a reachable point at confirmation and show the footprint. A self-centered field uses the caster. | Arrival and persistent ground effects respect the chosen anchor even if enemies move. |
+| Deliberately hunting a marked enemy | Make acquisition visible. Define turn rate, expiry, break on cover, cancellation and fallback separately. | The player can predict the switch from aiming to pursuit, including a loss of sight or disappearance. |
+
+**Evidence behind these tests.** [Santa Monica's GDC talk, slides 94–112](https://media.gdcvault.com/gdc2019/presentations/Sheth_Mihir_EvolvingCombat.pdf#page=94) describes tuning approach by angle and the contact beat. [Riot's Irelia case](https://wildrift.leagueoflegends.com/en-us/news/dev/dev-irelia-dances-her-way-to-wild-rift/) separates a tap from a directed flick after reset priority sent players away from an intended victim. [Monster Hunter Wilds](https://blog.playstation.com/2024/09/25/monster-hunter-wilds-hands-on-with-the-opening-missions/) gives players a way to adjust heavy attacks in motion. [Diablo II: Resurrected](https://news.blizzard.com/en-gb/article/23722094/bringing-the-original-diablo-ii-experience-to-console) filters by context and limits HUD highlights. [League patch 13.24](https://www.leagueoflegends.com/en-us/news/game-updates/patch-13-24-notes/) makes cast-range clamping optional. [Juno](https://overwatch.blizzard.com/en-gb/heroes/juno/) separates acquiring targets and firing guided shots. These are interaction references only. Use paired street trials and player feedback before tuning assist strength.
+
+#### Earlier measurements
+
+**Evidence from the pre-change BODY-001 build.** The in-memory probes used the same input traces or poses for each comparison. These results guide design and do not establish device limits.
+
+- A rushed dash into vines traveled 17–62 px over seven input timings. Dispatch at the collision-tested handoff produced 62 px every time with the same 16 px withdrawal. Test a wall and an opening hit separately. The palm can extend beyond the reachable endpoint. A separate orb trial restored dash at input tick 97 and kept the hit at 109. Cutting the cast at pose 95 without detaching the shot lost the hit.
+- A nearest-view hand anchor had 7.13 px of error at the 95th percentile with eight headings. Interpolation between adjacent anchors reduced this to 1.67 px against the continuous rig. The fixture swept 360 headings over seven moves at contact and five ticks either side. This tests anchors only. A final cel needs an artist to inspect the seam, grip, feet and cloth. Keep the hit lane in world space. Choose additional drawings by segment.
+- A software proxy sampled the 25 body tracks every ten ticks plus input, contact, peak and end poses. 587 poses × eight views yielded 4,696 cells. At 96 × 96 RGBA the raw estimate was 165.09 MiB. Trimming with a one-pixel border and deduplicating identical crops gave 3,128 distinct cells and 18.34 MiB including four-pixel alignment. Reconstruction matched each proxy cell. This excludes atlas gaps, mips, GPU uploads, cache churn, VFX and final art. A 63-target, 600-tick thunder trace on Node 24 / Core i9-12900H measured about 0.19 ms per warm simulation tick at p99 over five repeats. It did not time drawing. Profile the target hardware before adopting a spatial index or a memory cap.
+
+**External references.** [tibo.dog](https://tibo.dog/about/) and its [unofficial transcript](https://poteto.fyi/en/prompts/tibo-dog-encoding-constraints-into-file-paths-and-lint/) motivate checking palette reuse and first download separately from decoded memory. [FuturLab's animation breakdown](https://80.lv/articles/the-animation-system-of-velocity-2x) describes combining movement with aimed actions. Test seams before reusing a segment. [Factorio's streaming report](https://www.factorio.com/blog/post/fff-264) discusses expensive allocation churn. Keep a live effect's pages resident through its last draw. [PixiJS spritesheet source](https://github.com/pixijs/pixijs/blob/dev/src/spritesheet/Spritesheet.ts) illustrates preserving source size, trim offsets and anchors. [Aseprite's CLI](https://www.aseprite.org/docs/cli/) documents duplicate merging. These are design references only. No third-party art, code or runtime was added.
 
 Every `motion.code` is a permanent M-number alongside the semantic motion ID. Reordering the list never renumbers a slot. A visual binding references one pose source. `motion.poseKeys` retimes the drawing without changing `Arena.motionSample`, which owns world travel and elevation. A bridge ID identifies an integration task. Shared IDs count once when planning shared work. Directional projection, transitions and existing procedural poses give no reliable estimate of future drawn cels. The slot review field records the work still requiring an artist.
 

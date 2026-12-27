@@ -2,7 +2,7 @@
 
 Open [Skills/Open.cmd](../Skills/Open.cmd) on Windows with Node 24, or run `node Arena/desktop.cjs` from the project root. The read-only host uses `127.0.0.1:47632`. If no window opens, use the address it prints. For built-in play without Node, open [index.html](index.html) in a browser. Keep the adjacent project folders in place.
 
-Choosing a skill to develop? Start with the [creator skill candidates](samples/README.md#creator-skill-candidates) and [current assignments](../Coordination/Dispatch.md). Reserved concepts stay outside the playable list.
+**Making or changing a skill?** Start with [classification and worked examples](content/library/README.md#classify-the-move), [creator skill candidates](samples/README.md#creator-skill-candidates) and [current assignments](../Coordination/Dispatch.md). From the project root, use `node tools/guide.cjs moves` to find the source of a move, then check the [manual trial](#pending-review). Reserved concepts stay outside the playable list.
 
 ## Play an approved move on the street
 
@@ -10,7 +10,9 @@ Use **创造模式 → 招式 → 按阶选招**. Set the character tier, choose
 
 Try **踏浪翻踢** at K3 with **引潮 → 位移 → 跳跃**. Use **引潮** alone to send a wave. At K5, try **紫霄雷庭** with **贯星雷梭 → 位移 → 凌霄引雷**. Its first and last techniques also work individually at K3 and K4 respectively. The lightning effect includes bright flashes.
 
-Follow the highlighted input in time to continue. Let the window expire to see how the opening finishes alone. **R** restarts the attempt. **子弹时间** controls the slowdown and camera emphasis. Use the standard physical bindings for the earlier physical drills. The developer loadout and campaign unlocks have separate rules.
+Follow the highlighted input in time to continue. Let the window expire to see how the opening finishes alone. **R** restarts the attempt. **子弹时间** only slows the final decision of a three-input combo. After two correct actions, the street draws closer and the edges dim while you decide whether to finish. Two-input combos and earlier hints stay at normal speed. Use the standard physical bindings for the earlier physical drills. The developer loadout and campaign unlocks have separate rules.
+
+For a playable draft, use [**招式 → 待审核**](#pending-review). The following comparison tools are optional for authors.
 
 ## First comparison
 
@@ -38,13 +40,25 @@ All entries share [sequence](core/sequence.js), [performance](samples/performanc
 
 ## Pending review
 
-These main studies remain in **待监制**. The numbered buttons below are the active slots. Each linked move plays in the same viewer with its own layers, seek points and feedback.
+Open **招式 → 待审核**. Click the full move or a linked branch, then use the keys yourself on the current street. The first action goes on **1**, the next on **2**, and a third on **3**. A separately chosen single starts on **1**. The street shows the actual order after a rebind. Use the **待审核** badge to switch moves and **退出试招** to return to the previous game. Trials use their own creative loadout and keep recordings, progression and approvals separate.
+
+| Review choice | Try this in the street |
+| --- | --- |
+| 崩岳裂地 · K4, 踏风折返 · K3 | Try the full move, then drop the last input. Test the short landing and each linked single. |
+| 孤锋凝刃 · K3 | Draw the saber, walk, attack again and compare the airborne strike with the separate K4 ground rush. |
+| 焰凰掠地 · K4 | Try a coated jump with and without the final attack. Pick the dash branch to test movement. |
+| 上勾气冲 · K4, 游藤绞缚 · K2 | Compare **修订** with **按阶选招**. Use distant and off-center targets. Repeat the dash alone and then attach the vines. |
+| 紫霄雷庭 · K5, 踏浪翻踢 · K3 | Move as soon as the body is free. Watch the last bolt or wave at the old position. Lightning contains flashes. |
+
+Open **状态派生** below the saber or phoenix branches. Each row equips the full move. Press **1**, wait for the setup to finish and move to a better position. The hint now shows the remaining keys. **2 → 3** runs at normal speed. With the default full kit the blade stays after the cut, while releasing the phoenix spends the coat. To compare, press **1 → 2** in one attempt and wait for the third-key cue. See the [state rules](INTERFACE.md#state-branches-in-the-street).
+
+The [rehearsal](#first-comparison) keeps its original button layout for frame inspection. The table below applies to that viewer only.
 
 | Main study | 1 | 2 | 3 | Linked performances |
 | --- | --- | --- | --- | --- |
 | 崩岳裂地 · K4 | 浮岩 | 跳跃 | 撼地 | 1 浮岩 (K3), 3 撼地 (K3) |
 | 踏风折返 · K3 | 跳跃 | 踏风 | 攻击 | 2 踏风 (K3) |
-| 孤锋凝刃 · K4 | 凝刃 | 跳跃 | 攻击 | 1 凝刃, 1 → 3 持刀斜劈, 1 → 2 位移 → 3 横冲长斩 |
+| 孤锋凝刃 · K3 | 凝刃 | 跳跃 | 攻击 | 1 凝刃 (K3), 1 → 3 持刀斜劈 (K3), 1 → 2 位移 → 3 横冲长斩 (K4) |
 | 焰凰掠地 · K4 | 火焰附身 | 跳跃 | 攻击 | 1 火焰附身, 1 → 2 附焰跳跃, 1 → 3 附焰横扫, 1 → 2 附焰冲刺 (2 位移) |
 
 Under **焰凰掠地**, let **附焰跳跃** land on its own or press **3** to branch into the airborne release. Watch the caster recoil as the phoenix dives and skims through the dummy. **附焰冲刺** uses the alternate slot 2 loadout **位移**. Each preview keeps its own layer selection. The street's **喷焰** remains unchanged.
@@ -57,7 +71,7 @@ Choose **横冲长斩** for the grounded **1 凝刃 → 2 位移 → 3 攻击** 
 
 ## Playback controls
 
-Choose **播放整招** or enter the numbered cues at your own pace. Each performance starts at its first pose after the final input. The **子弹时间** switch shares the street setting and lets you compare the surrounding motion at the same frame. The **1×** button changes playback speed independently. Use **只看素体** to inspect movement, **独看** to jump to an effect’s representative frame or **设计档案** for intent, tier and pose notes. Each study keeps one optional local draft of its layers and feedback. Only the creator decides which studies enter the library.
+Choose **播放整招** or enter the numbered cues at your own pace. Each performance starts at its first pose after the final input. Three-input cuts share the street’s **子弹时间** preference for the last decision. Singles and short combinations retain ordinary playback timing. The **1×** button changes playback speed independently. Use **只看素体** to inspect movement, **独看** to jump to an effect’s representative frame or **设计档案** for intent, tier and pose notes. Each study keeps one optional local draft of its layers and feedback. Only the creator decides which studies enter the library.
 
 ## Street controls and earlier physical trials
 
@@ -73,7 +87,7 @@ Arena opens in **创造模式**. Switch at the top left or in **试验**. **规�
 | Same setup, reversed opening | 3 → 1 → 2 | 坠地震击 lands and strikes the ground. Compare where the impact begins. |
 | Both modes · K1 and higher | 1 → 2 | Practice 位移接直拳 with the existing straight punch. The guided street allows this drill before awakening. The campaign still requires awakening and story progress. |
 
-K0 has basic singles. The left tier and **招式 → 按阶选招** share the current player's selection. **子弹时间** slows eligible windows. Press the highlighted final key during the gauge. Turning it off leaves the physical opening intact. The guided player keeps older recipe experiments under **样板 → 旧版归档** for reference. [Story v4.1.1](../Story/Contracts/README.md) owns campaign progression, saves and unlocks.
+K0 has basic singles. The left tier and **招式 → 按阶选招** share the current player's selection. For **紫霄雷庭**, **贯星雷梭** plays at normal speed. After **位移**, **子弹时间** can slow the decision to press **凌霄引雷**. **游藤绞缚** stays at full speed throughout. Turning it off leaves the physical opening intact. The guided player keeps older recipe experiments under **样板 → 旧版归档** for reference. [Story v4.1.1](../Story/Contracts/README.md) owns campaign progression, saves and unlocks.
 
 Use [move acceptance](samples/README.md#move-acceptance) for a later implementation pass. The legacy K2 wind and lightning sequence remains available to historical tests and recordings.
 
@@ -103,7 +117,7 @@ In **创造模式**, review the proposed keys and **详情**. **返回招式** o
 2. For playable content, bind a [catalog](samples/catalog.js) ability to its explicit story ID and register the outcome and motion. Add the recipe with its input order and gates. The [tier browser](ui/tiers.js) reads the resulting skills and growth routes.
 3. An upgrade uses the same input with a different authored outcome and a higher eligibility gate. The [archived unguided example](JOURNEY.md#archived-regression-cases) replaces `drive` with `breakthrough`. The guided street keeps its own practice set. Verify the change to movement, contact or follow-through, then check the winner with `game.gate(routeId)`. Stat tuning alone leaves the technique count unchanged.
 
-Add or edit [route JSON](samples/routes/README.md) for recipes using existing outcomes. The desktop checks the approved skill definitions, linked artwork, shared runtime scripts and route files alongside Field. Open **招式有更新** to review counts and example files. **暂不载入** keeps playing. Finish recording or replay before choosing **重新载入**. Only the reviewed revision can load. An invalid or superseded edit leaves the attempt intact. A confirmed reload in the same tab carries compatible creative bindings, tier and combination switches into the new attempt. The player reports missing skills. Temporary placements, rule test settings and unsaved previews are cleared. Saved records remain in browser storage, but playback may require the earlier route files.
+Add or edit [route JSON](samples/routes/README.md) for recipes using existing outcomes. The desktop checks the approved skills, registered artwork including pending samples, both trial modules, shared runtime scripts and route files alongside Field. Open **招式有更新** to review counts and example files. **暂不载入** keeps playing. Finish recording or replay before choosing **重新载入**. Only the reviewed revision can load. An invalid or superseded edit leaves the attempt intact. A confirmed reload in the same tab carries compatible creative bindings, tier and combination switches into the new attempt. The player reports missing skills. Temporary placements, rule test settings and unsaved previews are cleared. Saved records remain in browser storage, but playback may require the earlier route files.
 
 After a desktop host upgrade, close the earlier training windows and reopen [Skills/Open.cmd](../Skills/Open.cmd) once the host exits. Built-in HTML and offline handouts keep the version they were opened with. Export a new handout after editing the skills.
 

@@ -6,6 +6,7 @@
   const expanded = new Set();
   const pages = new Map(), searches = new Map();
   let groups;
+  let queueOpen=true;
   const focus = key => `data-focus="sk-${key}"`;
   const fits = (route, slots) => route.path.every(id => slots.includes(id));
   const entries = (ids, value) => Object.fromEntries(ids.map(id => [id, value(id)]));
@@ -74,11 +75,69 @@
     return groups = {book, signature, config, quick, more, other:other.filter(row=>!quick.includes(row))};
   }
 
+  // List the post-setup actions. Choosing a line still equips the complete
+  // trial so the player activates the state through the ordinary input.
+  function stateBranches(group,ui) {
+    const opener=group.branches.find(b=>b.path.length===1 && !b.errors.length &&
+      A.trialDelivery?.stateFor?.(b.id));
+    if(!opener)return '';
+    const rule=A.trialDelivery.stateFor(opener.id),esc=ui.escape;
+    const cuts=group.branches.filter(b=>b.path.length>1 && b.path[0]===opener.id && !b.errors.length);
+    if(!cuts.length)return '';
+    const key='state-'+group.id;
+    const time=rule.ticks ? '最长 '+(rule.ticks/A.Hz)+' 秒' : '持续持有';
+    const lines=cuts.map(b=>{
+      const actions=b.path.slice(1).map(id=>A.catalog.abilities.find(a=>a.id===id)?.name ||
+        group.branches.find(a=>a.id===id)?.title || id);
+      return `<li><button type="button" data-trial="${esc(group.id)}" data-branch="${esc(b.id)}"
+        ${focus('derived-'+esc(b.id))} ${A.createTrial?'':'disabled'}>
+        <span>${esc(actions.join(' → '))}</span><strong>${esc(b.title)}</strong>
+        <small class="${b.id===rule.spend?'sk-spend':''}">${b.id===rule.spend?'消耗':'保留'}</small>
+      </button></li>`;
+    }).join('');
+    return `<details class="sk-state" data-fold="${esc(key)}" ${expanded.has(key)?'open':''}>
+      <summary ${focus(esc(key))}>状态派生 · ${esc(rule.label)}<small>${time}</small></summary>
+      <p class="hint">点一行装配整招。先用「${esc(opener.title)}」，等起手结束后再接下列动作，全程常速。</p>
+      <ul>${lines}</ul>
+    </details>`;
+  }
+  // The buttons always equip in action order, including a linked single or pair.
+  function pending(ui) {
+    if(!A.trials || ui.watching) return '';
+    const families=A.trials.list(), esc=ui.escape;
+    if(!families.length) return '';
+    function entry(group,branch) {
+      const main=group.id===branch.id;
+      const chosen=ui.trial?.id===group.id && ui.trial.branchId===branch.id;
+      const reason=branch.errors.join('，') || (!A.createTrial ? '缺少街区试招模块' : '');
+      const keys=branch.path.map((_,i)=>i+1).join(' → ');
+      const title=esc(branch.title), id=esc(group.id), cut=esc(branch.id);
+      const meta=(main && group.revision ? '修订 · ' : '')+'K'+esc(branch.tier);
+      return `<div class="sk-cut ${main?'sk-main':''}">
+        <button type="button" class="choice" data-trial="${id}" data-branch="${cut}" ${focus('trial-'+id+'-'+cut)}
+          aria-pressed="${chosen}" aria-label="试招 ${title} · ${meta} · ${keys}"
+          ${reason ? `disabled aria-describedby="trial-error-${id}-${cut}"` : ''}>
+          <span>${title}</span><small>${meta}</small>${keys ? `<em>${keys}</em>` : ''}${main?'<b>试招</b>':''}
+        </button>
+        ${reason ? `<div class="sk-warn" id="trial-error-${id}-${cut}">${esc(reason)}</div>` : ''}
+      </div>`;
+    }
+    return `<details class="sk-pending" data-fold="pending" ${queueOpen?'open':''}>
+      <summary ${focus('pending')}>待审核 · ${families.length} 招 <small>街区试招</small></summary>
+      <p class="hint">点整招或下方分支临时装配。回到街区后，按提示亲自出招。</p>
+      ${families.map(group=>`<div class="sk-family" role="group" aria-label="${esc(group.title)}">
+        ${group.branches.map(branch=>entry(group,branch)).join('')}
+        ${stateBranches(group,ui)}
+      </div>`).join('')}
+    </details>`;
+  }
+
   panels.skills = function skills(host, ui) {
     const game = ui.game, config = game.config;
     const { slots, weights, guided, tier } = config;
     const catalog = A.catalog, esc = ui.escape;
-    const library = guided && A.skillLibrary;
+    const trial = ui.trial;
+    const library = guided && (game.library || A.skillLibrary);
     const abilities = new Map(catalog.abilities.concat(library?.abilities || []).map(a => [a.id,a]));
     const creative = config.mode === 'free';
     const modeName = creative ? '创造模式' : '规则模式';
@@ -86,7 +145,7 @@
     const book = window.ArenaRecipes(config);
     const available = (A.learnedCombos?.(config) || []).map(r => book.learned.byId.get('skill.'+r.id))
       .concat(A.activeRoutes(config));
-    const {quick,more,other} = skillGroups(book,config,available);
+    const {quick,more,other} = trial ? {quick:[],more:[],other:[]} : skillGroups(book,config,available);
     const baseline = guided && creative ? A.settings(null,{guided:true,mode:config.mode,tier}) : null;
     const changed = creative ? Object.keys(A.routeChanges(baseline,config)) : [];
     const changedFor = keys => changed.filter(id => book.byId.has(id) && fits(book.byId.get(id),keys));
@@ -128,7 +187,9 @@
       const current = library?.ability?.(id);
       const learned = menu.slice();
       if (current && !learned.includes(current)) learned.unshift(current);
-      const options = !guided ? choices.map(option).join('') :
+      const options = trial ? slots.map(key=>key ? option(abilities.get(key)) :
+        `<option value="" ${id ? '' : 'selected'}>空位</option>`).join('') :
+        !guided ? choices.map(option).join('') :
         choices.filter(a => a.kind === 'body').map(option).join('') +
         (learned.length ? `<optgroup label="已入库单招">${learned.map(option).join('')}</optgroup>` : '') +
         (overflow ? '<option value=":browse">按阶搜索全部单招…</option>' : '') +
@@ -136,21 +197,21 @@
       const count = id ? A.weightTotal(config,id) : 0;
       const locked = !id || (guided && !tier && abilities.get(id).kind === 'element');
       const action = current ? '详情' : creative ? '调配' : '查看';
-      const glyph = window.ArenaRecipes.symbol(id);
+      const glyph = window.ArenaRecipes.symbol(id,config);
       return `<div class="sk-slot">
         <label class="sk-pick">
           <span class="sk-glyph" data-ability="${esc(glyph)}">${icon(glyph)}</span>
           <span class="sk-key"><kbd>${n}</kbd><span><b>${name(id)}</b>${icon('down')}</span></span>
           <select data-slot="${i}" ${focus('slot-' + i)} aria-label="第 ${n} 键技能"
             ${blocked[i] ? `aria-describedby="sk-gate-${i}"` : ''}>
-            ${guided && !creative && id ? '' : `<option value="" ${id ? '' : 'selected'}>空</option>`}${options}
+            ${trial || (guided && !creative && id) ? '' : `<option value="" ${id ? '' : 'selected'}>空</option>`}${options}
           </select>
         </label>
-        <button type="button" class="sk-tune" data-tune="${i}" ${focus('tune-' + i)} aria-haspopup="dialog"
+        ${trial ? '' : `<button type="button" class="sk-tune" data-tune="${i}" ${focus('tune-' + i)} aria-haspopup="dialog"
           aria-label="第 ${n} 键${name(id)}${current ? '详情' : action+'出招概率'}" ${locked && !current ? 'disabled' : ''}>
           ${current ? 'K'+current.tier+' · ' : ''}
           ${id && !count ? '<span class="sk-warn">停用</span>' : ''}${action}${icon('right')}
-        </button>
+        </button>`}
       </div>`;
     }
 
@@ -244,14 +305,24 @@
         (book.learned.future.length ? '点键位换招。入库单招从 K'+book.learned.future[0].tier+' 起可选，可在左侧更改阶位。' :
           '点下方键位换单招，按顺序输入连招。')) :
       '内置三键仅供创造模式试招。K3 起，规则模式可用达标的三键扩展。';
-    host.innerHTML = `<div class="sk-panel${guided ? ' sk-guided' : ''}">
+    host.innerHTML = trial ? `<div class="sk-panel sk-guided">
+      <div class="sk-summary" role="status">
+        <strong>试招 · ${esc(trial.title)}</strong>
+        <button class="minor" type="button" data-end-trial>退出并恢复</button>
+      </div>
+      <div class="hint">点击下方键位换位。当前顺序 <b class="sk-ready">${trial.path.map(key=>slots.indexOf(key)+1).join(' → ')}</b></div>
+      <div class="sk-slots">${slots.map(slot).join('')}</div>
+      ${warnings}
+      ${pending(ui)}
+    </div>` : `<div class="sk-panel${guided ? ' sk-guided' : ''}">
       ${guided ? `<div class="sk-summary" role="status">
         <strong>K${tier} · ${modeName}</strong><span title="可用单招 / 已装备单招">可用单招 ${singles.filter(Boolean).length}/${singles.length}</span>
         <span title="可用连招 / 本阶候选连招">连招 ${available.length}/${total}</span>
       </div>` : ''}
       <div class="sk-kits" role="group" aria-label="整套预设与选招">
         ${kits.map(preset).join('')}
-        ${guided ? `<button type="button" class="minor sk-review" data-review ${focus('review')} aria-haspopup="dialog">招式监制</button>` : ''}
+        ${guided ? `<button type="button" class="minor sk-review" data-review ${focus('review')} aria-haspopup="dialog"
+          title="查看排练与特效分层。街区试招请在「待审核」中选择。">招式监制</button>` : ''}
         <button type="button" class="primary sk-tiers" data-tiers ${focus('tiers')}
           aria-controls="tierView">按阶选招${icon('right')}</button>
       </div>
@@ -260,6 +331,7 @@
       <div class="sk-slots">${slots.map(slot).join('')}</div>
       ${warnings}
       ${A.libraryError ? `<div role="alert" class="hint sk-warn">${esc(A.libraryError)}</div>` : ''}
+      ${guided ? pending(ui) : ''}
       <section class="section">
         <div class="row spread">
           <span class="row"><span class="label">连招</span>
@@ -288,15 +360,19 @@
     for (const details of panel.querySelectorAll('details')) {
       details.ontoggle = () => {
         if (panel.parentNode === host) {
-          if (details.open) expanded.add(details.dataset.fold);
+          if (details.dataset.fold==='pending') queueOpen=details.open;
+          else if (details.open) expanded.add(details.dataset.fold);
           else expanded.delete(details.dataset.fold);
         }
       };
     }
     panel.onclick = event => {
       const button = event.target.closest('button');
-      if (!button || button.disabled || panel.parentNode !== host || game.config !== config || ui.watching) return;
+      if (!button || button.disabled || panel.parentNode !== host || game!==ui.game || game.config !== config || ui.watching) return;
       const d = button.dataset;
+      if (d.trial) return ui.beginTrial(d.trial,d.branch);
+      if ('endTrial' in d) return ui.endTrial();
+      if (trial) return;
       if ('kit' in d) {
         const kit = kits[d.kit];
         if (guided && kit.id !== 'body') return;
@@ -356,7 +432,7 @@
     };
     panel.onchange = ({ target }) => {
       const { slot } = target.dataset;
-      if (slot === undefined || game.config !== config || ui.watching) return;
+      if (slot === undefined || game!==ui.game || game.config !== config || ui.watching) return;
       const next = [...slots], chosen = target.value || null;
       if (chosen === ':browse' && overflow) {
         target.value=slots[slot] || '';
@@ -366,7 +442,7 @@
       if (chosen && (!abilities.has(chosen) || abilities.get(chosen).tier > tier)) return;
       if (guided && ((!tier && abilities.get(chosen)?.kind === 'element') ||
         (!creative && !slots.includes(chosen)))) return;
-      const pos = chosen ? slots.indexOf(chosen) : -1;
+      const pos = chosen || trial ? slots.indexOf(chosen) : -1;
       if (pos !== -1) next[pos] = next[slot];
       next[slot] = chosen;
       ui.configure({ slots: next });
@@ -487,8 +563,8 @@
       </div>`;
     }
     host.innerHTML = `<div class="sk-panel">
-      ${timing('window', config.guided ? '末键衔接时长上限' : '按键间隔上限', 1, 240, config.guided ?
-        '三键连招的前两招要连续衔接。提示亮起时按最后一键，关闭子弹时间或即将落地时，可用时间可能更短。' :
+      ${timing('window', config.guided ? '衔接时长上限' : '按键间隔上限', 1, 240, config.guided ?
+        '单招和两键连招保持常速。三键连招接上前两招后，只有等待第三次按键时才会放慢。关闭子弹时间或即将落地时，可用时间可能更短。' :
         '相邻两键最多能隔多久。调大后，慢一点按也能连招。')}
       ${timing('cooldown', '连招冷却', 0, 1200, '同一连招再次触发前的等待时间。其他连招不受影响。')}
       <button type="button" class="minor" ${focus('reset-time')}>还原时机</button>

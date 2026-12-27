@@ -124,8 +124,8 @@
     });
 
     function render() {
-      root.hidden = ui.watching;
-      if (ui.watching) return;
+      root.hidden = ui.watching || !!ui.trial;
+      if (root.hidden) return;
       const draft = current(), {build} = draft, p = project(build);
       const selected = selectedRows(draft);
       const stage = 'K' + p.tier + ' 试算';

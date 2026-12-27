@@ -4,13 +4,15 @@ Use this checklist to compare the **current player**, the **campaign design** an
 
 ## Current guided player
 
+For a live draft use [**招式 → 待审核**](README.md#pending-review). Pick a complete move, play it once, then move or try another action before the effect vanishes. Compare a missed cue and a deliberate miss. Use **退出试招** before the progression walkthrough. Draft rank, equipment and targets remain local to the trial.
+
 Arena is a training field. Campaign instances starting at `INST-B1-E01`, earned rewards, the persistent absorption ledger and earned mastery remain unimplemented. Keep street tests separate from campaign clears.
 
 1. In **规则模式 → 试验 → 调配**, retain the three physical bindings and select K0. Try each single. Switch to K1 and press **1 → 2** at the hint for 位移接直拳. This practice shortcut works even without awakening and story progress. It cannot verify those campaign gates.
 2. In **创造模式** with the same bindings at K1 or above, compare **1 → 3 → 2** and **3 → 1 → 2**. Return to **规则模式** and confirm the built-in three-key trials are unavailable. An installed K3+ growth extension can have its own three-key requirements.
 3. Use **战力加点** to change the leading attribute. Stage acquisition, awakening and story separately, then compare the selected element and missing conditions. In **招式 → 招式监制**, compare the visual library and pending cuts without changing street bindings.
 4. In **创造模式**, equip **引潮** at K2. Add **位移** and **跳跃** and raise the tier to K3 for **踏浪翻踢**. Swap the first and last bindings and follow the updated prompt. Let the second input expire once to compare the normal finish.
-5. Try **贯星雷梭** at K3, **凌霄引雷** at K4 and the complete **紫霄雷庭** at K5 with **位移** between them. Disable the combination and verify the singles still work. Re-enable it and compare focus on and off. Check the camera returns to normal after the final input and after a missed window.
+5. Try **贯星雷梭** at K3, **凌霄引雷** at K4 and the complete **紫霄雷庭** at K5 with **位移** between them. Disable the combination and verify the singles still work. Re-enable it and compare focus on and off. Verify the first skill runs at 1×. Only after the second input should focus slow the world and pull in the camera. Check release after the last input and after a missed window. Repeat with reversed slots and check that **游藤绞缚** and **位移接直拳** stay at 1× throughout.
 
 ## Campaign design and gaps
 

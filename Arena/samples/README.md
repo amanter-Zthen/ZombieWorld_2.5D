@@ -1,5 +1,7 @@
 # 智能体实验样板 · Agent experiments
 
+Start a new study with [classification and worked examples](../content/library/README.md#classify-the-move). Find the current source with `node tools/guide.cjs moves <id>` from the project root. Use [hands-on review](../content/library/README.md#hands-on-review) for playable drafts and [the effect production order](#effect-production-order) for visuals.
+
 Open **样板** in [Arena](../README.md). Filter by category or search a name, ID or source filename. **详情** shows the defining file, upstream references and direct dependencies. Follow a dependency to inspect it, then use **返回上项**. A preview, a passed test or selection in **规则模式** confers no approval.
 
 ## Creator skill candidates
@@ -15,9 +17,9 @@ For an active enhancement pitch, describe what the passive contributes, what pre
 
 ## Art direction pass
 
-For a new effect or revision, follow the [effect production order](#effect-production-order) before the playback checks. The [visual library](../content/art-library.js) records creator approval. See [Dispatch](../../Coordination/Dispatch.md) for current decisions and what to preserve.
+For a new effect or revision, follow the [effect production order](#effect-production-order) before the playback checks. The [visual library](../content/art-library.js) reads [creator approvals](../content/library/approved.js). See [Dispatch](../../Coordination/Dispatch.md) for current decisions and what to preserve.
 
-Open **招式 → 招式监制**. Play the whole move against the rehearsal dummy, then try its numbered inputs. The rehearsal accepts the sequence at any pace. Only the street has an input window. Delay the final press and check that the full buildup, strike and recovery still play. Compare **子弹时间** on and off at the brace and release, keeping the playback speed fixed. See the [timing contract](../INTERFACE.md). Scrub the same beat with all effects, the main effect alone and the bare body. Save a local draft for comparison.
+Start with **招式 → 待审核** for hands-on testing. Play the single and the full move, skip the last key, then try moving or starting another action as soon as the strike commits. Use **退出试招** to compare an existing approval under **按阶选招**. Open **招式 → 招式监制** to inspect an individual layer or pose. Rehearsal uses a scripted dummy and accepts the sequence at any pace. Test the actual [input window](../INTERFACE.md) on the street.
 
 See the [approved visual library](../README.md#approved-visual-library) for inputs, source files and shared dependencies. The [registry](../content/library/approved.js) sets the order and defines the singles and combinations for normal street play. The table below covers the first three studies. Follow the [admission contract](../content/library/README.md) when the creator approves a new study.
 
@@ -27,7 +29,21 @@ See the [approved visual library](../README.md#approved-visual-library) for inpu
 | B · 坠地震击 | **1 跳跃 → 2 前扑 → 3 震地**. Follow one arc from the crouch through the tucked apex. Do muted rock planes lift only once the body hits the ground? | [Dive](dive.js) | [Gaming](https://www.youtube.com/watch?v=QQpPDeqUxrg) · [Supercell artist on cloud separation](https://realtimevfx.com/t/very-cartoonic-vfx-for-brawl-stars-made-with-flash/11032) |
 | C · 位移接直拳 | **1 位移 → 2 风拳**. Can you see the foot plant and shoulder coil before the short horizontal punch? Watch air curl off the fist through the follow-through. | [Punch](punch.js) · [Wind](wind.js) | [Final Fantasy XVI combat](https://www.youtube.com/watch?v=g1hzHVPHjog) · [DFO Neo Striker](https://www.youtube.com/watch?v=r-orcnMjDWw) |
 
-**掌中孕风** (`orb`) is a reusable K3–K4 wind study. Rehearse **2** alone. The sphere leaves the palm at frame 86 and travels almost level as the caster takes a short recoil step. At frame 108 it strikes the dummy. The upper sheet rolls over the shoulder, the lower flow skims the ground and smaller eddies drift beyond the target. In A the same gathered air uncoils upward at takeoff. It has no approved gameplay binding.
+**掌中孕风** (`orb`) is an approved single available from K3. Equip it on any key or as the middle action in K4 上勾气冲. In rehearsal the sphere leaves the palm at frame 86 and strikes the dummy at frame 108. In the street the shot can miss or finish after another command. Compare the longer trial flight under **待审核 → 上勾气冲 → 掌中孕风**.
+
+### Choosing element references
+
+The creator chooses the reference for each element after playing it. An approved move can supply a particular beat without setting the style for every tier. Record the chosen move, the moment to preserve and what can be simplified at a lower tier in the existing [decision notes](../../Coordination/Dispatch.md).
+
+| Element | Compare on the street | Detail to judge |
+| --- | --- | --- |
+| 金 | 凝刃, 持刀斜劈, 横冲长斩, 孤锋凝刃 | Follow the grip and leading edge through a walking start, a second attack and a dropped finish. |
+| 木 | 缠藤, 游藤绞缚 | Read the vine from the hand to the target, then move while the bind continues. |
+| 水 | 引潮, 踏浪翻踢 | Watch the feet meet the crest, the foam overlap and the wet trail after a turn. |
+| 火 | 火焰附身, 焰凰掠地 | Compare moving flame with ignition on an actual target. Repeat on an empty lane. |
+| 土 | 浮岩, 撼地, 崩岳裂地 | Check the weight of the incoming stones, compact enclosure and the direction of the ground break. |
+| 风 | 掌中孕风, 上勾气冲, 踏风, 踏风折返 | Compare small currents with a wider field, the direction of pull and the outward release. |
+| 雷 | 贯星雷梭, 凌霄引雷, 紫霄雷庭 | Move during late strikes. Distinguish the moving front from each fixed impact and the earlier caster position. |
 
 [Sequence](../core/sequence.js) owns rehearsal timing, travel and dummy response. [Performance](performance.js) poses `BODY-001` and locates the palm. [Direction](../core/direction.js) controls the visual layers, including [accents](accents.js) and [legacy bindings](joins.js). For broader composition compare [Fu Hua](https://www.youtube.com/watch?v=LY6KUHJaPT0), [Feixiao's cinematic trailer](https://www.youtube.com/watch?v=NYOkcSlmjDE), [Qiuyuan](https://www.youtube.com/watch?v=eBv-3F8GiWk) and [José Estrada's 2XKO effects](https://joseestrada.artstation.com/projects/9EOwYL).
 
@@ -35,21 +51,59 @@ See the [approved visual library](../README.md#approved-visual-library) for inpu
 
 ## Fire material
 
-The K4 fire set is experimental. [fire.js](fire.js) supplies the material used by [cinder.js](cinder.js). Load the material before the performances. The stream and strand functions accumulate flame shape and heat separately. Adjust the source timing and density for coverage, then the temperature and cooling for color. Paint each pass before moving to the next field.
+**K4 benchmark candidate · awaiting creator review.** [fire.js](fire.js) owns reusable material behavior. [cinder.js](cinder.js) owns where the fire starts, the pose history, attack beats, phoenix transfer and confirmed targets. Keep the K1 street effect independent. A reference here grants no rights to reuse the artwork or code.
 
-For target ignition, isolate `cinder-break` in 焰凰掠地. Check the frame before contact, contact itself and the burn after the bird has passed. The fire should follow the target and clear by recovery. Run `node Arena/seven-test.cjs` from the project root to check the timing. Keep the K1 street effect independent.
+The current study uses overlapping tongues anchored to the body. A broad hot base bends into a darker hooked tip. The next fold starts before the previous one breaks away. The same shape leans into motion and feeds the target after a confirmed hit. In the artist's comparison, the fluid grid narrowed into a column at rest and turbulent sheets read as smoke or cloth in gray. Keep the candidate in **待审核** until the creator judges it in play.
+
+| Authoring decision | Current control |
+| --- | --- |
+| Feed a moving source | Call `Arena.fire.lick` with the joint position, velocity and fuel at the emission tick. Use `size`, `life`, `beat` and `hold` to control width, duration and overlap. A single burst uses `beat: 0` and finite `from` and `to` ticks. |
+| Direct the shape | Use `rise`, `drag`, `sway`, `hook` and `gather` for free motion, or `tongue` for an authored path from root to tip. Check the silhouette before changing `temp`, `cool` or `rim`. |
+| Break up the crest | `tear` controls how often smaller tips peel off a tongue and how far the neck narrows. The current K4 trial uses `0.2` on large back flames, `0.07` on thrown bursts and the default `0` on the front of the coat. Keep the face and striking hand clear. Compare at speed against the same cast with `tear: 0`. |
+| Finish a pass | `flame` joins the shapes, applies five color steps and clears the working fields. Finish the pass before drawing the bird's separate `strand` and `paint` pass. The live hit list supplies the source for `cinder-break`. |
+| Explain the accents | `火光映身` anchors the light on the road and separates the fighter from the flame. `将熄火星` shows spent fuel on the coat or target and flecks from the departing bird. The general hit flash already marks contact. |
+
+### How the player recognizes fire
+
+**Start by deciding what the fire should make a player feel and understand.** For this K4 study, the fighter is holding back a blaze that can surge forward and set something else alight. Show where it burns, what feeds it and where it goes. The [E-04 design proposal](../../Story/Sandbox/技能元素与制作提案.md) suggests ignition, pressure and residue. Depict only interactions the move actually supports. A cooling mark on the road must be distinguishable from a live hazard.
+
+| Player question | Artistic choice for this study | Useful precedent |
+| --- | --- | --- |
+| Is the fighter still burning? | Keep a broad fold attached while another curls off. Let a bright shape travel through that fold into a narrowing tip. Leave a dark gap at the elbow so the arm still reads. | [Kazunori Ozawa's hand-drawn fire study](https://genkosha.pictures/movie/19091027631) shows how rounded forms, sharp tips and travelling interior shapes work together. |
+| Is this fire dangerous or decorative? | Contrast contained heat at rest with a sudden outward push on the beat of the strike. Preserve the wind-up and the hand. Let the outer flame overtake the stopping fist. | [Riot's Annie film study](https://www.leagueoflegends.com/en-us/news/dev/the-art-of-annie-origins/) deliberately made fire feel enchanting. Compare that intent with the force needed here. |
+| Did the fire leave the fighter? | On the third press the body's hot shape should thin as the phoenix takes it over. Omit the third press and that heat should stay with the landing fighter. Avoid two competing peaks. | [Riot's Smolder playtests](https://www.leagueoflegends.com/en-gb/news/dev/champion-insights-smolder/) show how easily players misread who supplied the power. |
+| What caught fire? | Keep the direction of the blow through the hit. Once the fist or bird passes, the target becomes the source of the rising flame. On a miss, the moving front cools in space. | [Blizzard's combat breakdown](https://news.blizzard.com/en-us/article/23746639/diablo-iv-quarterly-updatedecember-2021) distinguishes elements through the target's response. |
+
+**Test by subtraction.** Replay the same input at the same scale with reflected light and sparks hidden. Briefly desaturate the review copy to inspect the shapes. If the result reads as a wind slash, a lightning flash or a general power-up, revise the main motion first. Restore color and add accents one at a time. Keep each for a distinct contribution, such as showing the direction of force, creating a sense of heat or separating contact from a miss. Record which cue disappears when it is removed. An equally clear, equally forceful simpler version wins. [CyberConnect2's fire tornado exercise](https://gamemakers.jp/article/2023_12_19_57404/) is a useful model for judging the progression, rhythm and material together.
+
+### Street comparison
+
+For the K4 trial, compare near and far hits on one straight route. At t148 the bird leaves the fighter. The final damaging sweep can occur at t240 and the last plumage frame at t256. `flightAt`, `lastHit` and `flightEnd` in [cinder.js](cinder.js) supply the live path and timing. Each confirmed burn has 124 ticks from its own hit, even if the fighter is already moving again. Try a second action while the bird is still crossing the street. Keep a wall stop, a deliberate miss and the K1 spray as controls.
+
+Start with **招式 → 待审核 → 火焰附身** at normal street size. Stand still for two seconds after ignition, run, reverse and stop. Watch the shoulder and fist. Fresh fire should already be rising from the same region as the previous fold rolls off. Watch the motion *inside* the flame as well as the outer silhouette. A thin glowing outline with isolated spikes and a single opaque mass behind the body both failed creator review.
+
+| What to judge | Footage inspected and what to borrow |
+| --- | --- |
+| Sustained flow | In [Ignitement, reaction to composite](https://cdn.bfldr.com/S5BC9Y64/at/vph68qj6vtp3wqjvn5s3vc/05_Srb_SceneReactionComposite.mp4) at 2.5–6.7 s the narrow hot feed keeps driving wider folds that roll off and cool. Track one fold across frames. The [author's breakdown](https://unity.com/blog/real-time-fluid-simulation-fire-vfx-ignitement-breakdown) separates velocity, temperature and combustion. Apply that distinction locally. |
+| Motion and depth | In this [Marvel Rivals character showcase](https://tenor.com/pt-PT/view/firing-up-jonathan-storm-human-torch-marvel-rivals-combusting-gif-1065694665432155768) at 0.97–1.49 s, openings travel through a broad sweep before its thin edges separate. Fire wraps the raised arms while the joints remain legible. Check the front layer with the rear fire hidden. |
+| Attack and follow-through | In [Lighter's uppercut](https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/11/22/64a6b2df61fd72240b657fd60a9f6752_315154098007773068.gif) at about 1.1–1.8 s the hand leads, the arc stretches and the ground plume lags. In [Fire Walker](https://www-static.warframe.com/images/warframes/abilities/nezha/mp4/fire-walker.mp4) at 3.5–7.2 s the feet move on while the trail stays on the floor. Test these coordinate spaces separately. |
+| Reflected light | Compare the first and second halves of [Ignitement, lighting](https://cdn.bfldr.com/S5BC9Y64/at/7ckqk93bnvx5fmb97tvxtk/10_Srb_Lighting.mp4). Nearby surfaces catch the moving front. Limit the brightest highlights to the source, the moving crest and contact. |
+
+Play **附焰横扫**, **附焰冲刺** and **附焰跳跃** separately with 1 → 2. Test both facings and an oblique aim. In **焰凰掠地**, first let the final opportunity expire, then complete 1 → 2 → 3. Dropping the third key keeps the coat. Releasing the bird consumes it. Check one hit and one intentional miss. Isolate `cinder-break` before contact, on contact and during free movement afterwards. Remaining flames follow confirmed targets while the player can act. Check pause, replay and a second cast. Review the full effect at normal speed before reducing secondary sparks, reach and persistence for another tier. Keep the continuous feed and readable action at every tier.
+
+Run `node Arena/live-vfx-test.cjs`, `node Arena/trial-delivery-test.cjs` and `node Arena/seven-test.cjs` at the project root. Record coverage, frame cost and input results separately from the creator's visual decision.
 
 ## Effect production order
 
 **Applies to every tier, including single actions.** The coordinator names the approved anchor and the intended change. The author traces the sources, builds the effect and supplies a playable cut. The creator decides which visual enters the library. Keep evidence beside the existing study or in its handoff, with one current entry per technique.
 
-1. **Define the action.** Name the element, tier, actual button sources and the separate outcome of each standalone skill. Describe what moves, in which direction and why. Identify the action, timing or artwork the creator already likes. Preserve those parts across revisions. A slot change belongs in the input registry, rehearsal and matching checks.
+1. **Define the action.** Start with the [input and timing checklist](../content/library/README.md#before-authoring). Decide which actions stand alone, which branches end at two inputs and where a real third input can still be accepted. Only that final decision may slow play. Name the element, tier, actual button sources and the separate outcome of each standalone skill. Describe what moves, in which direction and why. Identify the action, timing or artwork the creator already likes. Preserve those parts across revisions. A slot change belongs in the input sources, rehearsal and matching checks. Decide [when control returns](../content/library/README.md#recovery-and-control) separately from when an effect disappears.
 2. **Examine an approved example first.** Play or inspect the closest entry in the [library](../content/library/approved.js). Identify the exact layer, function or beat responsible for its effect. If this element has no approved sample, use a related motion and name the material question still open. Treat other studies as proposals.
 3. **Find a stronger source for that question.** Use the references below, then follow an original artist demonstration and a technical breakdown or studio account. Record a useful timestamp, named step or source function and the motion it explains. Label what was actually seen, read or run. A search hit, title or video description supports discovery only. When a clip cannot be viewed, use accessible breakdowns or another source. Keep original assets and new runtime dependencies out of a reference-only pass.
 4. **Design the full effect before reducing it.** Map the origin on the body, how energy gathers, the release, moving front, target response and exit. Sketch the richest useful version as beats and separable layers in the same study. Use the actual viewing angle. Show how the leading edge changes direction, what follows late and where mass goes after contact. An individual skill needs a complete action of its own.
 5. **Build the continuous main movement first.** In the native 290 × 188 rehearsal, follow one identifiable current, edge or mass from source through release and decay. At a handoff preserve position, direction and momentum. Keep the performer visible. Then add material-specific secondary motion, rim light, environmental response and optional accents. Let nearby motion reveal the shared slow-time choice. Keep target reaction aligned with the arriving front.
 6. **Reduce by tier and purpose.** Preserve the decisive silhouette, elemental behavior, directional changes and readable ending. Test removing duplicate trails, peripheral bursts, repeated waves, extra light and lingering coverage in that order as appropriate. For a low tier, narrow the reach or shorten the persistence while retaining a complete life cycle. For higher tiers, add a meaningful interaction or sustained control when the design calls for it. Compare the single and the combo at play speed. If both read as the same burst or a cropped excerpt, revise the buildup or release.
-7. **Show the result.** The author checks the main layer alone, the bare body and the complete action at normal speed, plus the cited transition and inputs. Present the current playable build immediately. Keep the creator-facing handoff short. Technical success and creator approval are separate. Record accepted techniques in the existing registry or [motion archive](../content/motion-curves.json) as appropriate. Live play, balance and campaign review have their own checks below.
+7. **Stage the playable result.** Check the main layer alone, the bare body and the complete action at normal speed, including its transitions. Use [hands-on review](../content/library/README.md#hands-on-review) in the local Linjiang sandbox. Tell the creator which move is ready and how its keys are bound. Reserve inline animations for explicit requests. Technical success and creator approval are separate. Record accepted techniques in the registry or [motion archive](../content/motion-curves.json) as appropriate. Live play, balance and campaign review have their own checks below.
 
 **Author handoff example** — K3 wind · preserve the kick and landing · [updraft](wind.js) leads with a moving tip and delayed tail · [SLYNYRD, Swirls](https://www.slynyrd.com/blog/2021/7/16/pixelblog-33-wind-effects) describes wind through what it moves · carry the same strands through the turn and let nearby dust lag · remove the filled shell and duplicate burst · compare the solo push with the kicked vortex. Replace the example with the actual source, change, cut and observed result. Mark unverified points explicitly.
 
@@ -113,7 +167,7 @@ Test in the playable street before describing a skill as ready. Start with the p
 | 攻击 · attack | Deliver a useful standalone strike and move or continue after recovery | Reach, wind-up, contact, miss recovery and the next controllable moment |
 | 跳跃 · jump | Jump and continue moving forward in the air, steer and land | Apex, airborne travel, steering, landing and the next action |
 
-A combo can take over movement after a deliberate commitment. Check that a short branch keeps the player's decision time without repeatedly interrupting ordinary travel. Use clustered and scattered targets to compare what the effect suggests with actual contact, displacement and control time. Check a distant miss through the end of its visual trail. Include one brief before-and-after observation with the submission.
+A combo can take over movement after a deliberate commitment. Preserve normal-speed hints on the first action and every two-action branch. Reserve bullet time, camera pull-in and dimming for the last decision of a valid three-action branch, after the first two inputs have been accepted. Check the same rule after swapping the slots. Use clustered and scattered targets to compare what the effect suggests with actual contact, displacement and control time. Check a distant miss through the end of its visual trail. Test movement and the next action before the tail disappears. Remove idle locks, name any deliberate commitment and give its reason. Include one brief before-and-after observation with the submission.
 
 When both actions work alone, try changing the handoff timing or shared pose first. When the recipe depends on a useless key, reduced movement or a forced interruption, reconsider the input order or the skill itself. Record why the chosen approach preserves the three physical families. The current wind and wood playtests motivate these checks. Their tuning is still pending.
 

@@ -141,25 +141,38 @@
   const rootAt = (study,t) => ({x:travel(study.x,t),
     z:study.z ? Math.max(0,travel(study.z,t)) : study.air ? flight(t,...study.air) : 0});
 
-  // In a background-only envelope the actor, pose and attack
-  // schedule stay on their own 120 Hz track. New moves inherit a short
-  // gather before release unless their record supplies explicit timing.
-  function worldPace(study, config) {
-    const release = study.release || study.join || (study.contact > 0 ? Math.max(1, study.contact - 18) : study.peak);
-    const [start, slow, unwind, normal, depth = 1] = study.focus ||
-      [release * .35, release * .57, release * .8, release];
+  // Rehearsal plays the accepted inputs at their authored beats. The order
+  // within this cut matters even when a linked two-key branch ends on key 3.
+  function lastDecision(study) {
+    if (study.inputs.length !== 3) return null;
+    const start = study.inputs[1][2], end = study.inputs[2][2];
+    if (!(start > study.inputs[0][2] && start < end && end <= study.end)) return null;
+    return {start, end};
+  }
+
+  // Fit the scenery envelope inside the final decision. Preserve its ramp
+  // proportions and depth, and leave an already narrower envelope in place.
+  function worldPace(study, config, bounds) {
+    const {start, end} = bounds;
+    const [a,b,c,d,depth = 1] = study.focus || [start,start+(end-start)/4,end-(end-start)/4,end];
+    const from = Math.max(start,a), to = Math.min(end,d);
+    if (from >= to) return () => 1;
+    // Keep both easing durations when they fit. Otherwise meet at a
+    // shared pose so the full authored depth is reached without a jump.
+    let slow = from+(b-a), unwind = to-(d-c);
+    if (slow > unwind) slow = unwind = from + Math.round((to-from)*(b-a)/(b-a+d-c));
     const contrast = (1 - A.focusRate(config)) * depth;
     function ramp(t, a, b) {
       if (a === b) return t < a ? 0 : 1;
       const u = Math.min(1, Math.max(0, (t - a) / (b - a)));
       return u * u * (3 - 2 * u);
     }
-    return t => 1 - contrast * (ramp(t,start,slow) - ramp(t,unwind,normal));
+    return t => t < from || t >= to ? 1 : 1 - contrast * (ramp(t,from,slow) - ramp(t,unwind,to));
   }
 
   // An opt-in decision uses the same rational pace as the live clock. It
   // finishes before contact so the impact hold keeps its own duration.
-  function decisionClock(study, config) {
+  function decisionClock(study, config, bounds) {
     const range = study.decisionSpan;
     if (range === undefined) return null;
     if (!Array.isArray(range) || range.length !== 2 ||
@@ -167,7 +180,9 @@
         range[0] < 0 || range[0] >= range[1] || range[1] > study.end ||
         (study.contact >= 0 && range[1] > study.contact))
       throw new RangeError('decisionSpan requires [start, endExclusive] within the pre-contact track');
-    const [start, end] = range, span = end - start;
+    const start = Math.max(bounds.start,range[0]), end = Math.min(bounds.end,range[1]);
+    if (start >= end) return null;
+    const span = end - start;
     const total = config.focus ? Math.max(span, config.window) : span;
     return {start, end, span, total, rate:A.focusRate(config, span, total)};
   }
@@ -191,10 +206,10 @@
     if (!study) return;
     const {join, contact, peak, air, tint} = study;
     const {state, config} = A.create({mapId:'city-07', seed:7, config:{mode:'free', guided:true, focus, window}});
-    const decision = decisionClock(study, config);
-    const pace = decision
-      ? t => t >= decision.start && t < decision.end ? decision.rate : 1
-      : worldPace(study, config);
+    const bounds = lastDecision(study);
+    const decision = bounds && decisionClock(study, config, bounds);
+    const pace = decision ? t => t >= decision.start && t < decision.end ? decision.rate : 1
+      : bounds && !study.decisionSpan ? worldPace(study, config, bounds) : () => 1;
     // The first root key is the actual rehearsal mark. A close-range single
     // can start beside the dummy without inheriting a phantom first stride.
     const map = A.validateMap({...state.map, spawn:{x:study.x[0][1], y:232}, targets:[

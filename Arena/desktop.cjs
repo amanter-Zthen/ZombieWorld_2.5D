@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {randomUUID, randomBytes, createHash} = require('node:crypto');
 const {spawn} = require('node:child_process');
-const {bundle, readField, etag, routeMonitor} = require('./runtime.cjs');
+const {bundle, readField, etag, routeMonitor, trialScripts} = require('./runtime.cjs');
 const project = path.dirname(__dirname);
 const host = '127.0.0.1', port = 47632;
 const origin = 'http://' + host + ':' + port;
@@ -48,6 +48,29 @@ function routeSummary(before, after, label='扩展配方') {
   for (const [kind, {count, example}] of changes)
     lines.push(kind + ' ' + count + ' 条 · ' + example + (count > 1 ? ' 等' : ''));
   return lines.join('\n').slice(0, 760).toWellFormed();
+}
+
+// A modified study might have no approved record. Report its file directly
+// and reserve approval counts for changes to the approved index itself.
+function librarySummary(before, after) {
+  const lines = [];
+  const approved = routeSummary(before?.index || new Map(), after?.index || new Map(), '入库招式');
+  if (approved.includes('\n')) lines.push(approved);
+  const prior = before?.hashes || new Map(), current = after?.hashes || new Map();
+  const changes = new Map();
+  for (const name of new Set([...current.keys(), ...prior.keys()])) {
+    if (prior.get(name) === current.get(name)) continue;
+    if (name === 'content/library/approved.js' && lines.length) continue;
+    const kind = !prior.has(name) ? '新增' : !current.has(name) ? '移除' : '修改';
+    const label = trialScripts.includes(name) ? '试招脚本' : name.startsWith('samples/') ? '样板脚本' :
+      name === 'content/library/approved.js' ? '入库清单' : '街区脚本';
+    const key = kind + label;
+    if (!changes.has(key)) changes.set(key, []);
+    changes.get(key).push(path.posix.join('Arena', name));
+  }
+  for (const [key, names] of changes)
+    lines.push(key + ' ' + names.length + ' 份 · ' + names.slice(0,3).join('、') + (names.length>3 ? ' 等' : ''));
+  return lines.join('\n') || '招式脚本加载顺序有变动';
 }
 
 function handler(onIdle, root = project) {
@@ -136,10 +159,10 @@ function handler(onIdle, root = project) {
           client.pending = routes.routeTag;
           const lines=[];
           if(client.library?.revision!==routes.library?.revision)
-            lines.push(routeSummary(client.library?.index||new Map(),routes.library?.index||new Map(),'入库招式'));
+            lines.push(librarySummary(client.library,routes.library));
           const extension=routeSummary(client.index, routes.index);
           if(!lines.length || extension.includes('\n'))lines.push(extension);
-          client.summary = encodeURIComponent(lines.join('\n'));
+          client.summary = encodeURIComponent(lines.join('\n').slice(0,1200).toWellFormed());
         }
         notices['X-Arena-Route-Summary'] = client.summary;
       }

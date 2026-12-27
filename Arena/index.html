@@ -35,6 +35,10 @@
           <button type="button" data-mode="growth" aria-pressed="false">规则模式</button>
           <button type="button" data-mode="free" aria-pressed="true">创造模式</button>
         </div>
+        <div id="trialStatus" class="plate" role="group" aria-label="待审核试招" hidden>
+          <button type="button" id="trialSwitch" aria-controls="drawer" title="切换试招或调整按键">待审核</button>
+          <button type="button" id="endTrial" title="返回原来的街区和配招">退出试招</button>
+        </div>
         <button type="button" id="overrides" class="signal" hidden></button>
         <button type="button" id="undoKit" class="signal" title="撤销上次试配，恢复原配招与成长设置" hidden>撤销</button>
         <button type="button" id="take" class="signal" hidden></button>
@@ -51,7 +55,7 @@
           <span aria-hidden="true">阶位</span>
         </div>
         <button type="button" id="focusToggle" class="plate tool-switch" role="switch" aria-checked="true"
-          title="收招时机出现时自动放慢动作，保持按键计时">子弹时间<span aria-hidden="true"></span></button>
+          title="三键连招接上前两招后，仅在等待第三次按键时放慢动作，按键计时照常">子弹时间<span aria-hidden="true"></span></button>
       </div>
     </header>
     <div id="build-panel"></div>
@@ -147,6 +151,8 @@
 <script src="core/sequence.js"></script>
 <script src="content/skill-library.js"></script>
 <script src="core/practice.js"></script>
+<script src="core/trial-delivery.js"></script>
+<script src="core/trials.js"></script>
 <script src="ui/icons.js"></script>
 <script src="ui/recipes.js"></script>
 <script src="ui/tiers.js"></script>

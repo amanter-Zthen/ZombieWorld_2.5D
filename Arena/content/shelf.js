@@ -250,7 +250,7 @@
       add('discipline',d.id,d.name,files.tiers,[],[ref(d.storyId,files.combat)],d.source || d.storyId+' · 体系浏览参照',
         {disciplineId:d.id,storyId:d.storyId});
       function proposals(row,key) {
-        for (const [part,label,tier] of [['start','短招',1],['forms','形态',4],['finisher','终结',4],['weapon','武装',5],['field','领域',5]]) {
+        for (const [part,label,tier] of [['start','短招',1],['forms','形态',4],['finisher','终结',row.finisherTier ?? 4],['weapon','武装',5],['field','领域',5]]) {
           if (!row[part]) continue;
           const values=row[part].split(' / ');
           values.forEach((name,i) => {

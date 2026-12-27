@@ -179,6 +179,29 @@ async function history() {
   ok(stale.save());
   equal(saved.raw,result);
 }
+// Identical inputs have different outcomes across the timing revision.
+// Catalog deduplication must keep both clocks through a save and reload.
+async function timingHistory() {
+  const store=storage(), live=A.create({config:{guided:true,weights:{slide:0},window:73}});
+  for (const target of live.state.targets.slice()) live.remove(target.id);
+  live.press(0);live.step(60);live.press(1);live.step(99);
+  const fresh=live.tape(), old={...fresh,rules:fresh.rules.replace(/^\[10,/, '[4,')};
+  ok(fresh.rules.startsWith('[10,'));
+  const previous=A.create();
+  previous.replay(old);previous.step(old.duration);
+  ok(panel(store,previous).save());
+  ok(panel(store,live).save());
+  equal(JSON.parse(store.raw).catalogs.length,2);
+  const library=panel(store,live);
+  for (const [index,tape] of [fresh,old].entries()) {
+    library.select(index);
+    deepEqual((await library.export()).tape,tape);
+    const replay=library.watch();
+    equal(replay.state.tick,index===0 ? 159 : 125);
+    equal(replay.state.events.some(e=>e.type==='route' && e.routeId==='drive'),index===1);
+    deepEqual(replay.tape(),tape);
+  }
+}
 function reordered() {
   const base = C.routes;
   const requirements = {tier:2,story:true,awakened:true,proficiency:0,mastery:0};
@@ -203,6 +226,7 @@ function reordered() {
 (async () => {
   reordered();
   await history();
+  await timingHistory();
   for (const size of [1024,2048]) await capacity(size);
   console.log('Arena recordings passed local history, legacy files, round trips, limits and rejection checks.');
 })().catch(error => { console.error(error); process.exitCode=1; });

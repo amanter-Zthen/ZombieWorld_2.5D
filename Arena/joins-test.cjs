@@ -68,7 +68,10 @@ function prepare(id, slide=false, focus=true) {
     if (shape) contacts++;
     previous = draw(g);
   }
-  ok(g.offer());
+  const offer = g.offer(), slow = focus && paths[id].length === 2;
+  ok(offer);
+  equal(offer.total,slow ? g.config.window : 12);
+  equal(offer.rate,12/offer.total);
   equal(contacts,A.motionById(slide ? 'motion.slide' : 'motion.rush').active);
   return g;
 }
@@ -219,5 +222,29 @@ ok(draw(immune).q.every(Number.isFinite));
 A.joins = J;
 J.preview('drive',null);
 deepEqual(A.catalog,catalog);
+
+// Native movement, including a north-facing strike's palm opening, must
+// meet the incoming rig at weight one. Draw a single solid head throughout.
+require('./samples/performance.js');
+const P=A.performance;
+for(const [x,y] of [[1,0],[-1,0],[0,-1],[.6,.8]]){
+  const g=A.create({config:{guided:true,weights:{punch:100,kick:0,sweep:0}}});
+  g.move(x,y);g.step(16);ok(g.press(1));g.step(8);
+  const {player,action,tick}=g.state;
+  const native=draw(g).trace;
+  const q={id:'rising',t:44,live:true,dx:x,dy:y,worldTick:tick,bridge:{action,player,tick,weight:1}};
+  const h=P.hand(player,q);
+  ok(native.some(([op,,tx,ty,u,v,r])=>op==='ellipse' && (r===3.4 || r===4.4) &&
+    Math.hypot(tx+u-h.x,ty+v-h.y)<1e-7),'native hand and bridge must coincide');
+  for(const weight of [1,.75,.5,.25,0]){
+    q.bridge.weight=weight;trace=[];
+    P.draw(ctx,player,q);
+    equal(trace.filter(([op,alpha,,,,,r])=>op==='ellipse' && alpha===1 && r===7.2).length,1);
+    const hand=P.hand(player,q);
+    ok(trace.some(([op,,tx,ty,u,v,r])=>op==='ellipse' && r===3.4 &&
+      Math.hypot(tx+u-hand.x,ty+v-hand.y)<1e-7));
+  }
+  equal(stack.length,0);
+}
 rig.draw = rigDraw;
-console.log('Arena joins passed ' + seams + ' BODY-001 seams, 3 guided studies, contact, cue, replay and legacy checks.');
+console.log('Arena joins passed ' + seams + ' BODY-001 seams, four native handoffs, contact, cue, replay and legacy checks.');

@@ -110,12 +110,14 @@
       return true;
     }
     function finish() {
+      if(ui.trial) {ui.notify('退出试招后可保存记录');return false;}
       capturing=false;
       const ok=keep();ui.refresh();
       return ok;
     }
     function capture() {
       if(ui.watching) return;
+      if(ui.trial) {ui.notify('退出试招后可录制');return;}
       if(capturing) {finish();return;}
       ui.reset();
       capturing=true;
@@ -149,6 +151,12 @@
       } catch {ui.notify('请选择有效的本版回放文件，最大 32 MB');}
     }
     function list(host) {
+      if(ui.trial) {
+        host.innerHTML='<section class="section"><p>待审核试招仅在本轮生效。退出试招后可录制、保存或回放。</p>'+
+          '<button type="button" class="minor rec-full" data-end-trial>退出试招</button></section>';
+        host.querySelector('[data-end-trial]').onclick=ui.endTrial;
+        return;
+      }
       const take=takes[current], active=ui.watching;
       const get=id=>host.querySelector('#'+id);
       host.innerHTML='<section class="section">'+

@@ -11,9 +11,13 @@
   const ability = lookup(A.catalog.abilities);
   // The approved projection loads after the optional art scripts. Historical
   // engine-only consumers retain the original catalog and config shape.
-  const learned = id => A.skillLibrary?.ability(id);
+  // A trial library belongs to its game, never to the global approval list.
+  // Only trusted projections are inherited by normalized settings snapshots.
+  const trials = new WeakMap();
+  A.libraryFor = config => trials.get(config)?.library ?? A.skillLibrary;
+  const learned = (id,config) => A.libraryFor(config)?.ability(id);
   const learnedPlans = new WeakMap();
-  const learnedDefaults = () => Object.fromEntries(A.skillLibrary.combos.map(r=>[r.id,true]));
+  const learnedDefaults = config => Object.fromEntries(A.libraryFor(config).combos.map(r=>[r.id,true]));
   A.motionById = lookup(A.catalog.motions);
   A.outcomeById = lookup(A.catalog.outcomes);
   const isElement = id => ability(id)?.kind === 'element';
@@ -144,10 +148,10 @@
     return config;
   };
 
-  function bindings(old, slots) {
+  function bindings(old, slots, config) {
     if (!Array.isArray(slots) || slots.length !== 3) return old;
     const next = Array.from(slots);
-    if (next.some(id => id !== null && !ability(id) && !learned(id))) return old;
+    if (next.some(id => id !== null && !ability(id) && !learned(id,config))) return old;
     // A single occupied-slot edit is a swap. Full kits can also contain several empty slots.
     const changes = [0, 1, 2].filter(i => old[i] !== next[i]);
     if (changes.length === 1) {
@@ -244,18 +248,23 @@
     return Object.fromEntries(changed.map(([entry,on]) => [entry.route.id,on]));
   }
 
-  A.settings = (current, partial) => {
+  A.settings = (current, partial, trial=trials.get(current) || trials.get(partial)) => {
     const weights = current?.weights || partial?.weights;
     const config = defaults('free',pools.has(weights) ? weights : weightsSnapshot({...policy.weights}));
+    if (trial) {
+      trials.set(config,trial);
+      config.trialId=trial.id;
+      config.learnedRoutes=learnedDefaults(config);
+    }
     let state = switches.get(config);
     for (const edit of [current, partial]) {
       if (!edit || typeof edit !== 'object') continue;
-      config.slots = bindings(config.slots, edit.slots);
+      config.slots = bindings(config.slots, edit.slots,config);
       const mode = config.mode, guided = config.guided;
       if ((edit.mode === 'free' || edit.mode === 'growth') && edit.mode !== config.mode) {
         config.mode = edit.mode;
         state = state.table[edit.mode];
-        if (A.skillLibrary) config.learnedRoutes = learnedDefaults();
+        if (A.skillLibrary) config.learnedRoutes = learnedDefaults(config);
       }
       if (config.learnedRoutes && edit.learnedRoutes) {
         for (const [id,on] of Object.entries(edit.learnedRoutes))
@@ -306,7 +315,7 @@
   }
   A.weightTotal = (config,id) => {
     const family = ability(id);
-    return family ? pool(config,family).sum : learned(id) ? 1 : 0;
+    return family ? pool(config,family).sum : learned(id,config) ? 1 : 0;
   };
 
   function learnedGate(config,item,combo) {
@@ -316,7 +325,7 @@
     if (combo) {
       if (config.learnedRoutes?.[item.id]===false) reasons.push('路线已关闭');
       for (const id of item.path) {
-        const skill=learned(id) || ability(id);
+        const skill=learned(id,config) || ability(id);
         if (!skill) reasons.push('缺少技能定义');
         else if (!config.slots.includes(id)) reasons.push('未装备'+skill.name);
         else if (config.tier<skill.tier) reasons.push(skill.name+'需要达到 K'+skill.tier);
@@ -329,7 +338,7 @@
     if (!A.skillLibrary || !config.guided || config.mode!=='free') return [];
     const cached=learnedPlans.get(config);
     if (cached) return cached;
-    const rows=A.skillLibrary.matches(config.slots,config.tier).filter(row=>learnedGate(config,row,true).ok);
+    const rows=A.libraryFor(config).matches(config.slots,config.tier).filter(row=>learnedGate(config,row,true).ok);
     const selected=Object.freeze(rows);
     if (plans.has(config)) learnedPlans.set(config,selected);
     return selected;
@@ -446,7 +455,7 @@
   A.gate = (config,id) => {
     if (A.skillLibrary && typeof id==='string') {
       const combo=id.startsWith('skill.');
-      const item=combo ? A.skillLibrary.combo(id.slice(6)) : learned(id);
+      const item=combo ? A.libraryFor(config).combo(id.slice(6)) : learned(id,config);
       if (item) return learnedGate(config,item,combo);
     }
     const reasons = [];
@@ -526,7 +535,7 @@
       reasons:[...new Set(reasons)],slots};
   };
 
-  // Guided openers must be adjacent, unclaimed casts. A dash slowed for its
+  // Guided openers must be adjacent, unclaimed casts. A dash offering its
   // two-key control can still feed a jump on its last visible frame. Conversely,
   // a dash that finished before the jump started cannot be borrowed from history.
   function completes(state, config, route, last) {
@@ -560,6 +569,22 @@
   // still advances by its exact integer numerator and denominator in game.js.
   A.focusRate = (config, span = Math.min(joinTicks,config.window), total = config.window) =>
     config.focus ? span / total : 1;
+
+  // Every live offer keeps its original acceptance span. Only an eligible
+  // third press after two accepted inputs can stretch it. The slot number
+  // and other unclaimed routes on the same loadout carry no timing policy.
+  A.offerTiming = (state,config,length,accepted,span,elapsed,air=span) => {
+    const stretch = config.focus && (state.legacyFocus || (length===3 && accepted===2));
+    let total = stretch ? config.window : span;
+    if (air<span) {
+      // Keep the existing proportional budget for a short pre-landing cue.
+      total=Math.ceil(total*air/span);
+      span=air;
+    }
+    const fraction=stretch ? (state.practiceCast || state.action).phase || 0 : 0;
+    const left=Math.ceil(((span-elapsed)*total-fraction)/span);
+    return {left,total,span,rate:A.focusRate(config,span,total)};
+  };
   function winnerFor(state,config,id) {
     let winner = null;
     for (const route of plan(config).endings.get(id) || []) {
@@ -571,16 +596,20 @@
   // A single read-only decision feeds the HUD, clock and keydown handler.
   // Never infer a final press from a queue entry when it eventually plays.
   A.guidedWindow = (state,config) => {
+    if (state.trialId) {
+      const decision=A.trialDelivery?.offer?.(state,config);
+      if (decision!==undefined) return decision;
+    }
     if (state.practiceId || state.practiceCast) return A.practice.offer(state,config);
     const a = state.action;
     if (!config.guided || !a || a.routeId || state.stop || state.queue.length ||
         state.history.at(-1)?.inputId !== a.inputId) return null;
     const m = A.motionById(a.motionId), join = A.handoff(m), elapsed = a.age - join;
-    let span = Math.min(joinTicks,m.duration - join,config.window);
-    let total = config.focus ? config.window : span;
+    const span = Math.min(joinTicks,m.duration - join,config.window);
     if (elapsed < 0 || elapsed >= span) return null;
 
     const keys = [], routes = [];
+    let length=0, accepted=1;
     for (const [slot,id] of config.slots.entries()) {
       if (!id) continue;
       const route = winnerFor(state,config,id);
@@ -595,6 +624,11 @@
       if (route.outcome === 'jump' && (state.jumpId !== null || state.player.z > 0)) continue;
       routes[slot] = route;
       keys.push(slot);
+      // completes() has verified the entire prefix of this native finisher.
+      if (route.path.length>length) {
+        length=route.path.length;
+        accepted=length-1;
+      }
     }
     // An ordinary physical opener can offer both physical and learned
     // branches. The displayed keys are positions in this player's loadout.
@@ -603,27 +637,21 @@
         if (!a.learnedPaths.includes(row.id) || state.clock<(state.cooldowns['skill.'+row.id] || 0)) continue;
         const slot=config.slots.indexOf(row.path[1]);
         if (!keys.includes(slot)) keys.push(slot);
+        if (!length) length=row.path.length; // Still waiting for input two.
       }
     }
     if (!keys.length) return null;
     // If this cue is near landing, even its last offered frame must still
     // be airborne. Both clocks cover the same physical frames.
     const flight = state.player.flight;
+    let air=span;
     if (state.jumpId !== null && flight && keys.every(i => (routes[i]?.path[0] ?? a.abilityId)==='jump' ||
         routes[i]?.path.slice(0,-1).includes('jump'))) {
       const launch = A.motionById(flight.motionId);
-      const air = elapsed + launch.wind + launch.active - flight.age;
+      air = elapsed + launch.wind + launch.active - flight.age;
       if (elapsed >= air) return null;
-      if (air < span) {
-        // Truncate the budget too. Stretching a single pre-landing frame
-        // over a whole focus window would leave the actor hanging in place.
-        total = Math.ceil(total * air / span);
-        span = air;
-      }
     }
-    const fraction = config.focus ? a.phase || 0 : 0;
-    const left = Math.ceil(((span - elapsed)*total - fraction)/span);
-    return {keys,routes,left,total,span,rate:A.focusRate(config,span,total)};
+    return {keys,routes,...A.offerTiming(state,config,length,accepted,span,elapsed,air)};
   };
 
   function draw(state, config, {ids,ends,sum,integer}) {
@@ -648,10 +676,18 @@
 
   A.input = (state, config, slot) => {
     if (state.paused || !Number.isInteger(slot) || slot < 0 || slot > 2) return false;
+    if (state.trialId) {
+      const result=A.trialDelivery?.input?.(state,config,slot);
+      if (result!==undefined) return result;
+    }
     if (A.skillLibrary && A.practice && !state.practiceId && !state.archivedInput) {
       const result = A.practice.input(state,config,slot);
       if (result!==undefined) return result;
     }
+    return A.nativeInput(state,config,slot);
+  };
+
+  A.nativeInput = (state,config,slot) => {
     const abilityId = config.slots[slot];
     const family = ability(abilityId);
     function reject(text) {
@@ -669,7 +705,7 @@
     const {queue, history} = state;
     if (queue.length >= queueLimit) return reject('动作队列已满');
     // Keep every prefix in order. Only the final edge selects a different outcome.
-    const route = config.guided ? A.guidedWindow(state,config)?.routes[slot] : winnerFor(state,config,abilityId);
+    const route = config.guided ? A.guidedWindow(state,config)?.routes?.[slot] : winnerFor(state,config,abilityId);
     // Repeated jump edges must never restart a live arc or lend it a new ID.
     const ordinaryJump = route ? route.outcome === 'jump' : abilityId === 'jump';
     if (ordinaryJump && (state.jumpId !== null || state.player.z > 0 ||

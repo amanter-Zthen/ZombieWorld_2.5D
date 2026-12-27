@@ -9,6 +9,9 @@
   // Split the action silhouettes at the head and leave air between the limbs.
   // Each motion gets its own directional cue, readable in a single ink too.
   const actions = {
+    metal:
+      solid('M11 29L16 24L12 20L15 17L19 21L36 4L46 1L43 11L26 28L30 32L27 35L23 31L17 37L11 37L8 34Z') +
+      accent('M20 23L38 6L41 5L23 26ZM6 4L8 10L14 12L8 14L6 20L4 14L0 12L4 10Z'),
     water:
       accent('M2 29L12 32L25 30L37 25L46 27L37 34L21 37L9 36L2 33ZM35 3L39 1L40 6L37 9L34 7Z') +
       solid('M2 23L12 21L18 16L23 9L31 6L38 9L43 14L44 21L38 17L32 16L28 20L31 23L38 22L33 26L23 29L10 28Z'),

@@ -148,7 +148,7 @@
     if (old === 'jump' && (a.outcomeId === 'rush' || a.outcomeId === 'slide')) return A.joins.read('falling');
   }
 
-  function mannequin(c, p, a, m, tick, join) {
+  function rigFrame(p, a, m, tick, join) {
     const body = rigBody(p), old = a?.transition;
     const joining = join && old?.player && A.joins.keyframes(m.id);
     const pose = a ? clip(a, m, !joining) : null;
@@ -177,10 +177,36 @@
     }
     // The world turns the facing vector over time. The action's locked trajectory
     // is deliberately omitted from the pose, so it cannot snap the torso around.
-    MannequinPoses.draw(c, body, pose, tick);
+    return {body,pose,tick};
   }
 
+  function mannequin(c, p, a, m, tick, join) {
+    const frame = rigFrame(p,a,m,tick,join);
+    MannequinPoses.draw(c, frame.body, frame.pose, frame.tick);
+  }
+
+  // Attachments on the physical rig use the same gait, age and transition
+  // as the visible actor. Mirror Kinetics' final camera-facing hand opening
+  // here because sampleBody returns the joint targets before that adjustment.
+  A.nativePose = (p,action,tick,join) => {
+    const m = action && motion(action.motionId);
+    const frame = rigFrame(p,action,m,tick,join);
+    const {q,weight} = MannequinPoses.sampleBody(frame.body,frame.pose,frame.tick);
+    const n = Math.hypot(p.fx,p.fy), dx = n ? p.fx/n : 1, dy = n ? p.fy/n : 0;
+    const open = (dy<0 ? 5 : 2)*Math.abs(dy)*weight, id = frame.pose?.id;
+    if (['slam','punch','uppercut','sweep'].includes(id)) q[9] += open*unit((q[10]-10)/10);
+    if (id === 'slam') q[12] -= open*unit((q[13]-10)/10);
+    if (id === 'slide' || id === 'kick') q[15] += open*unit((q[16]-10)/10);
+    if (id === 'slide') q[18] -= open*unit((q[19]-10)/10);
+    return {q,dx,dy,native:1};
+  };
+
   function dummy(c, p, tick) {
+    // The trapped shoulder keeps its authored lean after the hit flash.
+    // Keep the real knockback direction and timer intact for physics.
+    const track = p.reaction?.trialControl;
+    if (track?.id === 'stratalift' && Number.isFinite(track.lean) && Number.isFinite(track.flash))
+      p = {...p, dx:track.lean, dy:0, flash:track.flash};
     const dx = p.dx || 0, dy = p.dy || 0;
     const air = Math.sqrt(unit(p.z / 32));
     const recoil = unit(p.flash / 23), land = unit(p.recover / 14);
@@ -581,15 +607,7 @@
     // would introduce a second, unrelated locomotion pose at the handoff.
     if (!sequence && a && showTrail) trail(c, p, a, m, tick, join);
     if (a) layer(true);
-    if (sequence?.bridge || sequence?.settle) {
-      const mix=sequence.settle ?? sequence.bridge.weight;
-      c.save(); c.globalAlpha*=1-mix;
-      A.performance.draw(c,p,sequence); c.restore();
-      c.save(); c.globalAlpha*=mix;
-      if (sequence.bridge) A.performance.draw(c,p,sequence.bridge);
-      else mannequin(c,p,null,null,tick);
-      c.restore();
-    } else if (sequence) A.performance.draw(c, p, sequence);
+    if (sequence) A.performance.draw(c, p, sequence);
     else mannequin(c, p, a, m, tick, join);
     if (a) layer(false);
   }
@@ -632,6 +650,64 @@
     const span = room - threshold;
     return {...p, z:threshold + span * (1 - Math.exp((threshold - p.z) / span))};
   }
+  A.projected = projected;
+
+  // A loose effect gets its own cast snapshot and launch pose. Never borrow
+  // the next action, its contacts, the steering vector or its camera.
+  function tailPass(c,s,tail,front,actors) {
+    const {sequence:q,action}=tail;
+    if(!q?.detached || !tail.player || q===s.sequence)return;
+    const p=projected(tail.player);
+    const local={sequence:q,player:p,action:action??null,targets:s.targets,map:s.map,tick:q.worldTick};
+    if(A.arts?.[q.id])return A.direction.studyPass(c,p,local,front,actors);
+    if(q.id==='orb' && q.projectile?.phase==='impact' && !q.confirmedTargets?.length)return;
+    if(front){
+      if(q.id==='falling' && A.direction.has('falling','mass',q))A.diveFX.foreground(c,p,q);
+      if(action)A.direction.draw(c,p,local,projected);
+      A.wind?.front(c,p,local);
+    }else{
+      if(q.id==='falling'){
+        if(A.direction.has('falling','dive-cracks',q))A.diveFX.floor(c,p,local);
+        if(A.direction.has('falling','strike',q))A.diveFX.wave(c,p,q);
+      }
+      if(action)A.direction.accents(c,p,action,q);
+      A.wind?.behind(c,p,local);
+    }
+  }
+
+  // If the last key was dropped, keep the last visible pose at the join
+  // and blend to the native action as it moves. Both the body and the
+  // carried blade use this one sample and the same world-clock fraction.
+  function returnPose(s,p,guided) {
+    if (s.sequence) return null;
+    const from=s.action?.returnFrom ?? s.action?.transition?.returnFrom;
+    if (from) {
+      const settle=(s.tick-from.tick)/8;
+      if (settle>=0 && settle<1) {
+        const pose=A.nativePose(p,s.action,s.tick,guided && study(s.action));
+        const guardPose=A.performance.frame(p,{...from,bridge:{pose,weight:settle}});
+        return {...from,worldTick:s.tick,settle,guardPose};
+      }
+    }
+    return s.idleReturn && !s.action && !s.queue?.length && !s.move?.x && !s.move?.y
+      ? {...s.idleReturn,worldTick:s.tick} : null;
+  }
+
+  // Persistent equipment follows the genuine walking or attacking body.
+  // This sample belongs only to the two visual passes of this draw call.
+  function equipment(s,p,id,item,from,guided) {
+    const cut=A.sequence.studyFor(id);
+    if(!cut)return;
+    const t=60+(s.tick-item.since)%60, d=A.sequence.rootAt(cut,t).x-cut.x[0][1];
+    const guardPose=from ? A.performance.frame(p,from) :
+      A.nativePose(p,s.action,s.tick,guided && study(s.action));
+    const {dx,dy}=guardPose;
+    const sequence={id,t,dx,dy,guard:true,guardPose,trial:true,live:true,castId:item.castId,
+      originX:p.x-d*dx,originY:p.y-d*dy,corrections:[],confirmedTargets:[],
+      contact:cut.contact,peak:cut.peak,worldTick:s.tick,worldRate:1,
+      variant:item.variant??0,from,saber:s.saber,coat:s.coat};
+    return {sequence,player:p,targets:[],map:s.map,tick:s.tick};
+  }
 
   function liveShape(s) {
     const hit = s.shape;
@@ -644,7 +720,7 @@
   }
 
   // Lab/core.js and Lab/lab.js: ten input ticks of smooth pull-in, then a
-  // damped release. Only a displayed street offer can leave a short tail.
+  // damped release. Only a slowed third-input offer can leave a short tail.
   // The renderer owns it per attempt. Reset and replay create fresh states.
   const lenses = new WeakMap();
   const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -662,7 +738,9 @@
       lens = {at:s.clock, until, start:until-offer.total, input:s.inputSeq,
         depth:unit((1-offer.rate)*1.2)};
       lenses.set(s,lens);
-    } else if (!lens || offer || s.clock < lens.at) {
+    } else if (!lens || offer || s.clock < lens.at ||
+        (s.inputSeq > lens.input && !s.history.at(-1)?.routeId)) {
+      // A normal-speed cue or a fresh opener ends even a fading previous pull-in.
       lenses.delete(s);
       return 0;
     } else if (lens.end === undefined) {
@@ -721,14 +799,20 @@
 
     // A branch or current may curl around the target as well as the player.
     // Put the back pass under both bodies, leaving legacy wind at player depth.
-    function plants(front) {
-      if (art) A.direction.studyPass(c,player,s,front);
+    const from=returnPose(s,player,guided);
+    const saber=!s.sequence && s.saber && equipment(s,player,'metalform',s.saber,from,guided);
+    const coat=!s.sequence && s.coat && s.tick<s.coat.until && equipment(s,player,'cindercoat',s.coat,from,guided);
+    function effects(front) {
+      if(s.tails)for(const tail of s.tails)tailPass(c,s,tail,front,actors);
+      if(coat)A.direction.studyPass(c,player,coat,front);
+      if(saber)A.direction.studyPass(c,player,saber,front);
+      if (art) A.direction.studyPass(c,player,s,front,actors);
       for (const sequence of s.vines || []) {
         if (sequence.vine === s.sequence?.vine) continue;
         A.direction.studyPass(c,player,{targets:s.targets,sequence},front);
       }
     }
-    plants(false);
+    effects(false);
     const rows = s.map.props.map(prop => ({prop, depth:prop.y + prop.h}));
     for (const body of actors) rows.push({body, depth:body.y});
     rows.sort((l, r) => l.depth - r.depth);
@@ -736,7 +820,8 @@
       if (body) {
         const sequence = body === player ? s.sequence : undefined;
         if (sequence && !art) A.wind?.behind(c,player,s);
-        actor(c, body, body === player ? s.action : null, sequence ? s.tick : worldTick, hit, guided, reviewId, sequence);
+        actor(c, body, body === player ? s.action : null, sequence ? s.tick : worldTick, hit, guided, reviewId,
+          sequence || (body===player && from));
       } else {
         const hidden = actors.some(p => p.x > prop.x - 10 && p.x < prop.x + prop.w + 10
           && p.y < prop.y + prop.h && p.y - p.z > prop.y - 20);
@@ -751,7 +836,7 @@
     if (s.sequence?.id === 'falling' && A.direction?.has('falling','mass',s.sequence))
       A.diveFX.foreground(c,player,s.sequence);
     if (guided) A.direction?.draw(c,player,s,projected);
-    plants(true);
+    effects(true);
     if (!art && s.sequence) A.wind?.front(c,player,s);
     if (amount) vignette(c,canvas,x/Stage.width,y/Stage.height,amount);
     if (!reviewId || s.practiceId || s.sequence?.live) marker(c, player, s.tick);

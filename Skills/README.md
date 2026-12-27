@@ -4,7 +4,7 @@
 
 An empty JSON library is normal. **基础体术** is the default. **火系双连（测试）** is an optional developer trial. Start with the [skill format](#skill-format) or see how to share a [motion](Packs/Actions/README.md) or [hit effect](Packs/Effects/README.md). The reader discovers UTF-8 JSON files under `Packs` and `Local`. Markdown examples stay out of the library.
 
-Current production covers tiers 1 and 2. Story progress, acquired elements and level will guide future skill availability. The trial applies no progression gates.
+The archived trial covers tiers 1 and 2 and applies no progression gates. For current production, use [Arena classification and admission](../Arena/content/library/README.md#classify-the-move).
 
 Use [the studio checkout](../CONTRIBUTING.md#workspaces) for skill, animation and effect PRs. [The task manifest](../workspaces.json) lists the editor, renderer, engine and design dependencies. For a story change use the full checkout and [story PR guide](../CONTRIBUTING.md#story-pr).
 

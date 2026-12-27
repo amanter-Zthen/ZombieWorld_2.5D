@@ -168,6 +168,7 @@
   function paint(c,p,a,on,sequence) {
     const id=a.routeId, fn=art[id];
     if(!fn || !(on('mass')||on('sparks')||on('light')))return;
+    if(id==='rising' && sequence?.detached)return;
     if(id==='drive')return lance(c,p,a,on,sequence);
     const earth=id==='falling';
     if(earth && p.z>0)return;
@@ -182,7 +183,10 @@
       if(id==='rising'){light(c,p.x+16*a.dx,p.y-46,'#009b9e',.72,106,103);light(c,p.x,p.y,'#11c097',.58,85,16);}
 
     }
-    c.translate(round(earth && sequence ? sequence.impactX ?? p.x : p.x),round(sequence?.impactY ?? p.y));
+    // A target caught at the flank of the wider uppercut can be a full
+    // body length off axis. The waist curl stays on the advancing caster.
+    const waist=id==='rising' && sequence?.live && sequence.trial===true;
+    c.translate(round(earth && sequence ? sequence.impactX ?? p.x : p.x),round(waist ? p.y : sequence?.impactY ?? p.y));
     c.scale(a.dx<0?-1:1,1);
     c.globalAlpha=level;fn(c,t,on,sequence);
     c.restore();

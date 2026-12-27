@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {createHash}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {checkCampaign,checkArenaStory}=require('./check-alignment.cjs');
+const guide=require('./guide.cjs');
 const vm=require('node:vm');
 const root=path.dirname(__dirname);
 const local=f=>path.join(root,f);
@@ -54,6 +55,9 @@ for(const [key,t] of Object.entries(manifest.tasks)){
   if(!t.edit.includes('*'))paths.push(t.edit);
   for(const f of paths)assert(supported(t.profile,f),key+' requires a missing directory for '+f);
   if(!complete&&t.profile!==profile&&!(profile==='studio'&&t.profile==='engine'))continue;
+  const role=guide.role(key);
+  assert(role.handoff?.trim()&&role.checks.length,key+' needs a handoff and checks');
+  assert.deepEqual(role.missing,[],key+' guide references missing files');
   for(const f of paths)checkFile(f,key);
   tasks++;
 }
@@ -149,6 +153,30 @@ function checkArena(){
   assert.equal(menu.byId.size,api.catalog.routes.length,'The menu must index every recipe');
   for(const row of api.catalog.routes)assert.equal(menu.byId.get(row.id)?.route,row,row.id+' menu binding');
   checkSamples(api,routes,sources);
+  audit('Contributor move lookup',()=>{
+    const basics=guide.bases(api);
+    assert.equal(basics.map(b=>b.id).join(','),[...api.catalog.abilities.filter(a=>a.kind==='body'),
+      ...api.skillLibrary.abilities].map(a=>a.id).join(','),'Expected physical and admitted elemental bases');
+    for(const b of basics){
+      checkFile(b.source,'base '+b.id);
+      if(b.pillar)assert(b.branches.length&&b.branches.every(r=>r.motion),'Missing motion for '+b.id);
+      else {
+        const eligible=t=>guide.bases(api,[b.element,'K'+t]).some(row=>row.id===b.id);
+        assert(eligible(b.tier)&&(!b.tier||!eligible(b.tier-1)),'Base tier mismatch '+b.id);
+      }
+    }
+    const rows=guide.moves(api);
+    const keys=rows.map(r=>[r.status,r.group||'',r.id].join('/'));
+    assert.equal(new Set(keys).size,keys.length,'Ambiguous move lookup');
+    for(const row of rows){
+      if(!row.errors?.length)checkFile(row.source,'guide '+row.id);
+      if(row.status==='proposal')assert(!row.path,'Proposals cannot supply playable paths');
+    }
+    for(const item of [...api.skillLibrary.abilities,...api.skillLibrary.combos])
+      assert(keys.includes('approved//'+item.id),'Missing ordinary move '+item.id);
+    for(const group of api.trials.list())for(const b of group.branches)
+      assert(keys.includes([group.revision?'revision':'candidate',group.id,b.id].join('/')),'Missing trial '+b.id);
+  });
   audit('Story and Arena bindings',()=>checkArenaStory(api,read('Story/GameSystems/战斗与成长体系.md'),
     read('Story/GameSystems/Reference/战斗量化模型.md')));
   for(const {id} of field.maps){
@@ -172,6 +200,8 @@ function checkArena(){
   for(const file of ['Arena/core-test.cjs','Arena/guided-test.cjs','Arena/joins-test.cjs','Arena/review-test.cjs',
     'Arena/focus-test.cjs','Arena/input-test.cjs','Arena/practice-test.cjs','Arena/seven-test.cjs',
     'Arena/library-test.cjs','Arena/slot-test.cjs','Arena/slot-ui-test.cjs','Arena/live-vfx-test.cjs','Arena/camera-test.cjs',
+    'Arena/trials-test.cjs','Arena/recovery-test.cjs','Arena/trial-ui-test.cjs','Arena/tail-view-test.cjs',
+    'Arena/trial-delivery-test.cjs',
     'Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
     'Arena/builds-test.cjs','Arena/capacity-test.cjs','Arena/recording-test.cjs','Arena/desktop-test.cjs']){
     audit(file,()=>execFileSync(process.execPath,[file],{cwd:root,stdio:'inherit',windowsHide:true,timeout:60000}));

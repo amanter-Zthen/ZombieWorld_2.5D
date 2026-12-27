@@ -1,5 +1,5 @@
-// Learned slots and historical v5 presets share authored motion and contact
-// on the live street. Only the v5 reader uses the old fixed key order.
+// Learned slots and v5/v8 presets share authored motion and contact on the
+// live street. Only the preset adapter uses the old fixed key order.
 (() => {
   'use strict';
   const A = globalThis.Arena, W = A.street;
@@ -63,13 +63,31 @@
     return data.length+'-'+(hash>>>0).toString(16);
   }
 
-  // v6 stores a compact dependency map for the equipped IDs and combinations
-  // that could actually consume input. Unrelated additions stay compatible.
-  function skillSignature(key) {
+  // Last committed player frame, in the source study's coordinates. A
+  // finisher equipped alone still enters its own study at the original cue.
+  const controlAt=Object.freeze({rising:164,falling:96,drive:80,orb:95,briar:74,briarbind:55,
+    thunderseed:70,thunderfall:47,thunder:505,tidecall:72,tide:166});
+  const releaseFrame=(id,m)=>Math.min(controlAt[id] ?? m.end,m.recoverAt ?? m.end);
+  // The v6/v9 signatures retain their original exact bytes. v12 omits scenic
+  // beats. Include deterministic delivery samples and its authored response.
+  function skillSignature(key,legacy=false) {
     const row=key.startsWith('skill.') ? A.skillLibrary.combo(key.slice(6)) : A.skillLibrary.ability(key);
     if (!row) return;
     const m=studyFor(row.studyId);
     if (!m) return;
+    if (!legacy) {
+      const art=A.arts[row.studyId], samples=[];
+      if (art?.frontAt || art?.react) {
+        const base={x:0,y:0};
+        for (let t=0;t<=Math.max(m.end,m.response.span,m.response.hang);t++) {
+          const r=art.react?.(t,base);
+          samples.push([art.frontAt?.(t),r?.x,r?.z,r?.stun,r?.control]);
+        }
+      }
+      return checksum([2,key,row.studyId,row.tier,row.element,row.delivery,row.path,row.finish,
+        m.inputs.map(([slot,,at])=>[slot,at]),m.x,m.z,m.air,m.dash,m.join,m.release,m.contact,m.hold,
+        m.end,releaseFrame(row.studyId,m),m.unbind,m.decisionSpan,m.strike,m.fade,m.response,samples]);
+    }
     return checksum([1,key,row.studyId,row.tier,row.element,row.delivery,row.path,row.finish,
       m.inputs,m.x,m.z,m.air,m.dash,m.join,m.release,m.contact,m.hold,m.peak,m.end,m.recoverAt,
       m.unbind,m.decisionSpan,m.beats.map(([t])=>t),m.strike,m.fade,m.response]);
@@ -79,8 +97,10 @@
   // their real root at the matching height or travel phase. A queued opener
   // can still commit the entire authored track before its first simulation tick.
   function nativeOpener(s,config,abilityId) {
-    if (s.queue.length>1 || (s.action && s.queue.length) || s.stop) return;
+    if (s.queue.length>1 || (s.action && s.queue.length)) return;
     const a=s.action || s.queue[0];
+    const buffer=!s.legacyMotion && a?.abilityId==='dash';
+    if (s.stop && !buffer) return;
     if (!a?.learnedPaths?.length || a.routeId || s.history.at(-1)?.inputId!==a.inputId) return;
     const route=A.learnedCombos(config).find(row=>a.learnedPaths.includes(row.id) &&
       row.path[1]===abilityId && s.clock>=(s.cooldowns['skill.'+row.id] || 0));
@@ -88,6 +108,7 @@
     const m=A.motionById(a.motionId), age=a.age || 0, join=A.handoff(m);
     if (age>=join+Math.min(12,config.window,m.duration-join)) return;
     const study=studyFor(route.studyId), cue=study.inputs[1][2];
+    if (buffer) return {route,initial:cue,opener:a,transfer:true};
     let initial=Math.min(cue,Math.round(cue*age/join));
     if (a.abilityId==='jump' && age>m.wind) {
       initial=0;
@@ -100,6 +121,19 @@
     else A.emit(s,'finish',A.outcomeById(a.outcomeId).name+' · 衔接',{cast_id:a.castId,outcomeId:a.outcomeId,routeId:null});
     s.action=s.shape=s.jumpId=s.player.flight=null;
     return {route,initial,opener:a};
+  }
+
+  // Accept edges on their real input tick. Continue the chosen collision-
+  // checked dash through contact, including hit stop, before taking its root.
+  function transfer(s) {
+    const c=s.practiceCast, a=s.action;
+    if (!a || a.age<A.handoff(A.motionById(a.motionId))) return;
+    const m=studyFor(c.id), d=rootAt(m,c.initial).x-m.x[0][1], p=s.player;
+    c.originX=p.x-d*c.dx; c.originY=p.y-d*c.dy;
+    c.bridge={action:{...a,transition:null},player:{...p},tick:s.tick-1};
+    delete c.transfer;
+    A.emit(s,'finish',A.outcomeById(a.outcomeId).name+' · 衔接',{cast_id:a.castId,outcomeId:a.outcomeId,routeId:null});
+    s.action=s.shape=s.jumpId=p.flight=null;
   }
 
   function setupTrack(s,item,initial,heading,previous) {
@@ -142,7 +176,7 @@
     return true;
   }
   function input(s,config,slot) {
-    const id=config.slots[slot], single=A.skillLibrary.ability(id);
+    const library=A.libraryFor(config), id=config.slots[slot], single=library.ability(id);
     let c=s.practiceCast;
     function reject(text) {
       if (c) c.closed=true;
@@ -170,6 +204,7 @@
       if (opener) {
         row=opener.route;
         c=setupTrack(s,row,opener.initial,opener.opener);
+        if (opener.transfer) c.transfer=true;
         c.used.push({id:row.path[0],slot:opener.opener.slot});
         choices=A.learnedCombos(config).filter(r=>opener.opener.learnedPaths.includes(r.id) && r.path[1]===id);
       } else {
@@ -188,7 +223,7 @@
       c.combo=row.id;
       c.next=c.used.length;
       c.name=studyFor(row.studyId).inputs[c.next-1][1];
-      c.abilityId=single?.id || c.used.find(part=>A.skillLibrary.ability(part.id))?.id || id;
+      c.abilityId=single?.id || c.used.find(part=>library.ability(part.id))?.id || id;
       if (c.next===row.path.length) {
         c.name=row.name;
         c.routeId='skill.'+row.id;
@@ -197,7 +232,8 @@
         s.cooldowns[c.routeId]=s.clock+config.cooldown;
       }
     }
-    if (c.used.length===1 || c.used.length===2 && !A.skillLibrary.ability(c.used[0].id))
+    if (s.trialId) c.trial=(row || single)?.family===s.trialId;
+    if (c.used.length===1 || c.used.length===2 && !library.ability(c.used[0].id))
       A.emit(s,'attack_start',c.name,meta(c));
     return recordInput(s,c,slot,id);
   }
@@ -205,7 +241,7 @@
   function revise(s,config) {
     const c=s.practiceCast;
     const superseded=source=>source.used.some(k=>config.slots[k.slot]!==k.id ||
-      A.skillLibrary.ability(k.id) && !A.gate(config,k.id).ok) ||
+      A.libraryFor(config).ability(k.id) && !A.gate(config,k.id).ok) ||
       source.combo && !A.gate(config,'skill.'+source.combo).ok;
     if (s.vines) {
       s.vines=s.vines.filter(q=>{
@@ -216,8 +252,18 @@
       });
       if (!s.vines.length) delete s.vines;
     }
-    if (!c?.learned) return;
+    if (!c?.learned || c.delivery==='trial') return;
     if (superseded(c)) {
+      if (c.transfer) { delete s.practiceCast; return; }
+      // Editing the kit can interrupt a wind-up. Already launched objects
+      // retain their original point of release, target policy and hit IDs.
+      const study=studyFor(c.id);
+      const movingWave=c.delivery==='tide' && !c.settle && c.next===study.inputs.length &&
+        c.t>=(c.id==='tide' ? study.contact : study.join);
+      if (!s.legacyMotion && s.sequence && (c.aim && c.t<study.contact || c.bolt || movingWave)) {
+        detach(s,c,study,true);
+        return;
+      }
       endCast(s,true);
       s.stop=0;
     } else c.choices=c.choices.filter(id=>A.gate(config,'skill.'+id).ok);
@@ -239,7 +285,7 @@
       p.z = p.vz = 0;
       W.move(s,p,0,0); // A cancelled leap still needs a legal landing.
     }
-    if (!interrupted && !c.landing && c.next===studyFor(c.id).inputs.length && !c.confirmedTargets.length)
+    if (!interrupted && !c.detached && !c.landing && c.next===studyFor(c.id).inputs.length && !c.confirmedTargets.length)
       A.emit(s,'miss',c.name+' · 未命中',meta(c));
     A.emit(s,'finish',c.name+(interrupted ? ' · 中止' : ' · 收招'),meta(c));
     s.action = s.shape = null;
@@ -264,12 +310,11 @@
     return true;
   }
 
-  // Each follow-up may be buffered in order during its lead-in. Unclaimed
-  // cues expose the same final 12 world ticks and rational focus budget as the
-  // physical drills. Late inputs can never acquire an expired prefix.
+  // Buffered inputs remain available throughout the lead-in. A prompt uses
+  // the active branch's path and accepted edges, independent of key layout.
   function offer(s,config) {
     const c = s.practiceCast;
-    if (!c || c.closed || s.stop) return null;
+    if (!c || c.closed || c.transfer || s.stop) return null;
     if (c.learned && s.practiceId)
       config=A.settings(config,{slots:find(s.practiceId).street.map(id=>id==='rush'?'dash':id)});
     const study=studyFor(c.id), next=study.inputs[c.next];
@@ -277,12 +322,12 @@
     if (c.learned ? !choices.length : !next) return null;
     const due=c.learned ? Math.min(...choices.map(o=>o.due)) : next[2];
     const span=Math.min(config.window,study.decisionSpan?.[1]===due ? due-study.decisionSpan[0] : 12);
-    const total = config.focus ? config.window : span;
     const remaining = due-c.t;
     if (remaining <= 0 || remaining > span) return null;
-    const left = Math.ceil((remaining*total-(config.focus ? c.phase : 0))/span);
     const keys=c.learned ? [...new Set(choices.map(o=>o.slot))] : [next[0]-1];
-    return {keys,left,total,span,rate:A.focusRate(config,span,total)};
+    const length=c.learned ? Math.max(...choices.map(o=>o.row.path.length)) : study.inputs.length;
+    const accepted=c.learned ? c.used.length : c.next;
+    return {keys,...A.offerTiming(s,config,length,accepted,span,span-remaining)};
   }
 
   function press(s,config,slot) {
@@ -370,6 +415,8 @@
 
   function hit(s,c,study,shape,target,bind=false) {
     const hit = {...study.response,stop:study.hold,...(bind ? {bind:c.id} : {})};
+    if (bind && c.vine.timeScale) hit.bindScale=c.vine.timeScale;
+    if (c.trial && c.id==='rising') hit.push=12;
     if (c.delivery==='thunder' || c.delivery==='tide') {
       hit.authored=c.id;
       hit.offset=c.id==='thunder' ? Math.max(0,c.t-study.contact) : 0;
@@ -506,15 +553,35 @@
       q.projectile = {...hand,release,phase:t===release ? 'flight' : 'held',trail:[]};
       if (t === release) {
         c.origin = hand;
-        c.aim = aim(s,c,126,8,32,'#71f6d1');
+        c.aim = aim(s,c,c.trial ? 212 : 126,8,32,'#71f6d1');
+        if (c.trial) {
+          q.projectile.miss=!c.aim.targetId;
+          q.projectile.arrival=q.projectile.miss ? 132 : contact;
+        }
       }
       return;
     }
     const {end,r} = c.aim, last = c.projectile;
-    const trail = t-contact<12 ? [[last.x,last.y],...last.trail.slice(0,11)] : [];
-    if (t === contact) landShot(s,c,study,false);
-    q.projectile = projectileAt(study,t,c.origin,{x:end.x,y:end.y-21},r*c.dx,r*c.dy,trail);
-    if (t >= contact && !c.confirmedTargets.length) q.projectile.phase = 'spent';
+    if (t===contact && (!c.trial || c.aim.targetId)) {
+      landShot(s,c,study,false);
+      if (c.trial && !c.confirmedTargets.length) {
+        // Losing a previously selected target cannot transfer its hit to a
+        // bystander. Carry the visual only, from that precise contact point.
+        const {shape}=c.aim;
+        const spent=(end.x-shape.x)*c.dx+(end.y-shape.y)*c.dy;
+        const d=clearReach(s,end,c,Math.max(0,shape.reach-spent));
+        c.runout={from:{x:end.x,y:end.y-21},to:{x:end.x+d*c.dx,y:end.y-21+d*c.dy}};
+      }
+    }
+    const miss=c.trial && (!c.aim.targetId || !!c.runout);
+    const arrival=miss ? 132 : contact;
+    const trail = t-arrival<12 ? [[last.x,last.y],...last.trail.slice(0,11)] : [];
+    q.projectile = c.runout ?
+      projectileAt({release:contact,contact:arrival},t,c.runout.from,c.runout.to,0,0,trail) :
+      projectileAt(miss ? {release,contact:arrival} : study,t,c.origin,
+        {x:end.x,y:end.y-21},r*c.dx,r*c.dy,trail);
+    if (c.trial) Object.assign(q.projectile,{miss,arrival,release});
+    if (t >= arrival && !c.confirmedTargets.length) q.projectile.phase = 'spent';
   }
 
   // The caster and the plant have distinct recovery clocks. Control, wilt and
@@ -526,10 +593,11 @@
     t.stun = 0;
   }
   function bindStep(t,reaction,age) {
-    const bind = reaction.bind, pose = A.arts[bind.id].react(age,bind);
+    const bind = reaction.bind, scale=bind.timeScale || 1;
+    const pose = A.arts[bind.id].react(age*scale,bind);
     if (!pose.control) { release(t); return; }
     Object.assign(t,{control:pose.control,pulse:pose.pulse,flash:pose.flash,
-      recover:pose.recover,stun:pose.stun});
+      recover:pose.recover,stun:Math.ceil(pose.stun/scale)});
     bind.shiver = pose.x-bind.x;
   }
   function stepVines(s) {
@@ -537,16 +605,22 @@
       const t = s.targets.find(target=>target.id===q.vine.targetId);
       if (!t || t.reaction?.bind && t.reaction.bind.castId !== q.vine.castId) return false;
       if (t.tags['tag:invulnerable']) { if (t.control) release(t); return false; }
+      const study=studyFor(q.id);
       q.t++; q.worldTick=s.tick;
-      return q.t <= studyFor(q.id).end;
+      const age=(q.t-study.contact)*(q.vine.timeScale || 1);
+      if (!s.legacyMotion && !t.reaction?.bind && age<study.unbind-study.contact) return false;
+      return age<=study.end-study.contact;
     });
     if (!s.vines.length) delete s.vines;
   }
   function plant(s,c,study,q) {
     if (q.t === study.join) {
       const hand = A.performance.hand(s.player,q);
-      c.aim = aim(s,c,study.inputs.length>1 ? 78 : 34,6,8,'#c6d578');
+      const combo=study.inputs.length>1;
+      c.aim = aim(s,c,c.trial ? (combo ? 148 : 96) : combo ? 78 : 34,
+        c.trial ? (combo ? 11 : 9) : 6,8,'#c6d578');
       c.vine = {from:hand,to:c.aim.end,castId:c.castId};
+      if (c.trial) c.vine.timeScale=2/3;
     }
     if (!c.aim) return;
     // The runner can follow the recoil of its own dash target. Its identity
@@ -556,6 +630,18 @@
       if (target && W.touches(c.aim.shape,target) && !W.blocked(s,c.aim.shape,target)) {
         c.aim.end.x=target.x-target.r*c.dx;
         c.aim.end.y=target.y-target.r*c.dy;
+      }
+      // The projected palm can overshoot a nearby barrier. Keep the ground
+      // runner on the reachable side, while retaining the actual hand socket.
+      if (!s.legacyMotion) {
+        const {shape,end}=c.aim, {from}=c.vine;
+        const distance=(end.x-from.x)*c.dx+(end.y-from.y)*c.dy;
+        if (distance<1 || W.blocked(s,shape,from)) {
+          const front=(end.x-shape.x)*c.dx+(end.y-shape.y)*c.dy;
+          const d=Math.max(0,Math.min(10,front-3));
+          c.vine.hand ??= from;
+          c.vine.from={x:shape.x+c.dx*d,y:shape.y+c.dy*d};
+        }
       }
     }
     q.vine = c.vine;
@@ -575,6 +661,7 @@
     const motion = A.motionById(action.motionId), o = A.outcomeById(action.outcomeId);
     const shape = A.contactShape(motion,o,action.age,s.player,c);
     if (shape) {
+      if (c.trial && c.id==='rising') Object.assign(shape,{reach:65,angle:82});
       shape.tint = study.tint;
       c.lastShape = s.shape = shape;
       for (const t of s.targets) {
@@ -590,6 +677,85 @@
     }
   }
 
+  // Candidate wind gathers visible, unbound actors toward the advancing
+  // pocket. This is world movement only. The uppercut still tests its arc.
+  function gather(s,c,q) {
+    if (!q.committed || q.t<42 || q.t>98) return;
+    const p=s.player,x=p.x+34*c.dx,y=p.y+34*c.dy,radius=104;
+    q.pull={x,y,radius,targets:[]};
+    for (const target of s.targets) {
+      if (target.z>32 || target.control || target.tags['tag:invulnerable'] ||
+          W.blocked(s,p,target) || W.blocked(s,{x,y},target)) continue;
+      const u=x-target.x,v=y-target.y,d=Math.hypot(u,v);
+      if (d>=radius || d<.001) continue;
+      const strength=(1-d/radius)**2, step=Math.min(d,1.1*strength);
+      target.home ??= {x:target.x,y:target.y};
+      target.reaction ??= {age:0,base:target.z,push:0,lift:0,hang:0};
+      target.dx ??= 0; target.dy ??= 0;
+      W.move(s,target,u*step/d,v*step/d);
+      q.pull.targets.push({targetId:target.id,x:target.x,y:target.y,strength});
+    }
+  }
+
+  // A release owns a world-space player snapshot, cast evidence and its own
+  // effect clock. The active actor and a later hit test never share a shape.
+  function tickTail(s,tail) {
+    const {cast:c,sequence:q}=tail, study=studyFor(c.id);
+    q.t=++c.t;
+    q.worldTick=s.tick;
+    if (study.strike) {
+      const a=actionAt(c.id,study,c.t,t=>c.basic ? 0 : rootAt(study,t-1).z,c.confirmedTargets);
+      tail.action=a && {...a,dx:c.dx,dy:c.dy,inputId:c.inputId,castId:c.castId};
+    } else {
+      const activeShape=s.shape;
+      if (c.delivery==='orb') {
+        throwOrb(s,c,study,q);
+        c.projectile=q.projectile;
+      } else if (c.delivery==='thunder' && (c.id==='thunderfall' || c.bolt)) thunder(s,c,study,q);
+      else if (c.delivery==='tide') tide(s,c,study,q);
+      else if (c.delivery==='bind') plant(s,c,study,q);
+      s.shape=activeShape;
+    }
+    q.targetId=c.confirmedTargets[0] ?? null;
+    if (!c.ground) Object.assign(q,c.impact);
+    if ((c.delivery==='bind' ? c.t===study.contact : c.t===study.end) && !c.confirmedTargets.length)
+      A.emit(s,'miss',c.name+' · 未命中',meta(c));
+  }
+  function stepTails(s) {
+    if (s.tails) {
+      s.tails=s.tails.filter(tail=>{
+        if (tail.trialDelivery) return true;
+        if (tail.sequence.t>=studyFor(tail.sequence.id).end) return false;
+        tickTail(s,tail);
+        return tail.cast.delivery!=='bind' || tail.sequence.t<tail.sequence.contact;
+      });
+      if (!s.tails.length) delete s.tails;
+    }
+    const q=s.idleReturn;
+    if (q) {
+      if (s.move.x || s.move.y || s.action || s.practiceCast || ++q.t>=q.until) delete s.idleReturn;
+      else q.settle=(q.t-q.start)/(q.until-q.start);
+    }
+  }
+  function detach(s,c,study,editing=false) {
+    const q=s.sequence;
+    if (!editing && !s.move.x && !s.move.y && !s.queue.length)
+      s.idleReturn={id:c.id,dx:c.dx,dy:c.dy,t:c.t+1,start:c.t,until:Math.min(study.end,c.t+20),
+        settle:0,trial:!!c.trial,idle:true,live:true};
+    // Bound plants already have a target-owned lifetime in stepVines.
+    if (c.vine) {
+      const plant=s.vines?.find(row=>row.vine.castId===c.castId);
+      if (plant) plant.detached=true;
+    }
+    if ((c.delivery!=='bind' || c.t<study.contact) && c.t<study.end) {
+      c.detached=true;
+      const tail={cast:c,player:{...s.player},sequence:{...q,detached:true,worldRate:1}};
+      (s.tails ??= []).push(tail);
+      if (!editing) tickTail(s,tail);
+    }
+    endCast(s);
+  }
+
   function advance(s,config) {
     W.stepScene(s);
     const c = s.practiceCast, p = s.player;
@@ -600,14 +766,22 @@
       const v=c.settle, u=++v.age/12, oldZ=p.z;
       p.z=v.z*(1-u*u); p.vz=p.z-oldZ;
       W.move(s,p,v.vx*(1-u),v.vy*(1-u));
-      if (s.sequence) s.sequence.settle=u;
+      if (s.sequence) {
+        s.sequence.settle=u;
+        if (!s.legacyMotion) Object.assign(s.sequence,{worldRate:1,worldTick:s.tick});
+      }
       if (u===1) endCast(s);
       return;
     }
-    const study = studyFor(c.id), t = ++c.t;
+    const study = studyFor(c.id);
+    if (c.learned && !s.legacyMotion && !c.landing && c.t>=releaseFrame(c.id,study)
+        && c.t<study.end && s.sequence) { detach(s,c,study); return; }
+    const t = ++c.t;
     if (t > (study.recoverAt ?? study.end) || (c.landing && !p.z)) { endCast(s); return; }
     const root = rootAt(study,t), previous = t===c.initial ? root : rootAt(study,t-1);
-    const step = root.x-previous.x, oldZ = p.z;
+    let step = root.x-previous.x;
+    const oldZ = p.z;
+    if (c.trial && c.id==='rising' && c.routeId && t>68 && t<=106) step+=30/38;
     const z = c.basic ? 0 : Math.max(0,root.z+(c.zOffset || 0)*Math.max(0,1-(t-c.initial)/8));
     Object.assign(p,{fx:c.dx,fy:c.dy,turn:0,z,vz:z-oldZ});
     W.move(s,p,c.dx*step,c.dy*step);
@@ -626,6 +800,7 @@
     const q = s.sequence = {id:c.id,t,dx:c.dx,dy:c.dy,contact:study.contact,peak:study.peak,
       worldTick:s.tick,worldRate:offer(s,config)?.rate ?? 1,live:true,committed:c.next===study.inputs.length};
     if (c.learned) {
+      if (!s.legacyMotion) Object.assign(q,{trial:!!c.trial,castId:c.castId,detached:false});
       const d=root.x-study.x[0][1], prior=c.corrections.at(-1);
       const x=p.x-c.originX-c.dx*d, y=p.y-c.originY-c.dy*d;
       if (Math.hypot(x-(prior?.x || 0),y-(prior?.y || 0))>1e-6) c.corrections.push({at:t,x,y});
@@ -633,6 +808,7 @@
         strikes:c.strikes,confirmedTargets:c.confirmedTargets});
       if (c.bridge && t-c.initial<8) q.bridge={...c.bridge,weight:(8-t+c.initial)/9};
     }
+    if (c.trial && c.id==='rising') gather(s,c,q);
     if (study.strike) strike(s,c,study,q);
     else if (c.delivery==='orb' || c.id === 'orb') {
       throwOrb(s,c,study,q);
@@ -646,5 +822,6 @@
     }
   }
 
-  A.practice = Object.freeze({list,find,canEquip,signature,skillSignature,equip,press,input,revise,offer,advance,bindStep,stepVines,release,react});
+  A.practice = Object.freeze({list,find,canEquip,signature,skillSignature,equip,press,input,revise,offer,advance,
+    transfer,stepTails,bindStep,stepVines,release,react});
 })();

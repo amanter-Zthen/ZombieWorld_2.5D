@@ -40,9 +40,16 @@
   });
 
   function saveLoadout(requested) {
-    const ui = window.ArenaUI, config = ui?.game?.config;
-    if (!config) return true;
-    if (ui.watching || ui.game.state?.replaying || !config.guided) return false;
+    const ui = window.ArenaUI, shown = ui?.game?.config;
+    if (!shown) return true;
+    if (ui.watching || ui.game.state?.replaying || !shown.guided) return false;
+    // Trial revisions can reuse approved IDs. Take the untouched live
+    // profile, never infer its bindings from the temporary game's slots.
+    const config = shown.trialId || ui.trial ? ui.reloadConfig : shown;
+    if (!config?.guided || config.trialId || !['free','growth'].includes(config.mode)) {
+      observeRoutes('error:' + encodeURIComponent('未能读取原配招，已保留本轮。请先退出试招，再重新载入。'));
+      return false;
+    }
     const {mode, tier, slots, learnedRoutes} = config;
     const handoff = {hostSession:initial.hostSession, revision:requested, time:Date.now(), mode};
     // Rule-mode trial settings reset as advertised. No progression or combat
@@ -60,7 +67,7 @@
 
   function restoreLoadout({mode, tier, slots, learnedRoutes, active}) {
     const ui = window.ArenaUI, A = window.Arena;
-    if (!ui || ui.watching || ui.game.state?.replaying || !ui.game.config.guided) return;
+    if (!ui || ui.watching || ui.trial || ui.game.state?.replaying || !ui.game.config.guided || ui.game.config.trialId) return;
     if (mode === 'growth') {
       ui.switchMode('growth');
       if (ui.game.config.mode !== mode) ui.notify('未能恢复规则模式，请检查当前模式。');
@@ -105,7 +112,7 @@
       if (!message && value === replacing)
         message = '新页面未能载入，已保留本轮。请检查 Arena/index.html、脚本、样式和场地文件后重试。';
       else if (!message && value === initial.routeTag)
-        message = '配方已还原，已保留本轮。请核对扩展配方文件。';
+        message = '招式文件已还原，已保留本轮。请核对本次修改。';
     }
     replacing = '';
     const next = message ? initial.routeTag : value;

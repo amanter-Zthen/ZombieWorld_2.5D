@@ -8,7 +8,7 @@
   const disciplines = [
     {id:'body', name:'纯体术', storyId:'E-08', bindings:['BP-DASH','BP-ATK','BP-JUMP']},
     {id:'metal', name:'金', storyId:'E-01', start:'碎铁挑锋', forms:'锋芒 / 振甲 / 飞刃',
-      finisher:'孤锋凝刃', weapon:'百炼常锋', field:'肃杀剑界'},
+      finisher:'孤锋凝刃', finisherTier:3, weapon:'百炼常锋', field:'肃杀剑界'},
     {id:'wood', name:'木', storyId:'E-02', start:'盘根绊击', forms:'鞭藤 / 棘刺 / 孢寄',
       finisher:'枯木缠缚', weapon:'青木鞭镰', field:'息壤林幕'},
     {id:'water', name:'水', storyId:'E-03', start:'断流推掌', forms:'涌浪 / 凝压 / 旋涡',

@@ -18,13 +18,16 @@
   // Per-file bindings are captured so a changed route cannot silently steal an old input.
   // A successful route load replaces its array. Reuse the exact protocol bytes
   // across resets. New games and imports also check for edits within a source row.
-  // Version 3 keeps the exact historical wire format and dispatch. Version 4
-  // records both switches, including changes made during a take.
-  // Only tapes with an explicit street practice command opt in to v5.
-  const practiceRules = rules => typeof rules === 'string' && rules.startsWith('[5,');
-  const slotRules = rules => typeof rules === 'string' && rules.startsWith('[6,');
-  const modernRules = rules => typeof rules === 'string' && (rules.startsWith('[4,') || practiceRules(rules) || slotRules(rules));
-  const upgrade = rules => '[4,' + rules.slice(3);
+  // v3 is unguided. v4/5/6 preserve the historical slowdown on every cue.
+  // v7/8/9 keep their respective guided, preset and learned wire formats
+  // with the third-press-only clock. Replaying a take keeps its own policy.
+  // v10/11/12 use steering, native transfers and independent delivery clocks.
+  const version = rules => typeof rules==='string' ? Number(/^\[([3-9]|1[0-2]),/.exec(rules)?.[1] || 0) : 0;
+  const practiceRules = rules => [5,8,11].includes(version(rules));
+  const slotRules = rules => [6,9,12].includes(version(rules));
+  const modernRules = rules => version(rules)>=4;
+  const withVersion = (rules,v) => version(rules)===v ? rules : '['+v+rules.slice(rules.indexOf(','));
+  const upgrade = rules => withVersion(rules,10);
   let revision, signature, guidedSignature;
   function rules(verifySource=false,modern=false) {
     const sources = [C.routes,C.abilities,C.outcomes,C.motions,C.tags,C.policy,A.shelf?.items,
@@ -52,11 +55,11 @@
       Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj,k));
   }
   function matchesRules(candidate) {
-    if (typeof candidate !== 'string') return false;
+    if (!version(candidate)) return false;
     const base = rules(true,modernRules(candidate));
     if (practiceRules(candidate) && !A.practice) return false;
     if (slotRules(candidate) && !(A.skillLibrary && A.practice)) return false;
-    const current = slotRules(candidate) ? '[6,' + base.slice(3) : practiceRules(candidate) ? '[5,' + base.slice(3) : base;
+    const current = withVersion(base,version(candidate));
     if (candidate === current) return true;
     if (candidate.length !== current.length) return false;
     // The desktop ignores key order in extension requirements. Older tapes
@@ -78,7 +81,7 @@
   }
   function readConfig(raw,modern,learned) {
     const clean = A.settings(null,raw);
-    // Old tapes have no learned switches. V6 initial sets are sparse. A
+    // Old tapes have no learned switches. v6/v9 initial sets are sparse. A
     // later addition to the library defaults on without changing the file.
     if (clean.learnedRoutes) {
       if (!learned) verify(!clean.slots.some(id=>A.skillLibrary.ability(id)));
@@ -195,9 +198,9 @@
     }
     return result;
   }
-  function addSkills(signatures,access) {
+  function addSkills(signatures,access,legacy) {
     const add = id => {
-      if (!Object.hasOwn(signatures,id)) signatures[id]=A.practice.skillSignature(id);
+      if (!Object.hasOwn(signatures,id)) signatures[id]=A.practice.skillSignature(id,legacy);
     };
     for (const id of access.slots) if (A.skillLibrary.ability(id)) add(id);
     if (access.guided && access.mode==='free')
@@ -219,7 +222,7 @@
     const practiceKeys = new Map(), access = {};
     function trackAccess(settings) {
       for (const key of ['mode','tier','guided','slots']) if (Object.hasOwn(settings,key)) access[key]=settings[key];
-      if (learned) addSkills(skills,access);
+      if (learned) addSkills(skills,access,version(raw.rules)<10);
       return settings;
     }
     trackAccess(config);
@@ -318,6 +321,10 @@
       const {x,y,z,vx,vy,vz,walk,fx,fy,recover,turn} = s.player;
       Object.assign(transition,{player:{x,y,z,vx,vy,vz,walk,fx,fy,recover,turn},
         tick:s.tick-1,shape:old.lastShape || null,castId:old.castId,routeId:old.routeId,inputId:old.inputId});
+      // An airborne follow-up can start before the eight-tick return ends.
+      // Carry its original clock so changing actions never restarts the blend.
+      if (old.returnFrom && s.tick-old.returnFrom.tick<8)
+        transition.returnFrom={...old.returnFrom};
     }
     const castId = 'cast-' + (++s.castSeq);
     // A finishing press can be buffered before the wind reaches a target.
@@ -363,8 +370,12 @@
       a.phase -= window.total;
     }
     s.tick++;
-    if (s.practiceCast) {
-      A.practice.advance(s,config);
+    if (s.practiceCast?.transfer) A.practice.transfer(s);
+    if (s.practiceCast && !s.practiceCast.transfer) {
+      if (s.trialId && s.practiceCast.delivery==='trial') {
+        A.street.stepScene(s);
+        A.trialDelivery.advance(s,config);
+      } else A.practice.advance(s,config);
       return;
     }
     nextAction(s,config);
@@ -383,10 +394,10 @@
     }
   }
 
-  function create(options={}) {
-    let config = A.settings(null,options.config), s, recording, defaults, playback, cursor;
+  function create(options={},trial=null) {
+    let config = A.settings(null,options.config,trial), s, recording, defaults, playback, cursor, disposed=false;
     function recordSkills() {
-      if (!A.skillLibrary || !A.practice || s.archivedInput) return;
+      if (trial || !A.skillLibrary || !A.practice || s.archivedInput) return;
       if (!slotRules(recording.rules) && !config.slots.some(id=>A.skillLibrary.ability(id)) &&
           !A.learnedCombos(config).length &&
           !Object.values(config.learnedRoutes).includes(false) && !recording.commands.at(-1)?.patch?.learnedRoutes) return;
@@ -395,11 +406,13 @@
         Object.assign(recording.config,legacy);
         for (const row of recording.commands) if (row.config) Object.assign(row.config,legacy);
       }
-      recording.rules='[6,'+recording.rules.slice(3);
-      addSkills(recording.skills ??= {},config);
+      recording.rules=withVersion(recording.rules,s.legacyFocus ? 6 : s.legacyMotion ? 9 : 12);
+      addSkills(recording.skills ??= {},config,s.legacyMotion);
     }
     function start(map,seed,settings,setup,reverted=false,source=null) {
+      if (trial && s) A.trialDelivery?.reset?.(s);
       s = initial(map,seed,setup);
+      if (trial) s.trialId=trial.id;
       config = settings;
       s.guided = config.guided;
       // Keep the original read-only baseline even if another game loads a new
@@ -420,6 +433,11 @@
         delete snapshot.focus;
       }
       recording = {schema,rules:protocol,seed,duration:0,map:clone(map),config:clone(snapshot),commands:[]};
+      if (trial) recording.schema='arena-trial/1';
+      if (source && version(protocol)>=4 && version(protocol)<=9)
+        Object.defineProperty(s,'legacyMotion',{value:true});
+      if (source && version(protocol)>=4 && version(protocol)<=6)
+        Object.defineProperty(s,'legacyFocus',{value:true});
       // Earlier formats predate learned paths. Even an all-body approval
       // must leave historical button edges and focus windows unchanged.
       if (source && !slotRules(protocol)) Object.defineProperty(s,'archivedInput',{value:true,configurable:true});
@@ -429,7 +447,10 @@
       playback = null;
       cursor = 0;
     }
+    // A reset starts a fresh live take with today's timing. Keep the caller's
+    // loadout and optional layout, never the prior take's clock policy.
     function reset({mapId = s?.mapId,seed = s?.seed ?? C.policy.seed,keepTargets=false}={}) {
+      if (disposed) return s;
       const preset = s?.practiceId;
       const map = A.maps.find(m => m.id === mapId) || A.maps.find(m => m.id === 'city-07') || A.maps[0];
       let setup, reverted = false;
@@ -445,10 +466,13 @@
       switch (row.type) {
         case 'move':
           s.move = {x:row.x,y:row.y};
+          if (row.x || row.y) delete s.idleReturn;
           return true;
-        case 'press':
-          if (s.practiceId) return A.practice.press(s,config,row.slot);
-          return A.input(s,config,row.slot);
+        case 'press': {
+          const ok=s.practiceId ? A.practice.press(s,config,row.slot) : A.input(s,config,row.slot);
+          if (ok) delete s.idleReturn;
+          return ok;
+        }
         case 'practice':
           return A.practice.equip(s,config,row.id);
         case 'configure': {
@@ -467,7 +491,11 @@
           config = next;
           s.guided = config.guided;
           if (s.practiceId && revised) A.practice.equip(s,config,null);
-          if ((s.practiceCast?.learned || s.vines) && (revised || toggled)) A.practice.revise(s,config);
+          if (revised || toggled) {
+            if (s.trialId) A.trialDelivery?.revise?.(s,config);
+            if (s.vines || s.practiceCast?.learned && s.practiceCast.delivery!=='trial')
+              A.practice.revise(s,config);
+          }
           recordSkills();
           return config;
         }
@@ -505,8 +533,9 @@
       }
     }
     function command(type,fields={},prepared) {
+      if (disposed) return false;
       const row = {at:s.clock,type,...fields};
-      recording.commands.push(row);
+      if (!trial) recording.commands.push(row);
       return apply(row,prepared);
     }
     function playDue() {
@@ -518,6 +547,9 @@
       if (s.clock === playback.duration) stopReplay();
     }
     function stopReplay() {
+      // A stop (including natural completion) hands control back on the SAME
+      // take. Appended commands must use its original timing for replay. Use
+      // reset() to begin a new live take, or replay() to load another policy.
       playback = null;
       s.replaying = false;
       delete s.archivedInput;
@@ -530,7 +562,7 @@
       }
       for (const route of A.activeRoutes(config)) live.add(route.outcome);
       for (const id of config.slots)
-        if (A.skillLibrary?.ability(id) && A.gate(config,id).ok) live.add(id);
+        if (A.libraryFor(config)?.ability(id) && A.gate(config,id).ok) live.add(id);
       for (const route of A.learnedCombos(config)) live.add('skill.'+route.id);
       return [...live];
     }
@@ -554,15 +586,17 @@
       return Object.keys(delta).length ? command('configure',{patch:delta},next) : config;
     }
     function practice(id) {
-      if (playback || !A.practice || (id !== null && !A.practice.canEquip(config,id))) return false;
+      if (trial || playback || !A.practice || (id !== null && !A.practice.canEquip(config,id))) return false;
       if ((s.practiceId ?? null) === id) return true;
-      if (!slotRules(recording.rules)) recording.rules = '[5,' + recording.rules.slice(3);
+      if (!slotRules(recording.rules)) recording.rules=withVersion(recording.rules,s.legacyFocus ? 5 : s.legacyMotion ? 8 : 11);
       return command('practice',id===null ? {id} : {id,signature:A.practice.signature(A.practice.find(id))});
     }
-    reset(options);
-    return {
+    if (trial) start(A.validateMap(options.map),options.seed,config,options.setup);
+    else reset(options);
+    const game={
       get state() { return s; },
       get config() { return config; },
+      get library() { return A.libraryFor(config); },
       reset,stopReplay,activeOutcomes,configure,practice,
       offer() {
         const window = A.guidedWindow(s,config);
@@ -574,7 +608,7 @@
       pause(on = !s.paused) { return (s.paused = !!on); },
       step(ticks=1) {
         if (!integer(ticks) || ticks < 0) throw new RangeError('步数须为非负整数');
-        for (let n = 0; n < ticks && !s.paused; n++) {
+        for (let n = 0; n < ticks && !disposed && !s.paused; n++) {
           advance(s,config);
           if (playback) {
             playDue();
@@ -620,6 +654,7 @@
         return tape;
       },
       replay(raw) {
+        verify(!trial);
         const tape = validateTape(raw);
         start(tape.map,tape.seed,A.settings(null,tape.config),tape.setup,tape.revertedSetup,tape);
         playback = tape;
@@ -628,6 +663,28 @@
         return s;
       }
     };
+    if (!trial) return game;
+    return {game,dispose() {
+      if (disposed) return;
+      reset();
+      disposed=s.paused=true;
+    }};
   }
-  Object.assign(A,{create,validateTape,emit,Hz:C.policy.Hz});
+  function createTrial(live,plan) {
+    if (!plan?.ok || !plan.library || !Array.isArray(plan.slots) || plan.slots.length!==3)
+      throw Error(plan?.errors?.join('，') || '试招方案无效');
+    const {map,seed}=live.state;
+    let setup;
+    try { setup=retrySetup(map,live.state); }
+    catch { throw Error('试招人偶布置与场地冲突，请调整后重试'); }
+    const {focus,window,cooldown}=live.config, weights={...live.config.weights};
+    for (const id of plan.path) {
+      const family=C.abilities.find(row=>row.id===id && row.kind==='body');
+      if (family && !A.weightTotal(live.config,id))
+        for (const outcome of family.outcomes) weights[outcome]=C.policy.weights[outcome];
+    }
+    return create({map,seed,setup,config:{guided:true,mode:'free',tier:plan.tier,slots:plan.slots,
+      focus,window,cooldown,weights}}, {id:plan.id,library:plan.library});
+  }
+  Object.assign(A,{create:options=>create(options),createTrial,validateTape,emit,Hz:C.policy.Hz});
 })();

@@ -1,5 +1,9 @@
 # Experimental route samples · arena-route/1
 
+Use this directory for desktop recipes built from existing actions and outcomes. For an original move with a new visual study, a live **待审核** entry or a new delivery mechanic, start with [the skill authoring guide](../../content/library/README.md#classify-the-move).
+
+Before writing a route, follow the [input and timing checklist](../../content/library/README.md#before-authoring). The shared clock keeps two-input recipes at 1×. Only the pending third action of a valid three-input recipe can receive bullet time.
+
 Place one route or a flat array of routes in a UTF-8 `.json` file directly in `Arena/samples/routes/`. Choose a short, stable filename for one change or a related family. All entries appear as [experimental samples](../README.md), including those usable in **规则模式**. The creator decides approval.
 
 The desktop reads up to **2,048 optional recipes**, **2,048 files** and **4 MiB total** (4,194,304 bytes including whitespace). All three [limits](../../content/routes.js) apply together. The nine built-in recipes use none of that allowance. The project ships with zero optional recipes. Direct HTML play uses the built-ins.

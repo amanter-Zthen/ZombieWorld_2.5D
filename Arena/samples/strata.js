@@ -256,20 +256,83 @@
     return orient(q,x,y,z,q.i*.91+turn+spin,.65*sin(q.i+t*.039)+.3*spin,
       .41*cos(t*.059+q.i*2)+.22*spin);
   }
-  function collect(c,t,world,holes,dust) {
+  // Street only. Rotate ground coordinates before projecting height.
+  // Keep the local .48 depth units for mesh faces and the painter's sort.
+  function streetSpace(c,p,s) {
+    const q=s.sequence, space=A.direction.space(p,q);
+    const o=q.launch, dx=o?.dx??q.dx,dy=o?.dy??q.dy,side=dx<0?-1:1;
+    const lift=q.id==='stratalift', ground=q.id==='stratabreak';
+    // Source marks for the radial epicentre, throw and travelling break.
+    const ref=ground?408:lift?354:404;
+    const limit=o && Number.isFinite(q.endX)?
+      max(0,(q.endX-o.x)*dx+(q.endY-o.y)*dy):Infinity;
+    const end=lift && o && {x:q.endX,y:q.endY};
+    const hit=q.hits?.find(h=>h.at<=q.t);
+    const victim=hit && s.targets.find(v=>v.id===hit.targetId);
+    const reaction=victim?.reaction;
+    // The last grit stays on the same seat when the pin clears. A new
+    // reaction, a removed actor or immunity cannot inherit that pile.
+    const landed=!!reaction && (reaction.trialControl?.castId===q.castId ||
+      (q.t>=159 && reaction.age===q.t-hit.at));
+    // Keep the head opening camera-facing while the ground plane turns.
+    const pivot=lift ? (landed?victim:hit??end??p) : o??p;
+    const origin=lift?464:ref;
+    c.translate(pivot.x,pivot.y);
+    c.scale(side,1);c.translate(-origin,0);
+    function local(v) {
+      return [origin+side*(v.x-pivot.x),(v.y-pivot.y)/.48,v.z];
+    }
+    function point(x,y,z=0) {
+      if(!o)return local(space.point(x,232+.48*y,z));
+      const d=min(x-ref,limit);
+      return local({x:o.x+d*dx-.48*y*dy,y:o.y+d*dy+.48*y*dx,z});
+    }
+    // Dig sites never walk with the caster. Pull the reserve in over
+    // the planted stance before release, even on a point-blank throw.
+    function pickup(piece,x,y,z,t) {
+      const tuck=ease(t,piece.rise+6,scoops[piece.i][0])*(lift?1:1-ease(t,75,97));
+      return point(x-tuck*(14+.47*(piece.x-354)),y,z);
+    }
+    const site=(x,y)=>local(space.offset(x-354,.48*y,0,0));
+    function project(b) {
+      const world={x:pivot.x+side*(b.x-origin),y:pivot.y+.48*b.y,z:b.z};
+      return A.projected(world).z;
+    }
+    return {q,hit,landed,limit,ref,point,pickup,site,project,local};
+  }
+  function place(b,[x,y,z],rig) {
+    const dz=rig.project({x,y,z})-b.z;
+    for(const v of b.vertices){v[0]+=x-b.x;v[1]+=y-b.y;v[2]+=dz;}
+    b.x=x;b.y=y;b.z+=dz;b.depth=y+.48*b.z;
+    return b;
+  }
+  function street(c,p,s,front,on) {
+    const q=s.sequence;
+    if(q.guard || (q.detached || q.id==='stratabreak') && !q.launch)return;
+    c.save();
+    const rig=streetSpace(c,p,s);
+    if(q.id==='stratalift')drawLift(c,p,s,front,on,rig);
+    else if(q.id==='stratabreak')drawBreak(c,p,s,front,on,rig);
+    else draw(c,p,s,front,on,rig);
+    c.restore();
+  }
+
+  function collect(c,t,world,holes,dust,rig) {
     if(t>106)return;
     for(const q of stock){
       const age=t-q.rise;
       if(age<0)continue;
+      const [sx,sy]=rig?rig.site(q.sx,q.sy):[q.sx,q.sy];
       if(holes){
         c.save();c.globalAlpha*=ease(age,0,8)*(1-ease(t,58,98));
-        scar(c,q.sx,q.sy,q.w*1.23,q.i);c.restore();
+        scar(c,sx,sy,q.w*1.23,q.i);c.restore();
       }
       if(!dust)continue;
-      puff(c,q.sx,.48*q.sy,(world-q.rise)/24,q.sx<360?1:-1,q.w*.52);
+      puff(c,sx,.48*sy,(world-q.rise)/24,q.sx<360?1:-1,q.w*.52);
       const v=ease(age,0,17)*(1-ease(t,58,73));
       if(!v)continue;
-      const [x,y,z]=reserve(q,t);
+      const held=reserve(q,t);
+      const [x,y,z]=rig?rig.pickup(q,...held,t):held;
       if(z<=0)continue;
       for(let j=0;j<5;j++){
         const a=world*(.09+j*.012)+q.i+j*2.31;
@@ -304,8 +367,31 @@
     const drop=min(.015*(hit-cast)**2,.8*max(0,min(height,height-.48*(from[1]-ty))));
     return {...q,cast,hit,tx,ty,tz,rest,rx,ry,rz,spin,split,from,drop,drive,inertia,brake,mass,accent};
   });
+  function streetLane(q,rig) {
+    const {t,launch:o}=rig.q;
+    if(!o || t<=q.cast)return q;
+    const from=rig.pickup(q,...q.from,q.cast);
+    // Give the leading edge a clear line to the locked ground stop.
+    // Short lanes have less room to skid. Keep the final mound local
+    // to the confirmed mark, never to the player's subsequent position.
+    const [ex,ey]=rig.local(rig.hit??{x:rig.q.endX,y:rig.q.endY});
+    const vx=abs(o.dx),vy=o.dy;
+    const distance=max(0,(ex-from[0])*vx+(ey-from[1])*.48*vy);
+    const scale=unit(distance/38);
+    const tx=ex+(q.tx-458)*scale, ty=ey+q.ty*vx;
+    const spare=(tx-from[0])*vx+(ty-from[1])*.48*vy;
+    const seat=distance+(q.rx-464)*vx+q.ry*.48*vy;
+    const along=max(0,min(distance-2,seat-1,max(distance*.55,spare)));
+    const x=tx+(along-spare)*vx,y=ty+(along-spare)*vy/.48;
+    const tz=max(q.h*.7,q.tz+min(0,(y-ey-q.ty)*.48));
+    // On a miss the same approach finishes in the pavement. No impact
+    // effects or mound. At close range shorten the skid, never reverse it.
+    if(!rig.landed)return {...q,from,tx:x,ty:y,tz,rx:ex,ry:ey,rz:-q.h*2};
+    const correction=max(0,-seat);
+    return {...q,from,tx:x,ty:y,tz,rx:q.rx+correction*vx,ry:q.ry+correction*vy/.48};
+  }
   function launch(q,t) {
-    if(t<=q.cast)return loose(q,t,reserve(q,t));
+    if(t<q.cast)return loose(q,t,reserve(q,t));
     const r=ramp(t,q.cast,q.hit), v=ramp(t,q.hit,q.rest);
     // Integrate the speed ramp up to free flight. Normalizing the area
     // keeps each hit on its cue without easing out before collision.
@@ -367,25 +453,31 @@
       if(u)shapes.push(orient(q,x,y,mix(-14,z,u),a+.28*(1-u),b,d));
     }
   }
-  function drawLift(c,p,s,front,on) {
+  function drawLift(c,p,s,front,on,rig) {
     const {t,worldTick}=s.sequence, shapes=[];
-    c.save();c.translate(0,p.y);
-    if(!front)collect(c,t,worldTick,on('lift-bed'),on('lift-grit'));
-    if(on('lift-guard'))heave(c,t,front,shapes);
-    for(const q of volley){
-      if(t<q.rise || t>=q.split)continue;
+    const held=!rig || rig.landed, lanes=rig && rig.q.launch?volley.map(q=>streetLane(q,rig)):volley;
+    c.save();if(!rig)c.translate(0,p.y);
+    if(!front)collect(c,t,rig?t:worldTick,on('lift-bed'),on('lift-grit'),rig);
+    if(held && on('lift-guard'))heave(c,t,front,shapes);
+    for(const q of lanes){
+      if(t<q.rise || t>=q.split || !held && t>=q.rest)continue;
       const b=launch(q,t);
-      if(!front && on('lift-flight') && t>q.cast && t<=q.hit)
-        trail(c,q,b,launch(q,max(q.cast,t-4+q.mass)));
+      if(rig)place(b,t<=q.cast?rig.pickup(q,b.x,b.y,b.z,t):[b.x,b.y,b.z],rig);
+      if(!front && on('lift-flight') && t>q.cast && t<=q.hit){
+        const old=launch(q,max(q.cast,t-4+q.mass));
+        if(rig)old.z=rig.project(old);
+        trail(c,q,b,old);
+      }
       if(on('lift-guard')){
         if(!front)shadow(c,b);
         // Leave the far wedges behind the head as the front slabs close.
-        const near=aboveRail(b) || (b.y>1 && (b.x>406 || b.z-.48*b.y<8));
+        const near=rig ? t>q.cast && b.y>1 :
+          aboveRail(b) || (b.y>1 && (b.x>406 || b.z-.48*b.y<8));
         if(near===front)shapes.push(b);
       }
     }
     paint(c,shapes);
-    for(const q of volley){
+    if(held)for(const q of lanes){
       if(front && on('lift-crush')){
         const age=t-q.hit;
         // The first strike and the two heavy blows drive dust out early.
@@ -458,7 +550,7 @@
     layers:[{id:'lift-guard',name:'飞岩与岩丘',at:111},{id:'lift-bed',name:'拔石浅坑',at:41},
       {id:'lift-grit',name:'悬砂与落尘',at:54},{id:'lift-flight',name:'飞岩轨迹',at:91},
       {id:'lift-crush',name:'撞击崩屑',at:109},{id:'lift-break',name:'解缚碎石',at:157}],
-    react:crush,draw:drawLift
+    react:crush,draw:drawLift,drawLive:street
   };
 
   // A fissure is a torn strip of street. The back lip exposes a sloped
@@ -521,32 +613,64 @@
       -PI/2+angle+q.hop*.051*free,.3*sin(q.i+u+roll*2),q.yaw*(1.5-u)+q.hop*.033*free);
   }
 
-  function burst(c,t,quarry,front,rocks,chips,smoke,forward=false) {
+  function cracks(c,t,paths,end,rig) {
+    for(const path of paths){
+      const marks=rig?path.filter(([x])=>x<=rig.ref+rig.limit)
+        .map(([x,y,at,w])=>[...rig.point(x,y).slice(0,2),at,w]):path;
+      if(marks.length>1)fissure(c,t,marks,end);
+    }
+  }
+  function impacts(c,p,s,rig,age,r) {
+    const {launch:o,t,hits}=s.sequence;
+    if(!o)return;
+    if(age<7){
+      // Both grounded strikes are palm-led. Reconstruct that sample at
+      // the frozen launch, even if a new action now owns the player.
+      const back=rig.ref-A.sequence.rootAt(A.sequence.studyFor(rig.q.id),o.at).x;
+      const root={...p,x:o.x-back*o.dx,y:o.y-back*o.dy,z:0};
+      const {rh,lh}=A.performance.joints(root,{...rig.q,t:o.at});
+      const [x,y]=rig.local({x:(rh.x+lh.x)/2,y:(rh.y+lh.y)/2});
+      shock(c,x,.48*y,age,r);
+    }
+    for(const h of hits){
+      if(t-h.at>=7 || !s.targets.some(v=>v.id===h.targetId))continue;
+      const [x,y,z]=rig.local(h);
+      shock(c,x,.48*y-z-8,t-h.at,r+2);
+    }
+  }
+
+  function burst(c,t,quarry,front,rocks,chips,smoke,forward=false,rig) {
     const shapes=[];
     for(const q of quarry){
       const age=t-q.at;
       if(age<0 || age>q.fall+20)continue;
-      const near=q.y>=24;
+      if(rig && q.x>rig.ref+rig.limit)continue;
+      const [x,y]=rig?rig.point(q.x,q.y):[q.x,q.y];
+      const near=y>=24;
       if(rocks && !front && age<q.fall+15){
         c.save();c.globalAlpha*=ease(age,0,3)*(1-ease(age,q.fall,q.fall+14));
-        scar(c,q.x,q.y,q.w*1.43,q.i);c.restore();
+        scar(c,x,y,q.w*1.43,q.i);c.restore();
       }
-      if(rocks && near===front && age<q.fall+15)
-        shapes.push(forward?overturn(q,age):upthrust(q,age));
+      if(rocks && near===front && age<q.fall+15){
+        const b=forward?overturn(q,age):upthrust(q,age);
+        shapes.push(rig?place(b,rig.point(b.x,b.y,b.z),rig):b);
+      }
     }
     paint(c,shapes);
     for(const q of quarry){
       const age=t-q.at, side=q.lean<0?-1:1;
-      if(age<0 || age>q.fall+26 || (q.y>=16)!==front)continue;
+      if(age<0 || age>q.fall+26 || rig && q.x>rig.ref+rig.limit)continue;
+      const [x,y]=rig?rig.point(q.x,q.y):[q.x,q.y];
+      if((y>=16)!==front)continue;
       const fragments=forward?1+q.i%2:3;
       if(chips)for(let k=0;k<fragments;k++){
         const flight=16+(q.i*3+k*5)%13;
-        debris(c,q.i*7+k,age-k-1,q.x,q.y,1,side*(5+(q.i*7+k*11)%20),
+        debris(c,q.i*7+k,age-k-1,x,y,1,side*(5+(q.i*7+k*11)%20),
           k*12-11,min(74,q.h*1.3+8+(q.i*9+k*7)%23),flight);
       }
       if(smoke && (!forward || q.i%2===0)){
-        puff(c,q.x,.48*q.y,(age-3)/(19+q.i%11),side,4+q.w*.42);
-        if(q.w>=10)puff(c,q.x,.48*q.y,(age-q.fall-5)/19,forward?side:-side,5+q.w*.22);
+        puff(c,x,.48*y,(age-3)/(19+q.i%11),side,4+q.w*.42);
+        if(q.w>=10)puff(c,x,.48*y,(age-q.fall-5)/19,forward?side:-side,5+q.w*.22);
       }
     }
   }
@@ -572,14 +696,15 @@
     [[419,0,1,6],[407,27,4,8],[414,49,7,7],[394,68,10,4],[388,91,15,0]],
     [[405,24,4,6],[383,26,7,7],[374,51,10,3],[350,62,14,0]]
   ];
-  function drawBreak(c,p,s,front,on){
+  function drawBreak(c,p,s,front,on,rig){
     const age=s.sequence.t-quakeAt;
     if(age<0 || age>78)return;
-    c.save();c.translate(0,p.y);
-    if(!front && on('break-crack'))for(const path of seams)fissure(c,age,path,58);
-    burst(c,age,local,front,on('break-row'),on('break-spray'),on('break-dust'));
+    c.save();if(!rig)c.translate(0,p.y);
+    if(!front && on('break-crack'))cracks(c,age,seams,58,rig);
+    burst(c,age,local,front,on('break-row'),on('break-spray'),on('break-dust'),false,rig);
     if(front && on('break-spray')){
-      shock(c,421,-2,age,20);shock(c,458,-7,age-9,18);
+      if(rig)impacts(c,p,s,rig,age,20);
+      else {shock(c,421,-2,age,20);shock(c,458,-7,age-9,18);}
     }
     c.restore();
   }
@@ -619,7 +744,7 @@
         ready(97),ready(147)];
     },
     layers:[{id:'break-row',name:'四面翻岩',at:75},{id:'break-crack',name:'脚下裂纹',at:76},
-      {id:'break-spray',name:'震击飞石',at:72},{id:'break-dust',name:'近地尘团',at:79}],draw:drawBreak
+      {id:'break-spray',name:'震击飞石',at:72},{id:'break-dust',name:'近地尘团',at:79}],draw:drawBreak,drawLive:street
   };
 
   // Keep the reserve moving during the grounded choice. At takeoff the
@@ -664,20 +789,25 @@
     const spin=(q.i%2?-.9:1)*(.53*ease(t,start[0],crest[0])+step*step*(1.1+q.i%4*.51)+.59*through);
     return loose(q,t,xyz,spin);
   }
-  function falling(c,p,t,front,on) {
+  function falling(c,p,t,front,on,rig) {
     const stones=[];
     for(const q of stock){
       const {land}=drives[q.i];
       if(t<q.rise || t>land+12)continue;
-      const b=carry(q,t);
+      const sample=at=>{
+        const b=carry(q,at);
+        return rig?place(b,rig.pickup(q,b.x,b.y,b.z,at),rig):b;
+      };
+      const b=sample(t);
       if(!front && on('strata-slip') && t>103 && t<=land)
-        trail(c,q,b,carry(q,t-3));
+        trail(c,q,b,sample(t-3));
       if(!on('strata-store'))continue;
       if(!front)shadow(c,b);
       // Let the rear stones pass behind the lifted arms. They cross the
       // background rail only once the face and shoulder are clear.
       const height=b.z-.48*b.y;
-      const near=(b.y>1 && (b.x>p.x+30 || height<7)) ||
+      const near=rig ? b.y>10 && (abs(b.x-rig.ref)>18 || height<7) :
+        (b.y>1 && (b.x>p.x+30 || height<7)) ||
         (aboveRail(b) && (b.x<p.x-17 || height>p.z+55));
       if(near===front)stones.push(b);
     }
@@ -729,20 +859,21 @@
     rift.push([[x,y,t,w*.54],[x+4,y+side*22,t+1,w*.36],
       [x-2,y+side*48,t+3,w*.26],[x+11,y+side*70,t+6,0]]);
   }
-  function draw(c,p,s,front,on) {
+  function draw(c,p,s,front,on,rig) {
     const {t,worldTick}=s.sequence, age=t-slam;
-    c.save();c.translate(0,p.y);
+    c.save();if(!rig)c.translate(0,p.y);
     if(!front){
-      collect(c,t,worldTick,on('strata-bed'),on('strata-draw'));
-      if(age>=0 && age<=96 && on('strata-rift'))
-        for(const path of rift)fissure(c,age,path,81);
+      collect(c,t,rig?t:worldTick,on('strata-bed'),on('strata-draw'),rig);
+      if(age>=0 && age<=96 && on('strata-rift'))cracks(c,age,rift,81,rig);
     }
-    falling(c,p,t,front,on);
+    falling(c,p,t,front,on,rig);
     if(age>=0 && age<96)
-      burst(c,age,shattered,front,on('strata-heave'),on('strata-grind'),on('strata-wake'),true);
+      burst(c,age,shattered,front,on('strata-heave'),on('strata-grind'),on('strata-wake'),true,rig);
     if(on('strata-grind') && age>=-1 && age<34){
-      if(front){shock(c,421,-3,age,29);shock(c,458,-9,age-8,32);}
-      for(const [i,{end:[land,x,y]}] of drives.entries()){
+      if(front && rig)impacts(c,p,s,rig,age,29);
+      else if(front){shock(c,421,-3,age,29);shock(c,458,-9,age-8,32);}
+      for(const [i,{end:[land,along,lateral]}] of drives.entries()){
+        const [x,y]=rig?rig.point(along,lateral):[along,lateral];
         if((y>=24)!==front)continue;
         const a=t-land;
         if(i%2===0)puff(c,x,.48*y,a/16,1,stock[i].w*.75);
@@ -789,6 +920,6 @@
       {id:'strata-rift',name:'深壑与支裂',at:161},{id:'strata-bed',name:'拔石浅坑',at:44},
       {id:'strata-draw',name:'引石悬砂',at:54},{id:'strata-slip',name:'坠岩尾迹',at:119},
       {id:'strata-wake',name:'崩塌尘浪',at:155},{id:'strata-grind',name:'震击飞石',at:141}],
-    draw
+    draw,drawLive:street
   };
 })();

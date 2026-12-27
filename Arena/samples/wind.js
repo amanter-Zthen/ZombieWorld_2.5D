@@ -75,17 +75,18 @@
 
   // A vortex with a still, bright eye. Two opposed sheets of air feed into
   // the same center. They accelerate as the larger sphere compresses.
-  function seedPass(c,hand,s,front,on){
+  function seedPass(c,hand,s,front,on,dissolve=0){
     const solo=s.id==='orb',t=s.t,start=solo?4:36;
     const load=ramp(t,start,solo?64:69),squeeze=ramp(t,74,solo?s.projectile.release:93);
-    const age=t-s.contact;
+    // A missed throw unravels in flight. Only a collision flattens the eye.
+    const age=solo && s.projectile.miss ? -1 : t-s.contact;
     const fade=ramp(t,start,start+12)*(solo?1-ramp(age,1,7):1-ramp(t,94,101));
     if(!fade)return;
     const phase=(t-start)*.142+1.8*squeeze+(solo?.18*Math.max(0,t-s.projectile.release):0);
     const pinch=solo?ramp(age,-1,3):0;
-    const r=(2+load*(solo?12:10.5)-4*squeeze+.4*sin(phase*1.5))*fade**.32*(1+.35*pinch);
+    const r=(2+load*(solo?12:10.5)-4*squeeze+.4*sin(phase*1.5))*fade**.32*(1+.35*pinch)*(1-.8*dissolve);
     const aspect=1-.67*pinch;
-    c.save();c.translate(round(hand.x),round(hand.y));c.globalAlpha*=fade;
+    c.save();c.translate(round(hand.x),round(hand.y));c.globalAlpha*=fade*(1-dissolve);
     if(!front && on('wind-orb'))pool(c,0,0,3.3*r,.69);
     if(!front && on('wind-pull') && squeeze<1){
       // Three long, uneven inhalations leave air between the silhouette
@@ -133,6 +134,69 @@
         return [r*1.39*cos(a)*aspect,r*(.39*sin(a)+tilt*cos(a))];
       };
       ribbon(c,white,1.1,orbit,.06,.43);
+    }
+    c.restore();
+  }
+
+  // Ground currents have their own world-space center. Keep them outside
+  // the palm's shear so even a northward charge draws from the whole pocket.
+  function gather(c,s,space){
+    const {x,y,radius,targets}=s.pull;
+    const power=ramp(s.t,41,51)*(1-ramp(s.t,89,99));
+    const opacity=c.globalAlpha*power,heading=Math.atan2(s.dy,s.dx);
+    const sample=(a,r,z)=>{
+      const p=space.project({x:x+r*cos(a),y:y+r*sin(a),z});
+      return [p.x,p.y];
+    };
+    c.save();
+    // Sparse, staggered wisps accelerate and brighten toward the eye.
+    for(let i=0;i<6;i++){
+      const u=((s.t-42)/(28+i%3*4)+i*.39)%1;
+      const angle=heading+i*tau/6+.38*sin(i*4)+u*.74;
+      const r=radius*(.92-.82*u*u),gain=(1-r/radius)**2;
+      const path=v=>sample(angle+.51*u*v,r*(1-v*.33),2+v*(3+9*gain));
+      c.globalAlpha=opacity*(.25+.66*gain)*ramp(u,0,.16)*(1-ramp(u,.76,1));
+      ribbon(c,jade,1.3+gain,path);
+      ribbon(c,foam,.55,path,.32,1);
+    }
+    // The short wake at each affected foot uses the actual pull strength,
+    // including the weak outer reach. Occluded actors get no such wake.
+    for(const target of targets){
+      const dx=target.x-x,dy=target.y-y,d=Math.hypot(dx,dy);
+      if(d<.01)continue;
+      const a=Math.atan2(dy,dx),k=target.strength;
+      const length=7+22*k,bow=sin(s.t*.32+a)*(.8+3*k);
+      const path=u=>sample(a+bow*sin(PI*u)/(d+6),d+length*(1-u)-Math.min(d*.52,6)*u,2+u*u*(3+6*k));
+      c.globalAlpha=opacity*(.23+.77*k);
+      ribbon(c,teal,1.7+2*k,path);
+      ribbon(c,mint,.7+1.3*k,path,.12,1);
+      ribbon(c,white,.55,path,.58,1);
+    }
+    c.restore();
+  }
+
+  // A few thin tips escape the rising column along the confirmed arc.
+  // Anchor them at the contact tick while the caster continues to advance.
+  function spill(c,s,space,arc){
+    const age=s.t-s.impactAt;
+    if(!arc || !s.confirmedTargets?.length || age<0 || age>=20)return;
+    const root=space.root(s.impactAt),heading=Math.atan2(arc.dy,arc.dx);
+    const span=arc.angle*PI/180;
+    c.save();
+    const opacity=c.globalAlpha;
+    for(const side of [-1,1])for(let i=0;i<2;i++){
+      const dt=age-3*i-(side<0?1:0);
+      if(dt<0)continue;
+      const tip=1-(1-unit((dt+1)/12))**2,tail=ramp(dt,2,16);
+      const path=u=>{
+        const a=heading+side*span*(.27+.34*i+.34*u);
+        const r=arc.reach*(.19+(.83-.13*i)*u);
+        const p=space.project({x:root.x+cos(a)*r,y:root.y+sin(a)*r,
+          z:root.z+3+u*(7+12*i)+7*sin(PI*u)});
+        return [p.x,p.y];
+      };
+      c.globalAlpha=opacity*.8*(1-ramp(dt,6,16));
+      fold(c,path,tail,tip,i?1.4:2.5);
     }
     c.restore();
   }
@@ -307,24 +371,30 @@
   }
 
   // Samples of the actual flight keep the wake independent of the recoiling wrist.
-  function slipstream(c,s){
-    const {trail,x,y,release}=s.projectile,age=s.t-s.contact;
+  function slipstream(c,s,dissolve){
+    const {trail,x,y,release,miss}=s.projectile,age=s.t-s.contact;
     if(trail.length<2)return;
     const points=[[x,y],...trail];
-    c.save();c.globalAlpha*=ramp(s.t,release,release+6)*(1-ramp(age,0,10));
+    // Orient the two lips across the actual sampled flight, including a
+    // slanted shot toward a target that has since left the line of fire.
+    const [tx,ty]=trail.at(-1);
+    const angle=s.live && s.trial===true ? Math.atan2(y-ty,x-tx) : 0;
+    const dx=cos(angle),dy=sin(angle);
+    c.save();c.globalAlpha*=ramp(s.t,release,release+6)*(miss?1-dissolve**2:1-ramp(age,0,10));
     for(const side of [-1,1]){
       const path=q=>{
         const f=(1-q)*trail.length,i=Math.min(trail.length-1,Math.floor(f)),u=f-i;
         const [x0,y0]=points[i],[x1,y1]=points[i+1];
         const spin=sin(6*q-s.t*.41+side*.82);
-        return [x0+(x1-x0)*u,y0+(y1-y0)*u+side*(3+5*q)+spin*(1-q)*3];
+        const spread=side*(3+5*q+dissolve*(10-17*q))+spin*(1-q)*(3+5*dissolve);
+        return [x0+(x1-x0)*u-dy*spread,y0+(y1-y0)*u+dx*spread];
       };
-      fold(c,path,side<0?0:.19,1,side<0?3.2:2.1);
+      fold(c,path,side<0?0:.19,1,(side<0?3.2:2.1)*(1-.83*dissolve));
       const thread=q=>{
-        const [a,b]=path(q);
-        return [a-6*(1-q),b+side*(2+4*sin(PI*q))];
+        const [a,b]=path(q),lag=6*(1-q),curl=side*(2+4*sin(PI*q));
+        return [a-dx*lag-dy*curl,b-dy*lag+dx*curl];
       };
-      ribbon(c,foam,1.1,thread,.09,.76);
+      ribbon(c,foam,1.1,thread,.09,.76-.35*dissolve);
     }
     c.restore();
   }
@@ -413,16 +483,27 @@
       return;
     }
     if(s.id==='orb'){
-      if(!s.projectile || s.t<=4 || s.projectile.phase==='spent')return;
-      if(!front && on('wind-trail'))slipstream(c,s);
-      if(seed.some(layer=>on(layer.id)))seedPass(c,s.projectile,s,front,on);
-      along(s.projectile,()=>{
+      const shot=s.projectile;
+      if(!shot || s.t<=4 || shot.phase==='spent' || s.detached && shot.phase==='held')return;
+      // Old fixed-slot casts keep their contact list on the active cast.
+      // A detached shot must never borrow evidence from the next attack.
+      const contacts=s.confirmedTargets ?? (!s.detached && state.practiceCast?.confirmedTargets);
+      if(s.live && shot.phase==='impact' && !contacts?.length)return;
+      const dissolve=s.live && s.trial===true && shot.miss ? unit((s.t-s.contact)/(shot.arrival-s.contact)) : 0;
+      if(!front && on('wind-trail'))slipstream(c,s,dissolve);
+      if(seed.some(layer=>on(layer.id)))seedPass(c,shot,s,front,on,dissolve);
+      if(shot.phase!=='impact' || shot.miss)return;
+      along(shot,()=>{
         if(on('wind-burst'))scatter(c,s,front);
         if(on('wind-eddy'))eddies(c,s,front);
       });
       return;
     }
-    if(s.t<=36 || s.t>=136)return;
+    if(s.detached || s.t<=36 || s.t>=136)return;
+    if(!front && s.live && s.trial===true){
+      if(s.pull && on('wind-pull'))gather(c,s,A.direction.space(p,s));
+      if(s.impactAt!=null && on('wind-gust'))spill(c,s,A.direction.space(p,s),state.action?.lastShape);
+    }
     const hand=A.performance.hand(p,s);
     // Turn the upward column around the root while leaving gravity vertical.
     // Inverse-transform the palm so both passes still meet the wrist exactly.

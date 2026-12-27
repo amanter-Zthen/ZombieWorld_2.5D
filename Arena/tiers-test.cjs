@@ -115,6 +115,11 @@ if (fs.existsSync(source)) {
       if (tier >= 3 && bound) match(host.html,/沿用低阶/);
       if (tier === 1 && d.id === 'water') doesNotMatch(host.html.split('<details')[0],/凝霜脆击/);
       if (tier === 3 && d.id === 'water') match(host.html.split('<details')[0],/冰分支 · 凝霜脆击/);
+      if (d.id === 'metal' && (tier === 3 || tier === 4)) {
+        const candidates=host.html.split('<details')[0];
+        equal(candidates.includes('孤锋凝刃'),tier===3,'metal finisher proposal at K'+tier);
+        doesNotMatch(host.html,/锋芒 \/ 振甲 \/ 飞刃 → 孤锋凝刃/);
+      }
     }
   }
   deepEqual(game.tape(),original);

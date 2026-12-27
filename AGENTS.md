@@ -1,18 +1,41 @@
 # Working on ZombieWorld_2.5D
 
+## Skill, animation or effect request? Start here
+
+Take a one-sentence idea through classification, implementation, street testing and a scoped PR draft. For an idea-only request, stop at the proposal. Handle technical decisions for the contributor and explain the result in their language. Keep tentative choices visible.
+
+1. Use the [studio workspace](CONTRIBUTING.md#skill-studio) and [task manifest](workspaces.json). Read the [classification checklist](Arena/content/library/README.md#classify-the-move) first. Check [current decisions](Coordination/Dispatch.md) and [existing moves](Arena/content/library/approved.js) for overlap.
+2. Choose the [foundation](Arena/content/library/README.md#reuse-or-create-a-base) in the matching element and tier. Run `node tools/guide.cjs bases E-06 K4` for a wind example. Reuse, combine, extend or create singles according to the intended play. State why and name affected existing combos. Before drawing or coding, give each playable branch one line with its tier, actual inputs, dropped path, state, targeting, motion IDs and effect layers.
+3. Preserve standalone dash, attack and jump. Only a valid third key still awaited after two accepted inputs can slow play. A retained state contributes zero presses. Check range, misses, steering and the first free action on the street.
+4. Deliver the playable draft under **招式 → 待审核** with manual controls. Report exact keys, tests and gaps. Submit only the needed sources, registrations and checks. The creator owns acceptance. Keep an experimental revision separate from the approved version.
+
 ## Route by the contributor's goal
 
 Read [workspaces.json](workspaces.json) and [CONTRIBUTING.md](CONTRIBUTING.md) before selecting files. Treat this checkout as one project with separate workspaces. The contributor may have no programming or Git experience. Speak in their language. First explain the intended result, which files own it, affected dependencies, what they can personally check, and what the project owner will decide. Infer the task from ordinary words. Ask only for missing creative choices or permissions. Do the setup, validation and branch work yourself when authorized.
 
-| Intent | Workspace | First action |
+From a trusted checkout use `node tools/guide.cjs` to list roles. Use `node tools/guide.cjs effect` or another task ID for the entry, edit area, dependency paths, handoff and checks. For online-only work use the matching `tasks` entry in [workspaces.json](workspaces.json). The edit area identifies a starting point. Read dependencies as needed and agree on ownership before touching shared files.
+
+| Task ID | Start here | Return to the integrator |
 | --- | --- | --- |
-| Idea, question, contradiction | Read the relevant sources online | Offer the matching [story](.github/ISSUE_TEMPLATE/story.yml), [skill](.github/ISSUE_TEMPLATE/skill.yml) or [feedback](.github/ISSUE_TEMPLATE/feedback.yml) form. A proposal can remain text. |
-| Story, side episode, character, world, map, equipment, or cross-domain work | `full` | Use the complete checkout so upstream and downstream evidence is visible. Follow [the story PR procedure](CONTRIBUTING.md#story-pr). |
-| Skill, animation, authored pixels, effect, or playtesting | `studio` | Start with [Arena](Arena/README.md). Use [智能体实验样板](Arena/samples/README.md) for unconfirmed content and [the interface](Arena/INTERFACE.md) for motion bindings and route files. Only the creator can confirm a sample. [Skills](Skills/README.md) documents the archived Kinetics format. |
-| Try approved skills or share a playable build | `studio` | Use **创造模式 → 招式 → 按阶选招** and equip the learned basics in normal slots. Verify [slot behavior](Arena/slot-test.cjs) and [the offline sandbox](tools/export-sandbox.cjs). Share a generated file only when authorized. |
-| Simulation, contacts, routes, adapter or replay internals | `engine` | Use [Arena's interface](Arena/INTERFACE.md) and [runtime](Arena/runtime.cjs). Expand to studio for archived Workbench regressions, or full when story is affected. |
+| `skill` | [Move classification](Arena/content/library/README.md#classify-the-move) | One ID per branch, tier rationale, real inputs, registration and a playable trial. |
+| `action` | [Motion catalog](Arena/samples/catalog.js) and [interface](Arena/INTERFACE.md) | BODY-001 reuse, new slot requests, joins, mirrored contacts and recovery. |
+| `effect` | [Art direction](Arena/samples/README.md#effect-production-order) | References, independent layers, onset, contact, whiff and cleanup. |
+| `samples` | [Experiments](Arena/samples/README.md) and [recipes](Arena/samples/routes/README.md) | Proposed status, path dependencies and desktop reload test. |
+| `engine` | [Runtime](Arena/runtime.cjs) and [simulation contract](Arena/INTERFACE.md) | Cause, affected delivery or clock, regression test and replay impact. |
+| `play` | [Linjiang](Arena/README.md) and [offline export](tools/export-sandbox.cjs) | Tier, bindings, reproduction inputs, observed hits, misses, exit and restoration. |
+| `field` | [Test street](Field/README.md) | Map, dummy and spawn IDs with placement checks. |
+| `story` · `episode` | [Story workflow](CONTRIBUTING.md#story-pr) and [episode guide](Story/Content/Episodes/README.md) | Owning scene, character knowledge, affected IDs, entry and exit. |
+| `systems` · `world` | [Campaign systems](Story/GameSystems/) and [Atlas](Story/MapEngine/Atlas.json) | Rule or location owner and affected contracts, routes or scenes. |
+| `proposal` | [Decision ledger](Story/Sandbox/00_待决策与留白.md) or [issue forms](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new/choose) | One question, applicable constraints and decisions still open. |
+| `legacy` · `archive` | [Kinetics packs](Skills/README.md) and [Workbench](Workbench/README.md) | Historic fixture, provenance or compatibility result. New playable content belongs in Arena. |
+
+**Working on a shared move.** One person or agent can cover all roles. For a team, choose one integrator for the move. Agree on IDs, ordered actions, motion and effect owners, contact tick, coordinate space and release before parallel edits. Assign one writer per file, including the study script if poses and effects share it. Have the integrator register the script once in the page and manifest, collect tests and prepare one focused PR. Preserve the approved baseline. Keep handoffs in the task or PR.
 
 In a fresh environment follow [workspace setup](CONTRIBUTING.md#workspaces). Keep each checkout's relative paths intact. When an existing working tree contains local edits, preserve it. Read related sources before writing. A full checkout already contains every profile. Use separate topic branches for independent contributions. The website ZIP is suitable for reading and offline testing. Use a Git checkout for a PR.
+
+## Before authoring a skill
+
+Check [input timing](Arena/content/library/README.md#before-authoring) and [recovery](Arena/content/library/README.md#recovery-and-control) separately for each single, short path, full sequence and dropped route. For a revision reproduce the problem first, then use the same inputs to verify the change. Use [hands-on review](Arena/content/library/README.md#hands-on-review) for manual street testing. Give the creator a short text update. Send animation previews only on request.
 
 ## Effect work
 

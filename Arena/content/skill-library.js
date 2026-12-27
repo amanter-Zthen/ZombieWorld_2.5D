@@ -6,7 +6,7 @@
   const rows=A.artLibrary || [], errors=A.libraryError ? [A.libraryError] : [];
   const abilities=new Map(), combos=new Map(), paths=new Set();
   const catalog=new Map(A.catalog.abilities.map(item=>[item.id,item]));
-  const ability=id=>abilities.get(id), combo=id=>combos.get(id);
+  const ability=id=>abilities.get(id);
   const minimum=row=>parseInt(row.tier,10);
   const check=(condition,reason)=>{if(!condition)throw Error(reason);};
   function resolve(id,build) {
@@ -22,17 +22,20 @@
 
   // Validate one cut at a time. A missing sibling must not hide a working
   // single from a different tier. A rehearsal by itself proves no contact.
-  function cut(row,id,kind,name,tier,parent) {
+  function cut(row,id,kind,name,tier,parent,trial=false) {
     const art=A.arts[id], study=A.sequence.studyFor(id), layers=A.direction.layers(id);
     check(A.tierGuide.disciplines.some(d=>d.storyId===row.element),'元素来源无效');
     check(study && layers?.length && Array.isArray(study.inputs) && study.inputs.length &&
       track(study.x,study.end) && (!art || track(study.z,study.end)) && track(study.beats,study.end,true),
       '缺少动作、按键或特效图层');
     const {join,contact,peak,hold,end,response}=study;
-    check([join,contact,peak,hold,end].every(Number.isInteger) && join>=0 && join<=contact &&
+    const setup=trial && row.delivery==='trial' && contact===-1;
+    check([join,contact,peak,hold,end].every(Number.isInteger) && (setup ?
+      join===0 && hold===0 && response===null && peak>0 && peak<end :
+      join>=0 && join<=contact &&
       contact<=peak && peak<end && hold>=0 && response?.span>0 &&
-      (study.recoverAt===undefined || Number.isInteger(study.recoverAt) && study.recoverAt>=contact && study.recoverAt<=end) &&
-      [response.span,response.push,response.lift,response.hang].every(Number.isFinite),
+      [response.span,response.push,response.lift,response.hang].every(Number.isFinite)) &&
+      (study.recoverAt===undefined || Number.isInteger(study.recoverAt) && study.recoverAt>=Math.max(0,contact) && study.recoverAt<=end),
       '请核对命中、受击与收招时机');
     let inputs;
     if(art){
@@ -40,12 +43,15 @@
         art.parent===parent,'演出名称、阶位、元素或归属不符');
       check(layers.every(l=>l.id && l.name && Number.isInteger(l.at) && l.at>=0 && l.at<=end) &&
         new Set(layers.map(l=>l.id)).size===layers.length,'请检查图层与独看帧');
-      const report=A.artInputs.inspect(id,ability);
+      const report=trial ? A.artInputs.inspectCut(id,ability) : A.artInputs.inspect(id,ability);
       check(report.status==='complete',report.issues.join(' / '));
       inputs=report.rows;
     }
     check(!study.strike || row.delivery==='strike','判定方式与命中动作冲突');
     switch(row.delivery){
+      case 'trial':
+        check(trial && art,'尚未支持该街区判定方式');
+        break;
       case 'strike': {
         const outcome=A.outcomeById(study.strike), motion=A.motionById(outcome?.motionId);
         check(outcome?.hit && motion?.active>0 && Number.isInteger(study.fade) &&
@@ -124,14 +130,21 @@
       path,description,source,studyId:id,delivery}));
   });
 
-  const list=Object.freeze([...combos.values()]), empty=Object.freeze([]);
-  function matches(slots,tier) {
-    if(!Array.isArray(slots) || slots.length>3 || !Number.isInteger(tier) || tier<1 || tier>5)return empty;
-    const occupied=slots.filter(id=>id!==null), equipped=new Set(occupied);
-    if(equipped.size!==occupied.length)return empty;
-    return Object.freeze(list.filter(route=>route.tier<=tier && route.path.every(id=>equipped.has(id))));
+  // Both permanent and per-game libraries own private indexes. Callers can
+  // replace a record in their input map without changing a running game.
+  function project(singles,routes,issues) {
+    const byKey=new Map(singles), byRoute=new Map(routes);
+    const list=Object.freeze([...byRoute.values()]), empty=Object.freeze([]);
+    function matches(slots,tier) {
+      if(!Array.isArray(slots) || slots.length>3 || !Number.isInteger(tier) || tier<1 || tier>5)return empty;
+      const occupied=slots.filter(id=>id!==null), equipped=new Set(occupied);
+      if(equipped.size!==occupied.length)return empty;
+      return Object.freeze(list.filter(route=>route.tier<=tier && route.path.every(id=>equipped.has(id))));
+    }
+    return Object.freeze({abilities:Object.freeze([...byKey.values()]),combos:list,
+      ability:id=>byKey.get(id),combo:id=>byRoute.get(id),matches,errors:Object.freeze([...issues])});
   }
-  A.skillLibrary=Object.freeze({abilities:Object.freeze([...abilities.values()]),combos:list,
-    ability,combo,matches,errors:Object.freeze(errors)});
+  A.skillProjection=Object.freeze({project,cut});
+  A.skillLibrary=project(abilities,combos,errors);
   if(errors.length)A.libraryError ||= errors[0];
 })();

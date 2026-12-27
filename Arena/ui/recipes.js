@@ -5,20 +5,21 @@
   let index;
   const guided = new Map();
   const A = window.Arena;
-  const ability = id => A.skillLibrary?.ability(id) || A.catalog.abilities.find(a => a.id === id);
+  const libraryFor = config => config?.trialId ? A.libraryFor(config) : A.skillLibrary;
+  const ability = (id,config) => libraryFor(config)?.ability(id) || A.catalog.abilities.find(a => a.id === id);
   const discipline = row => A.tierGuide?.disciplines.find(d => d.storyId === row?.element);
-  const label = id => ability(id)?.name || '空位';
-  const symbol = id => discipline(A.skillLibrary?.ability(id))?.id || id || 'empty';
+  const label = (id,config) => ability(id,config)?.name || '空位';
+  const symbol = (id,config) => discipline(libraryFor(config)?.ability(id))?.id || id || 'empty';
 
   // Learned moves share the candidate lists and search, but have no legacy
   // motion, weighted branch or recipe switch. Keep those indexes unchanged.
   function learnedIndex(config) {
-    const library = config?.guided && A.skillLibrary;
+    const library = config?.guided && libraryFor(config);
     const singles = [], combos = [], byId = new Map(), next = new Map(), future = [];
     function add(source, combo) {
       const track = discipline(source), path = combo ? source.path : [source.id];
       const id = combo ? 'skill.' + source.id : source.id;
-      const keys = path.map(label).join(' → ');
+      const keys = path.map(key=>label(key,config)).join(' → ');
       const row = {id,name:source.name,description:source.description,learned:source,
         route:combo ? source : null,path,keys,tier:source.tier,key:(combo?'route-':'single-')+id,
         searchText:[source.name,source.id,id,track?.name,source.element,'K'+source.tier,keys,
@@ -104,12 +105,13 @@
       guided.clear();
     }
     if (!config?.guided) return index;
-    const key = config.mode + ':' + config.tier;
-    if (!guided.has(key)) {
+    const key = config.mode + ':' + config.tier + (config.trialId ? ':trial' : '');
+    const library = libraryFor(config);
+    if (!guided.has(key) || guided.get(key).library !== library) {
       const candidates = routes.filter(route => A.guidedRoute(route,config)).map(route =>
         route.id === 'drive' ? {...route, outcome:'punch', name:'位移接直拳',
           description:'位移后，在衔接提示亮起时按攻击，接一记直拳。'} : route);
-      guided.set(key,createIndex(candidates,config));
+      guided.set(key,{...createIndex(candidates,config),library});
     }
     return guided.get(key);
   };

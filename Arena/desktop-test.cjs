@@ -125,6 +125,7 @@ async function checkLibrary(root) {
   await session.tick();
   assert.match(events.at(-1).message,/清单格式/);
   submit(byId('orb'));
+  write('samples/lift.js','');
   await session.tick();
   assert(!events.at(-1).changed && !events.at(-1).message);
   session.hide(false);
@@ -159,10 +160,81 @@ async function checkLibrary(root) {
   submit(byId('orb'),{...byId('rising'),source:'guest-arc'});
   assert(scan().library.hashes.has(guest));
   assert.equal(call(serve,'/').status,200);
+  submit(byId('orb'));
+  await checkTrialFiles(root,write,render,scripts,guest);
   write('index.html',render(scripts));
   manifest(root,scripts);
   submit(byId('orb'),byId('rising'));
   await checkLoadout(serve,write,submit);
+}
+
+async function checkTrialFiles(root,write,render,scripts,guest) {
+  const delivery='core/trial-delivery.js', trials='core/trials.js';
+  const registered=scripts.toSpliced(scripts.indexOf('samples/performance.js'),0,guest);
+  registered.splice(registered.indexOf('core/practice.js')+1,0,delivery,trials);
+  write(delivery,'');
+  write(trials,'');
+  manifest(root,registered);
+  write('index.html',render(registered));
+  const serve=handler(null,root), page=call(serve,'/'), session=client(serve,page);
+  const {sandbox,events}=session, library=sandbox.Arena.artLibrary;
+  assert.deepEqual(Array.from(library,row=>row.id),['orb']);
+  const inspect=routeMonitor(root), baseline=inspect();
+  assert(!baseline.routeError,baseline.routeError);
+  const original=fs.readFileSync(path.join(root,'Arena',guest),'utf8');
+  write(guest,'throw Error("the poller must never run pending art");');
+  assert.throws(()=>bundle(root,{desktop:true,token:'fixture',nonce:'a'.repeat(24),
+    routeSnapshot:baseline,confirmed:true}),/Library changed during assembly/);
+  await session.tick();
+  const edit=events.at(-1);
+  assert(edit?.changed,'Changing a registered pending sample must produce a notice');
+  assert.match(edit.summary,/样板.*samples\/guest-arc\.js/);
+  assert.doesNotMatch(edit.summary,/入库招式/);
+  assert.equal(sandbox.Arena.artLibrary,library);
+  assert.equal(sandbox.location.next,undefined);
+  assert.equal(inspect(),inspect(),'Unchanged samples reuse the validated revision');
+  assert(await sandbox.ArenaDesktop.refresh());
+  assert(sandbox.ArenaDesktop.apply(edit.revision));
+  write(guest,'const broken = ;');
+  assert.equal(call(serve,sandbox.location.next).status,204);
+  await session.tick();
+  assert.match(events.at(-1).message,/samples\/guest-arc\.js/);
+  assert(!events.at(-1).message.includes(root));
+  write(guest,original);
+  await session.tick();
+  assert.equal(events.at(-1).revision,baseline.routeTag);
+  assert(!events.at(-1).changed && !events.at(-1).message);
+  for (const file of [delivery,trials]) {
+    write(file,'// changed '+file);
+    await session.tick();
+    assert(events.at(-1).changed);
+    assert(events.at(-1).summary.includes(file));
+    assert.match(events.at(-1).summary,/试招/);
+    assert.doesNotMatch(events.at(-1).summary,/入库招式/);
+  }
+  const stale=events.at(-1).revision;
+  write(guest,'// reviewed revision');
+  assert.equal(call(serve,'/?routes='+stale).status,204);
+  await session.tick();
+  assert(events.at(-1).summary.includes(guest));
+  assert(await sandbox.ArenaDesktop.refresh());
+  assert(sandbox.ArenaDesktop.apply(events.at(-1).revision));
+  const next=call(serve,sandbox.location.next);
+  assert.equal(next.status,200);
+  assert(next.body.includes('// reviewed revision'));
+  const loaded=client(serve,next,sandbox.location.next);
+  assert.deepEqual(Array.from(loaded.sandbox.Arena.artLibrary,row=>row.id),['orb']);
+  loaded.hide(false);
+  session.hide(false);
+  const swapped=registered.slice(), i=registered.indexOf(delivery);
+  [swapped[i],swapped[i+1]]=[swapped[i+1],swapped[i]];
+  write('index.html',render(swapped));
+  assert.throws(()=>bundle(root),/trial script order/);
+  const deliveryOnly=registered.filter(name=>name!==trials);
+  write('index.html',render(deliveryOnly));
+  assert.throws(()=>bundle(root),/trial script order/);
+  manifest(root,deliveryOnly);
+  assert.doesNotThrow(()=>bundle(root),'An earlier delivery-only distribution is still valid');
 }
 
 // Exercise the real configuration merger with a small registry and a
@@ -198,9 +270,14 @@ async function checkLoadout(serve,write,submit) {
   const blocked=open('/',{...storage(),setItem(){throw Error('storage disabled');}});
   const watching=open('/',storage());
   watching.sandbox.ArenaUI.watching=true;
+  const noOriginal=open('/',storage());
+  noOriginal.sandbox.ArenaUI.game.config={guided:true,mode:'free',trialId:'guest'};
   ui.configure({tier:4,slots:['jump','orb','dash'],learnedRoutes:{rising:false},story:true});
+  ui.reloadConfig=ui.game.config;
+  ui.game.config={...ui.reloadConfig,trialId:'guest',tier:5,slots:['guest','attack','dash'],
+    learnedRoutes:{guest:true,rising:true}};
   write('samples/wind.js','// change a linked effect');
-  for(const other of [blocked,watching]){
+  for(const other of [blocked,watching,noOriginal]){
     await other.tick();
     const revision=other.events.at(-1).revision;
     assert(await other.sandbox.ArenaDesktop.refresh());
@@ -209,8 +286,11 @@ async function checkLoadout(serve,write,submit) {
     other.hide(false);
   }
   assert.match(blocked.events.at(-1).message,/会话存储/);
+  assert.match(noOriginal.events.at(-1).message,/退出试招/);
   const url=await apply(session), transfer=JSON.parse(tab.raw);
   assert(!Object.hasOwn(transfer,'story'));
+  assert(!tab.raw.includes('guest') && !Object.hasOwn(transfer,'trialId'));
+  assert.equal(ui.game.config.trialId,'guest','Confirmation must not mutate the running trial');
   for(const [address,raw] of [['/',tab.raw],[url,null],[url,'{'],[url,JSON.stringify({...transfer,time:0})],
     [url,JSON.stringify({...transfer,hostSession:'other'})],[url,JSON.stringify({...transfer,revision:'other'})]]){
     const unrelated=storage(raw), other=open(address,unrelated);
@@ -247,6 +327,9 @@ async function checkLoadout(serve,write,submit) {
   assert.deepEqual([...removed.sandbox.ArenaUI.game.config.slots],['jump',null,'dash']);
   assert.match(removed.sandbox.ArenaUI.notes.at(-1),/第 2 键.*rising/);
   removed.sandbox.ArenaUI.switchMode('growth');
+  const trial=removed.sandbox.ArenaUI;
+  trial.reloadConfig=trial.game.config;
+  trial.game.config={guided:true,mode:'free',trialId:'guest'};
   write('content/skill-library.js','// edit the binding reader');
   const next=await apply(removed);
   assert(!Object.hasOwn(JSON.parse(tab.raw),'slots'));

@@ -228,6 +228,10 @@ function picker(id){
   }catch(err){if(err!==done)throw err;}
   finally{delete ctx.document;delete ctx.MutationObserver;}
   ok(sheet,'review failed to open '+id);
+  const count=A.sequence.studyFor(id).inputs.length;
+  equal(sheet.includes('data-focus-toggle'),count===3,id+' focus control');
+  ok(sheet.includes('data-play') && sheet.includes('data-speed'),id+' playback controls');
+  equal(Array.from(sheet.matchAll(/data-input="/g)).length,count,id+' manual cues');
   if(approved.includes(id))equal(badge.textContent,'已入库');
   if(queue.includes(id))equal(badge.textContent,'待监制');
   if(A.arts[id]?.kind==='single' && approved.includes(A.arts[id].parent) && !approved.includes(id)){
@@ -253,7 +257,7 @@ function checkLinks(parent){
   const linked=Object.values(A.arts).filter(a=>a.parent===parent && a.ready>0 && !approved.includes(a.id)).map(a=>a.id);
   for(const id of [parent,...linked])deepEqual(picker(id).sort(),[...linked].sort());
 }
-checkLinks('rising');
+for(const id of ['rising','falling','drive','orb'])checkLinks(id);
 for(const id of installed)if(A.arts[id].ready && !A.arts[id].parent)checkLinks(id);
 
 // Record paint calls and geometry only when comparing frames. The exhaustive
@@ -280,12 +284,13 @@ function record(fn){
 }
 
 // Keep the reaction contract independent of a particular artist's timing.
-// Deliberately put this probe's first impact inside a half-speed interval.
+// This synthetic combo deliberately touches the mark with its second
+// action while the final input is pending. Shorter paths use normal time.
 function checkReaction(){
   const ages=[],probe=Symbol('reaction probe');
   A.arts[probe]={
-    study:{join:1,contact:2,peak:4,end:6,hold:2,focus:[0,1,4,5,.6],
-      beats:[[0,'probe']],inputs:[[1,'probe',0]],x:[[0,360]],z:[[0,0]],
+    study:{join:1,contact:2,peak:4,end:6,hold:2,focus:[1,2,4,5,.6],
+      beats:[[0,'probe']],inputs:[[3,'start',0],[1,'hit',1],[2,'finish',5]],x:[[0,360]],z:[[0,0]],
       response:{push:0,span:12,lift:0,hang:0},dust:[]},
     react(age,base){
       ages.push(age);
@@ -296,9 +301,21 @@ function checkReaction(){
     }
   };
   let cut;
-  try{cut=A.sequence.cut(probe,{window:72});}
+  try{
+    const study=A.arts[probe].study, path=study.inputs;
+    for(const inputs of [[[3,'solo',0]],[[1,'start',0],[3,'finish',5]]]){
+      study.inputs=inputs;
+      const short=A.sequence.cut(probe,{window:72});
+      deepEqual(ages.splice(0),[0,1,2,3,4]);
+      deepEqual([...short.timeline],[0,1,2,2,2,3,4,5,6]);
+      ok(short.frames.every(f=>f.sequence.worldTick===f.tick && f.sequence.worldRate===1));
+    }
+    study.inputs=path;
+    cut=A.sequence.cut(probe,{window:72});
+  }
   finally{delete A.arts[probe];}
   deepEqual(ages,[0,.5,1,2,3]);
+  deepEqual(Array.from(cut.frames,f=>f.sequence.worldRate),[1,1,.5,.5,.5,1,1]);
   const [spin,pin,free]=cut.frames.slice(2,5).map(f=>f.targets[0]);
   deepEqual([spin.flash,spin.vx,spin.vy,spin.vz],[23,2,2,8]);
   deepEqual([pin.flash,pin.roll,pin.vx,pin.vy,pin.vz],[4,undefined,-2,-2,-8]);
@@ -484,7 +501,17 @@ function check(art){
     equal(element,parent.element);
     if(original)equal(kind,children[id].keys.length===1?'single':'combo');
     equal(art.ready,parent.ready);
-    ok(art.tier<=parent.tier && s!==parent.study && layers!==parent.layers);
+    ok(s!==parent.study && layers!==parent.layers);
+    // A required opener or a shorter prefix must be usable at its parent's tier.
+    // A sibling with a different physical input can have a higher gate of its own.
+    if(tier>parent.tier){
+      equal(kind,'combo',id+' higher-tier dependency');
+      const spec=children[id];
+      ok(spec?.keys.some(key=>spec.slotOverrides?.[key] &&
+        physical[spec.slotOverrides[key]]!==physical[slots[art.parent][key-1]]),
+        id+' must be an independent physical route');
+      equal(inspect(id).status,'complete',id+' alternate input contract');
+    }
   }
   ok(['combo','single'].includes(kind) && Number.isInteger(tier) && tier>=(original?1:0) && tier<=5,id);
   ok(Number.isSafeInteger(art.ready) && (art.ready===0 || art.ready>=1e12),id+' readiness');
@@ -520,7 +547,9 @@ function check(art){
   }
   deepEqual([cut.join,cut.contact,cut.peak,frames.length],[join,contact,peak,end+1]);
   deepEqual(Array.from(cut.inputs,i=>[i.key,i.label,i.at]),Array.from(s.inputs,i=>[...i]));
-  const [from,to]=s.decisionSpan || [0,0];
+  const triple=s.inputs.length===3;
+  const [from,to]=triple && s.decisionSpan || [0,0];
+  if(to)ok(from>=s.inputs[1][2] && to<=s.inputs[2][2],id+' final decision span');
   const extra=to ? Math.max(0,config.window-(to-from)) : 0;
   if(extra){
     deepEqual(timeline.slice(0,from),off.timeline.slice(0,from));
@@ -541,6 +570,10 @@ function check(art){
   if(id==='briar' || id==='briarbind')checkBriar(id,cut,off,pose);
   const rate=Math.min(...frames.map(f=>f.sequence.worldRate));
   ok(rate>0 && rate<=1);
+  if(!triple){
+    equal(rate,1,id+' short path must stay at normal speed');
+    deepEqual(frames,off.frames,id+' short path changed with focus');
+  }else if(original)ok(rate<1,id+' missing last-key decision');
   equal(frames[0].player.vx,0,id+' initial mark');
   for(const [t,f] of frames.entries()){
     const {player:p,sequence:q,targets:[target]}=f,normal=off.frames[t];
@@ -549,7 +582,8 @@ function check(art){
     equal(f.action,null);equal(f.shape,null);equal(f.fx.length,0);
     equal(normal.sequence.worldTick,t);equal(normal.sequence.worldRate,1);
     deepEqual(p,normal.player);
-    if(s.decisionSpan){
+    if(!triple || t<s.inputs[1][2] || t>=s.inputs[2][2])equal(q.worldRate,1,id+' unexpected focus at '+t);
+    if(to){
       equal(q.worldTick,t);
       equal(q.worldRate,t>=from && t<to ? (to-from)/(to-from+extra) : 1);
     }else ok(Math.abs(q.worldTick-(t?frames[t-1].sequence.worldTick+q.worldRate:0))<1e-8);
@@ -559,6 +593,17 @@ function check(art){
     if(contact<0 || t<contact)deepEqual([target.x,target.y,target.z,target.flash],[458,232,0,0]);
     if(contact<0)deepEqual(target,frames[0].targets[0],id+' setup moved the dummy');
     if(t===contact)ok(target.flash>0,id+' missing contact');
+    // Check the mantle alone in stage coordinates. The peak of the flame
+    // can occur after the body starts descending, on either jump branch.
+    if((id==='cinderjump' || id==='cinder') && p.z>0){
+      const crop=D.reviewFrame(id);
+      const mantle=record(()=>{
+        for(const front of [false,true])art.draw(c,p,f,front,key=>key==='cinder-palm');
+      });
+      for(const [op,,x,y,w,h] of mantle)if(op==='rect' || op==='fillRect')
+        ok(x>=crop.x && x+w<=crop.x+crop.width && y>=crop.y && y+h<=crop.y+crop.height,
+          id+' flame outside rehearsal at tick '+t+' ('+x+', '+y+')');
+    }
     draw(f);equal(stack.length,0);frameCount++;
   }
   if(contact>=0)ok(timeline.slice(contact+extra,contact+extra+hold+1).every(n=>n===contact));

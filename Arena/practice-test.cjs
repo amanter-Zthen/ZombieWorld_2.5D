@@ -151,7 +151,7 @@ for (const id of Object.keys(contacts)) {
   if (id==='rising' || id==='falling') assert(maxHeight>=45);
   if (study.response.push) assert(t.x<x-110);
   assert.equal(s.targets[0].reaction,undefined);
-  assert(g.tape().rules.startsWith('[5,'));
+  assert(g.tape().rules.startsWith('[11,'));
   replay(g);
 }
 
@@ -211,17 +211,23 @@ for (const [side,hits] of [[15.99,1],[16.01,0]]) {
 for (const focus of [true,false]) {
   const g=street('rising',{focus,window:73});
   cast(g,[0]);
-  for (const key of [1,2]) {
+  for (const [index,key] of [1,2].entries()) {
     until(g,()=>g.offer());
-    const offer=g.offer();
-    assert.deepEqual(offer.keys,[key]); assert.equal(offer.total,focus?73:12);
+    const offer=g.offer(), total=focus && index===1 ? 73 : 12, tick=g.state.tick;
+    assert.deepEqual(offer,{keys:[key],left:total,total,rate:12/total});
     g.pause(true); g.step(20); assert.deepEqual(g.offer(),offer); assert(!g.press(key));
-    g.pause(false);g.step(offer.total-1);assert.equal(g.offer().left,1);
+    g.pause(false);
+    for (let n=1;n<total;n++) {
+      g.step();assert.equal(g.offer().left,total-n);
+      assert.equal(g.state.tick,tick+Math.floor(n*12/total));
+    }
     assert(g.press(key));assert.equal(g.offer(),null);
   }
   g.step(260);assert.equal(events(g,'route').length,1);replay(g);
   const late=street('drive',{focus});
-  cast(late,[0]);until(late,()=>late.offer());late.step(late.offer().total);
+  cast(late,[0]);until(late,()=>late.offer());
+  assert.deepEqual(late.offer(),{keys:[1],left:12,total:12,rate:1});
+  late.step(late.offer().total);
   assert(!late.offer());cast(late,[1]);late.step(125);
   assert.equal(events(late,'route').length,0);
   assert.equal(events(late,'finish').at(-1).outcomeId,'windpunch');

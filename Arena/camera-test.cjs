@@ -55,8 +55,15 @@ function open(g,key) {
   for (let n=0;n<240 && !g.offer()?.keys.includes(key);n++) g.step();
   ok(g.offer()?.keys.includes(key));
 }
-const dash = config => {const g=street(config); ok(g.press(0)); open(g,1); return g;};
-const g=dash(), first=paint(g);
+function rising(config) {
+  const game=street(config);
+  ok(game.press(0)); open(game,1);
+  equal(game.offer().rate,1);
+  equal(paint(game).layers,0);
+  ok(game.press(2)); open(game,1);
+  return game;
+}
+const g=rising(), first=paint(g);
 g.step(4); const mid=paint(g);
 g.step(6); const full=paint(g);
 ok(first.zoom>1 && first.zoom<mid.zoom && mid.zoom<full.zoom);
@@ -78,18 +85,32 @@ g.pause(false); deepEqual(paint(g),full);
 g.configure({focus:false}); equal(paint(g).layers,0);
 g.configure({focus:true}); deepEqual(paint(g),full);
 g.reset(); equal(paint(g).layers,0);
-for (const config of [{focus:false},{window:12}]) equal(paint(dash(config)).layers,0);
+for (const config of [{focus:false},{window:12}]) equal(paint(rising(config)).layers,0);
+
+// Drive's ordinary attack cue still works on its last tick in both modes.
+for (const mode of ['free','growth']) {
+  const game=street({mode});
+  ok(game.press(0)); open(game,1);
+  equal(game.offer().rate,1);
+  game.step(game.offer().left-1);
+  equal(paint(game).layers,0);
+  ok(game.press(1)); game.step();
+  equal(game.state.action.routeId,'drive');
+  equal(paint(game).layers,0);
+}
 
 // At the north curb the existing view projection softens the top of a jump.
 const curb=street({slots:['jump','dash','quake']});
 curb.move(0,-1); curb.step(200); curb.move(0,0);
-ok(curb.press(0)); open(curb,1); curb.step(12);
+ok(curb.press(0)); open(curb,1);
+equal(paint(curb).layers,0);
+ok(curb.press(1)); open(curb,2); curb.step(12);
 equal(paint(curb).layers,1);
 ok(curb.state.player.z>0);
 
 // A sparse paint schedule and a per-tick observer see the same release.
 for (const exit of ['commit','reject','timeout']) {
-  const pair = [0,1].map(()=>dash({slots:['dash','attack',null]}));
+  const pair = [0,1].map(()=>rising());
   for (const [i,game] of pair.entries()) {
     paint(game);
     const wait=exit==='timeout'?game.offer().left:18;
@@ -102,29 +123,51 @@ for (const exit of ['commit','reject','timeout']) {
   deepEqual(paint(pair[1]),out);
   ok(out.opacity>0 && out.opacity<full.opacity);
   pair[0].step(18); equal(paint(pair[0]).layers,0);
+  if (exit==='timeout') {
+    ok(pair[1].press(1)); // Late attack opens a fresh single without the old vignette.
+    equal(pair[1].state.history.at(-1).routeId,null);
+    equal(paint(pair[1]).layers,0);
+  }
+}
+
+// Isolate every learned single, including the first inputs of longer paths.
+for (const {id} of A.skillLibrary.abilities) {
+  const game=street({slots:[null,null,id]});
+  ok(game.press(2));
+  for (let i=0;i<100;i+=5) {
+    game.step(5);
+    equal(game.offer(),null);
+    equal(paint(game).layers,0);
+  }
 }
 
 // Reverse the loadout so the final learned input is slot zero. Include
 // physical openers, actual learned casts and their different decision spans.
-let learned=0;
+const focused=[];
 for (const id of ['rising','falling','drive','briar','thunder','tide']) {
   const {path}=A.skillLibrary.combo(id), slots=[...path].reverse();
   if (slots.length<3) slots.push(null);
   const game=street({slots});
   ok(game.press(slots.indexOf(path[0])));
-  for (const ability of path.slice(1)) {
-    const key=slots.indexOf(ability);
-    open(game,key); game.step(12);
-    if (game.state.practiceCast?.learned) { ok(game.state.sequence.live); learned++; }
+  for (const [index,ability] of path.slice(1).entries()) {
+    const key=slots.indexOf(ability), final=path.length===3 && index===1;
+    open(game,key);
+    equal(game.offer().rate<1,final);
+    equal(paint(game).layers,Number(final));
+    game.step(Math.min(12,game.offer().left-1));
+    if (final) {
+      ok(game.state.practiceCast?.learned && game.state.sequence.live);
+      focused.push(id);
+    }
     const before=structuredClone(game.state), saved=game.tape();
-    equal(paint(game).layers,1);
+    equal(paint(game).layers,Number(final));
     deepEqual(game.state,before); deepEqual(game.tape(),saved);
     ok(game.press(key));
   }
   equal(game.state.practiceCast.routeId,'skill.'+id);
   game.step(24); equal(paint(game).layers,0);
 }
-ok(learned>0);
+deepEqual(focused,['rising','falling','thunder','tide']);
 const cut=A.sequence.cut('rising');
 const sample=cut.frames.find(f=>f.sequence.worldRate<1);
 equal(paint({state:sample,config:cut.config,offer(){throw Error('rehearsal requested a street offer');}}).layers,0);

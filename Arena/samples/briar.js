@@ -163,14 +163,47 @@
     }
   }
 
+  // The trial lanes are longer than the review mark. Weave in the ground
+  // plane between the two collision-checked anchors. The tips trade the lead
+  // while each advances monotonically, even on a very short cast at a wall.
+  function groundRun(c,t,cfg,shade,q) {
+    const start=cfg.mark+6;
+    if(t<=start || t>=cfg.hit+8)return;
+    const {from,to}=q.vine, dx=to.x-from.x, dy=to.y-from.y;
+    const len=Math.hypot(dx,dy), short=cfg===single;
+    if(len<2 || dx*q.dx+dy*q.dy<1)return;
+    const spread=Math.min(short?3.4:5,len*.065), scale=Math.min(1,len/12);
+    const heading=Math.atan2(dy,dx);
+    for(const i of [2,0,1]) {
+      const launch=start+i*(short ? .4 : .8), arrive=cfg.hit+i*.6;
+      const u=run(t,launch,arrive);
+      const head=u+.09*sin(PI*u)*sin(2*PI*u+i*2.1);
+      const tail=ease(t,arrive-(short?4:10),arrive+6.5);
+      if(head<=tail)continue;
+      const at=f=>{
+        const v=mix(tail,head,f), phase=v*(7+len*.065)-.19*(t-launch)+2.1*i;
+        const arc=sin(PI*v);
+        const side=spread*arc*(sin(phase)+.16*sin(2.3*phase));
+        const lift=scale*arc*(shade ? -1.5 : 1.2+.8*sin(phase+.6));
+        return [from.x+dx*v-side*dy/len,from.y+dy*v+side*dx/len-lift];
+      };
+      const width=(i===0?2.8:1.9)*scale*(1-tail);
+      strand(c,at,1,width,false,shade);
+      if(!shade && head<1) {
+        const size=Math.min(4.6,len*(1-head)*.55,len*head*.35);
+        blade(c,at(1),heading+.38*sin(t*.32+i*2.1),size);
+      }
+    }
+  }
+
   // One climbing shoot crosses the lower leg, passes behind the waist,
   // emerges to cross the chest diagonally and ends in a small crooked hook.
-  function coil(c,age,front,target,tight,wilt) {
+  function coil(c,age,front,target,tight,wilt,entry) {
     if(age<0 || wilt>=1)return;
     const flex=1-.21*tight+.28*wilt, lean=target.x-458;
     const lift=1-.16*tight-.6*wilt;
     const paths=[
-      [[-11,-2],[-8,6],[15,-7],[14,-15]],
+      [entry || [-11,-2],[-8,6],[15,-7],[14,-15]],
       [[14,-15],[20,-23],[-24,2],[-15,-13]],
       [[-15,-13],[-10,-21],[12,-22],[11,-33]],
       [[11,-33],[9,-38],[5,-33],[5,-28]]
@@ -288,24 +321,35 @@
   }
 
   function paint(c,p,s,front,on,cfg) {
-    const q=s.sequence, t=q.t;
+    const q=s.sequence, trial=q.live && q.trial===true;
     const {hit,mark,pulses,release}=cfg;
+    // Contact owns the bind clock. Only the plant stretches. The planted
+    // hand and the caster's recovery continue at ordinary action speed.
+    const t=trial && q.t>hit ? hit+(q.t-hit)*(q.vine?.timeScale ?? 1) : q.t;
     if(t<mark-6 || t>=release+26)return;
     if(q.live && !q.vine && !q.committed)return;
-    if(front && on('bud') && t<mark+15)cast(c,p,q,cfg);
+    if(front && on('bud') && !q.detached && !q.guard && t<mark+15)cast(c,p,q,cfg);
     if(!q.live || q.vine){
-      if(!front && on('shade'))runners(c,t,cfg,true,q.vine);
-      if(front && on('hook'))runners(c,t,cfg,false,q.vine);
+      if(on(front?'hook':'shade')){
+        if(trial)groundRun(c,t,cfg,!front,q);
+        else runners(c,t,cfg,!front,q.vine);
+      }
     }
-    let target=s.targets[0];
+    let target=s.targets[0],entry;
     if(q.live){
       target=s.targets.find(actor=>actor.id===q.vine?.targetId);
-      if(!target || target.tags['tag:invulnerable'] ||
+      if(!target || target.tags?.['tag:invulnerable'] ||
           t<release && target.reaction?.bind?.castId!==q.vine.castId)return;
-      // Plant geometry was authored around the rehearsal ankle. Rebase that
-      // local coordinate system on the actual bound actor for both passes.
-      c.translate(target.x-458,target.y-232);
-      target={x:458+(target.reaction?.bind?.shiver || 0),pulse:target.pulse};
+      // Let the runner itself form the first ankle loop. Turn the coil
+      // toward the incoming strand, keeping height vertical on every aim.
+      const facing=trial && q.dx<0 ? -1 : 1;
+      if(trial){
+        const {to}=q.vine, r=target.r;
+        const x=t<release?target.x:to.x+q.dx*r, y=t<release?target.y:to.y+q.dy*r;
+        c.translate(x,y);c.scale(facing,1);c.translate(-458,-232);
+        entry=[(to.x-x)*facing,to.y-y];
+      }else c.translate(target.x-458,target.y-232);
+      target={x:458+facing*(target.reaction?.bind?.shiver || 0),pulse:target.pulse};
     }
     const age=t-hit, dt=target.pulse?t-pulses[target.pulse-1]:Infinity;
     const tight=1-ease(dt,1,14), wilt=ease(t,release-11,release);
@@ -319,7 +363,7 @@
     }
     if(!front && on('leaf'))branches(c,t,age,q.worldTick,false,tight,wilt);
     if(front && on('thorn'))branches(c,t,age,q.worldTick,true,tight,wilt);
-    if(on('hook'))coil(c,age,front,target,tight,wilt);
+    if(on('hook'))coil(c,age,front,target,tight,wilt,entry);
     if(front && on('pulse'))squeeze(c,target,dt);
     if(front && on('drain'))drain(c,target,dt);
     if(front && on('shed') && t>release-8)shed(c,t,release);

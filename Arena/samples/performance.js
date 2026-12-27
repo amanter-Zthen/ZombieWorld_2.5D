@@ -133,12 +133,14 @@
 
   // Compile drafts as well as published studies. Each track uses the same
   // reach-limited body for hand anchors, drawing and frame-by-frame seeking.
-  const helpers = Object.freeze({key,ready,load,push,pass,brace,gather});
+  const copyTrack = track => track.map(({t,q})=>({t,q:q.slice()}));
+  const helpers = Object.freeze({key,ready,load,push,pass,brace,gather,
+    original:id=>copyTrack(tracks[id])});
   for (const art of Object.values(A.arts || {})) tracks[art.id] = art.poses(helpers);
 
   // Shape-preserving cubic tangents. A channel can run through a passing key
   // while a planted heel or a loaded shoulder stays exactly on its plateau.
-  for (const track of Object.values(tracks)) {
+  function compile(track) {
     track.forEach((key,i) => {
       const a = track[i-1], b = track[i+1];
       key.slope = key.q.map((x,j) => {
@@ -147,14 +149,55 @@
         return u*v > 0 ? 2*u*v/(u+v) : 0;
       });
     });
+    return track;
   }
-  function sample({id,t}) {
-    const keys = tracks[id];
+  for (const track of Object.values(tracks)) compile(track);
+
+  // Wind registers after this script. Resolve the optional candidate only
+  // inside a trial, with separate keys and tangents for each cut variant.
+  const candidates=new Map();
+  function trackFor(id,trial,variant) {
+    if (trial!==true) return tracks[id];
+    const art=A.arts?.[id], variants=art?.variantPoses;
+    const cut=Array.isArray(variants) && Number.isInteger(variant) ? variants[variant] : null;
+    const build=cut ?? art?.trialPoses ?? A.wind?.trialPoses?.[id];
+    if (!build) return tracks[id];
+    const name=cut ? id+':'+variant : id;
+    const saved=candidates.get(name);
+    if (saved?.build===build) return saved.track;
+    const track=compile(copyTrack(build(helpers)));
+    candidates.set(name,{build,track});
+    return track;
+  }
+  function sample({id,t,trial,variant}) {
+    const keys = trackFor(id,trial,variant);
     let i = 1;
     while (i < keys.length-1 && keys[i].t < t) i++;
     const a = keys[i-1], b = keys[i], dt = b.t-a.t;
     const u = clamp((t-a.t)/dt), v = 1-u, s = u*u*(3-2*u);
     return a.q.map((x,j) => x+(b.q[j]-x)*s + dt*u*v*(v*a.slope[j]-u*b.slope[j]));
+  }
+
+  // Interpolate the same 21 body-space channels that drive the drawn joints.
+  // There is only one rig, including during a turn or an interrupted recovery.
+  // Guard effects can borrow the visible body's pose without drawing it again.
+  function frame(p,s) {
+    if (s.guardPose) return s.guardPose;
+    const {dx=1,dy=0,bridge,settle}=s;
+    const q=sample(s), u=clamp(settle ?? bridge?.weight ?? 0);
+    if (!u) return {q,dx,dy,native:0};
+    // Re-entry can interrupt a walking guard or a partial return. Its
+    // captured channels already include the outgoing native blend.
+    const prev = settle != null ? A.nativePose(p,null,s.worldTick??s.t)
+      : bridge.pose ? bridge.pose
+      : bridge.action ? A.nativePose(bridge.player,bridge.action,bridge.tick)
+      : {q:sample({...bridge,trial:bridge.trial??s.trial}),dx:bridge.dx??dx,dy:bridge.dy??dy,native:0};
+    if (u===1) return prev;
+    const k=u*u*(3-2*u);
+    for(let i=0;i<q.length;i++)q[i]+=(prev.q[i]-q[i])*k;
+    const turn=Math.atan2(dx*prev.dy-dy*prev.dx,dx*prev.dx+dy*prev.dy)*k;
+    const a=Math.cos(turn),b=Math.sin(turn);
+    return {q,dx:dx*a-dy*b,dy:dy*a+dx*b,native:prev.native*k};
   }
 
   // MannequinPoses exposes clip playback, but has no pelvis/roll override.
@@ -167,8 +210,8 @@
     const mid = add(add(root,dir,d/2),normal,Math.sqrt(Math.max(0,length*length-d*d/4)));
     return {root,mid,end:add(root,dir,d)};
   }
-  function body(sequence) {
-    const q = sample(sequence), pelvis = q.slice(0,3);
+  function body({q,native}) {
+    const pelvis = q.slice(0,3);
     const angle = Math.hypot(q[3],q[4]), k = angle ? Math.sin(angle)/angle : 1;
     const up = [q[4]*k,q[3]*k,Math.cos(angle)], chest = add(pelvis,up,10);
     const tilt = v => add(v,add([0,0,1],up),-dot(v,up)/(1+up[2]));
@@ -179,13 +222,14 @@
     const head = add(add(add(chest,unit(add(up,[0,0,.5])),9),front),[0,q[7],q[8]]);
     function arm(side,i) {
       const target = q.slice(i,i+3);
-      const shrug = clamp((target[2]-chest[2]-4)/10);
+      const shrug = clamp((target[2]-chest[2]-4)/10)*(1-native);
       const shoulder = add(add(chest,right,side*6),up,shrug*1.8);
-      return limb(shoulder,target,7.4,d => add(add(add([0,-.25,-.3],front,d[2]),[0,0,1],-dot(d,front)),right,side*.65));
+      return limb(shoulder,target,7.4,d => add(add(add([0,-.25,-.3],front,d[2]),[0,0,1],-dot(d,front)),right,side*(.65-.15*native)));
     }
     function leg(side,i) {
       const hip = add(pelvis,across,side*3.1);
-      const leg = limb(hip,q.slice(i,i+3),9.2,d => add(add([0,0,dot(d,forward)],forward,-d[2]),across,side*(.25+2*clamp((14-pelvis[2])/7))));
+      const bend=.25+2*clamp((14-pelvis[2])/7);
+      const leg = limb(hip,q.slice(i,i+3),9.2,d => add(add([0,0,dot(d,forward)],forward,-d[2]),across,side*(bend+(.18-bend)*native)));
       const shin = unit(add(leg.end,leg.mid,-1)), raised = clamp((leg.end[2]-1.5)/5);
       const toe = add([0,0,raised*dot(shin,forward)],forward,1-raised*(1+shin[2]));
       leg.toe = add(leg.end,unit(toe),3.4);
@@ -196,19 +240,49 @@
 
   // Turn in the ground plane before projecting height. The review defaults
   // keep its original right-facing rig, including the reach-limited palm.
-  function projection({dx=1,dy=0}) {
+  function projection({dx,dy,native}) {
+    if (native) return v => [dx*v[1]-dy*v[0], .53*dx*v[0]+(.53+.03*native)*dy*v[1]-v[2]];
     return v => [dx*v[1]-dy*v[0], .53*(dx*v[0]+dy*v[1])-v[2]];
   }
-  function hand(p,sequence) {
-    const [x,y] = projection(sequence)(body(sequence).rh.end);
-    return {x:p.x+x, y:p.y-(p.z||0)+y};
+  function absolute(p,pose) {
+    const project=projection(pose);
+    return v=>{
+      const [x,y]=project(v);
+      return {x:p.x+x,y:p.y-(p.z||0)+y};
+    };
+  }
+  function hand(p,sequence,side=1) {
+    const pose=frame(p,sequence), arm=body(pose)[side<0?'lh':'rh'];
+    return absolute(p,pose)(arm.end);
+  }
+  // x/y are the reach-limited cap. Use forearm for a tool axis, and front
+  // to split the hilt around the torso when the hand crosses in depth.
+  function grip(p,sequence,side=1) {
+    const pose=frame(p,sequence), rig=body(pose), at=absolute(p,pose);
+    const arm=side<0?rig.lh:rig.rh, palm=at(arm.end), elbow=at(arm.mid);
+    let x=palm.x-elbow.x,y=palm.y-elbow.y;
+    if (Math.hypot(x,y)<1e-6) {x=pose.dx;y=pose.dy;}
+    const n=Math.hypot(x,y)||1;
+    const offset=add(arm.end,rig.chest,-1);
+    const depth=pose.dx*offset[0]+pose.dy*offset[1];
+    return {...palm,palm,elbow,forearm:{x:x/n,y:y/n},angle:Math.atan2(y,x),
+      side:side<0?-1:1,front:depth>=0,depth};
+  }
+  function joints(p,sequence) {
+    const pose=frame(p,sequence), rig=body(pose), at=absolute(p,pose);
+    return {pelvis:at(rig.pelvis),chest:at(rig.chest),head:at(rig.head),
+      rh:at(rig.rh.end),lh:at(rig.lh.end),rf:at(rig.rf.end),lf:at(rig.lf.end)};
   }
 
   const ink = '#0d1b26', ivory = '#fff8de', mint = '#71f6d1', slate = '#8ba7ae', light = '#eaf2ea';
   const near = [slate,light], far = ['#617887','#a6bdc0'];
   function draw(c,p,sequence) {
-    const {pelvis,chest,head,right,front,yaw,rh,lh,rf,lf} = body(sequence);
-    const {dx=1,dy=0} = sequence, project = projection(sequence);
+    // Some painters relight the model through this function. A released
+    // effect may still query joints, but cannot redraw its former owner.
+    if(sequence.detached)return;
+    const pose=frame(p,sequence);
+    const {pelvis,chest,head,right,front,yaw,rh,lh,rf,lf} = body(pose);
+    const {dx,dy} = pose, project = projection(pose);
     const parts = [], depth = a => (dx*a[0]+dy*a[1])*.83+a[2]*.55;
     const put = (a,b,paint) => parts.push({depth:(depth(a)+depth(b))/2,paint});
     function oval([x,y],w,h,color,dx=0,dy=0) {
@@ -262,5 +336,5 @@
     for (const part of parts.sort((a,b) => a.depth-b.depth)) part.paint();
     c.restore();
   }
-  A.performance = Object.freeze({draw,hand});
+  A.performance = Object.freeze({draw,hand,grip,joints,frame});
 })();
