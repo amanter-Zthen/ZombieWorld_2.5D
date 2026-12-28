@@ -62,6 +62,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
 #trialStatus{display:flex;align-items:stretch;max-width:100%;min-width:0;padding:3px;border-color:#ffc27187}
 #trialStatus button{min-height:34px;padding:0 8px;font-size:13px;font-weight:700;white-space:nowrap}
 #trialSwitch{color:var(--amber);background:#ffc27112;border-radius:4px;overflow:hidden;text-overflow:ellipsis;max-width:13em}
+#trialStatus [data-trial-step]{display:grid;place-items:center;flex:none;padding-inline:5px;min-width:32px}
 #endTrial{flex:none}
 @container (max-width:470px){
   .is-trial #mapButton{display:none}
@@ -85,12 +86,22 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
 .transport{display:flex;align-items:center;flex:none}
 .transport button{height:41px;width:44px;padding:11px;color:#e9ecdb}
 .transport button+button{border-left:1px solid var(--line)}
+#hud #immersion{display:inline-flex;align-items:center;justify-content:center;width:auto;gap:6px;
+  padding:0 10px;font-size:13px;font-weight:700;color:var(--mint)}
+#immersion kbd{color:var(--muted);height:19px;min-width:18px;padding:0 4px}
+#immersion[aria-pressed=true]{background:#71f6d116;border-radius:6px 0 0 6px}
+@media(pointer:coarse),(max-width:920px){
+  #immersion kbd{display:none}
+  #hud #immersion{padding:0 7px}
+}
 #hud button:hover,.transport button:hover,#closePanel:hover{color:var(--mint)}
 .signal{display:inline-flex;justify-content:center;align-items:center;gap:7px;font-size:13px;font-weight:600;max-width:100%;text-wrap:balance;
   padding:8px 12px;border-radius:5px;background:#0a1824f5;border:1px solid var(--line);box-shadow:0 4px 10px #0003;line-height:1.4}
 .signal .icon{width:16px;height:16px}
 #changes,#cancelPlacement{color:var(--amber);border-color:#ffc2716b}
 .skill[data-element=earth],.skill[data-skill=earth]{--ink-accent:#e7b57d}
+.skill[data-element=metal]{--ink-accent:#ffd485}
+.skill[data-element=fire]{--ink-accent:var(--amber)}
 .skill[data-element=wood],.skill[data-skill=wood]{--ink-accent:#b9e889}
 .skill[data-element=water]{--ink-accent:#66ddf7}
 .skill[data-element=wind]{--ink-accent:#90dbff}
@@ -358,9 +369,12 @@ summary:hover{color:var(--mint)}
   #tabs button+button:before{width:1px;height:60%;left:-2px;top:20%}
   #tabs button[aria-expanded=true]:after{width:50%;height:3px;top:-4px;left:25%}
   #drawer{top:auto;bottom:calc(var(--mobile-rail) + 4px);height:51dvh;left:8px;right:8px;width:auto}
-  .tier-open #drawer{height:calc(100dvh - var(--mobile-rail) - 64px)}
-  .tier-open #playArea{bottom:auto;height:58px;transition:none}
-  .tier-open #playArea>:not(#hud),.tier-open #hud>:not(#playerHud){display:none}
+  .tier-selecting #drawer{height:calc(100dvh - var(--mobile-rail) - 64px)}
+  .tier-selecting #playArea{bottom:auto;height:58px;transition:none}
+  .tier-selecting #playArea>:not(#hud),.tier-selecting #hud .location,
+  .tier-selecting .transport button:not(#immersion){display:none}
+  .tier-selecting #playerHud{grid-column:1}
+  .tier-selecting .transport{grid-column:2;grid-row:1}
   #tierBody,#tierFoot{padding-inline:12px}
   #dockArea{left:auto;right:10px;transform:none;bottom:14px;max-width:calc(100% - 90px)}
   #dock{width:100%}
@@ -380,9 +394,9 @@ summary:hover{color:var(--mint)}
   #closePanel{min-width:34px;min-height:32px;justify-content:center}
 }
 @media(max-width:600px) and (max-height:680px){
-  .is-open #dockArea{display:none}
-  .is-open:not(.tier-open) #playArea{bottom:min(calc(var(--mobile-rail) + 51dvh),calc(100dvh - 115px))}
-  .is-open:not(.tier-open) #drawer{height:min(51dvh,calc(100dvh - var(--mobile-rail) - 119px))}
+  .is-open #dockArea{bottom:3px}
+  .is-open:not(.tier-selecting) #playArea{bottom:min(calc(var(--mobile-rail) + 51dvh),calc(100dvh - 175px))}
+  .is-open:not(.tier-selecting) #drawer{height:min(51dvh,calc(100dvh - var(--mobile-rail) - 179px))}
 }
 @media(max-width:760px) and (max-height:400px){
   .is-open #resume,.is-paused #trialCue{display:none}
@@ -425,6 +439,12 @@ summary:hover{color:var(--mint)}
   .drawer-head>.sample-mark{margin-left:7px}
 }
 @media(max-width:350px){.skill-figure{display:none}}
+/* Keep the drawer's layout and scroll offsets available while hidden. */
+.is-immersive #playArea{inset:0}
+.is-immersive #drawer,.is-immersive #rail{visibility:hidden;pointer-events:none}
+#arena.is-immersive #build-panel,.is-immersive #playerHud,.is-immersive #hud .location>:not(#take){display:none}
+.is-immersive #hud{gap:0}
+.is-immersive .transport:not(:hover):not(:focus-within){opacity:.72}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }

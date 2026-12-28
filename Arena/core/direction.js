@@ -11,6 +11,25 @@
   // and keeps the standing point and the landing plane of the jump.
   const fireFlight=Object.freeze({x:281,y:34,width:364,height:236});
   const framing=new Map([
+    ['seedwake',Object.freeze({x:218,y:96,width:290,height:188})],
+    ['stormline',Object.freeze({x:189,y:100,width:361,height:234})],
+    ['heelrift',Object.freeze({x:282,y:100,width:290,height:188})],
+    ['giltfall',Object.freeze({x:223,y:58,width:330,height:214})],
+    ['backwash',Object.freeze({x:274,y:116,width:336,height:218})],
+    ['rime',Object.freeze({x:326,y:147,width:210,height:136})],
+    ['spark',Object.freeze({x:365,y:172,width:174,height:113})],
+    // Keep the same ground line at y=232 and frame the final launch of the seven-hit rush.
+    ['vault',Object.freeze({x:275,y:5,width:480,height:311})],
+    ['pulse',Object.freeze({x:190,y:52,width:416,height:270})],
+    ['updraft',Object.freeze({x:293,y:94,width:344,height:223})],
+    ['emberwheel',Object.freeze({x:204,y:16,width:450,height:292})],
+    ['sunfall',Object.freeze({x:218,y:0,width:582,height:377})],
+    ['geyser',Object.freeze({x:246,y:58,width:399,height:259})],
+    ['rootrun',Object.freeze({x:338,y:103,width:290,height:188})],
+    ['breaker',Object.freeze({x:294,y:102,width:316,height:205})],
+    // Include the material forming behind the caster before the staggered release.
+    ['edgecall',Object.freeze({x:208,y:62,width:416,height:270})],
+    ['lance',Object.freeze({x:312,y:124,width:230,height:149})],
     ['cinderjump',fireJump],['cinder',fireFlight],
     ['windstep',Object.freeze({x:290,y:64,width:290,height:188})],
     // Include the first diagonal's sky entry and the last strike's runoff.

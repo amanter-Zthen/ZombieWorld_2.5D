@@ -6,7 +6,7 @@
   const expanded = new Set();
   const pages = new Map(), searches = new Map();
   let groups;
-  let queueOpen=true;
+  let queueOpen=true, relatedCut;
   const focus = key => `data-focus="sk-${key}"`;
   const fits = (route, slots) => route.path.every(id => slots.includes(id));
   const entries = (ids, value) => Object.fromEntries(ids.map(id => [id, value(id)]));
@@ -75,60 +75,125 @@
     return groups = {book, signature, config, quick, more, other:other.filter(row=>!quick.includes(row))};
   }
 
-  // List the post-setup actions. Choosing a line still equips the complete
-  // trial so the player activates the state through the ordinary input.
-  function stateBranches(group,ui) {
-    const opener=group.branches.find(b=>b.path.length===1 && !b.errors.length &&
+  // The same follow-up can be picked with or without the state active. Use
+  // the regular kit preview for admissions and the isolated street for drafts.
+  function stateBranches(group,ui,pending=false) {
+    const opener=group.branches.find(b=>b.path.length===1 && !b.errors?.length &&
       A.trialDelivery?.stateFor?.(b.id));
     if(!opener)return '';
     const rule=A.trialDelivery.stateFor(opener.id),esc=ui.escape;
-    const cuts=group.branches.filter(b=>b.path.length>1 && b.path[0]===opener.id && !b.errors.length);
+    const cuts=group.branches.filter(b=>b.path.length>1 && b.path[0]===opener.id && !b.errors?.length);
     if(!cuts.length)return '';
-    const key='state-'+group.id;
-    const time=rule.ticks ? '最长 '+(rule.ticks/A.Hz)+' 秒' : '持续持有';
+    const key=(pending?'pending-state-':'state-')+group.id;
+    const time=rule.ticks ? '最长 '+(rule.ticks/A.Hz)+' 秒' : '';
+    const instruction=opener.id==='metalform' ?
+      '凝刃起手结束后，可常速接招。再按凝刃键可碎刃。' :
+      '先用「'+esc(opener.title)+'」，等起手结束后再接下列动作，全程常速。';
     const lines=cuts.map(b=>{
       const actions=b.path.slice(1).map(id=>A.catalog.abilities.find(a=>a.id===id)?.name ||
         group.branches.find(a=>a.id===id)?.title || id);
-      return `<li><button type="button" data-trial="${esc(group.id)}" data-branch="${esc(b.id)}"
-        ${focus('derived-'+esc(b.id))} ${A.createTrial?'':'disabled'}>
+      const binding=pending ? `data-related="${esc(group.id)}" data-branch="${esc(b.id)}"${A.createTrial?'':' disabled'}` :
+        `data-equip="skill.${esc(b.id)}"`;
+      return `<li><button type="button" ${binding} ${focus(key+'-'+esc(b.id))}
+        aria-label="装配${esc(b.title)}，K${b.tier} 起，${esc(rule.label)}时按${esc(actions.join('、'))}">
         <span>${esc(actions.join(' → '))}</span><strong>${esc(b.title)}</strong>
         <small class="${b.id===rule.spend?'sk-spend':''}">${b.id===rule.spend?'消耗':'保留'}</small>
       </button></li>`;
     }).join('');
     return `<details class="sk-state" data-fold="${esc(key)}" ${expanded.has(key)?'open':''}>
       <summary ${focus(esc(key))}>状态派生 · ${esc(rule.label)}<small>${time}</small></summary>
-      <p class="hint">点一行装配整招。先用「${esc(opener.title)}」，等起手结束后再接下列动作，全程常速。</p>
+      <p class="hint">点一行装配整招。${instruction}</p>
       <ul>${lines}</ul>
     </details>`;
   }
-  // The buttons always equip in action order, including a linked single or pair.
-  function pending(ui) {
-    if(!A.trials || ui.watching) return '';
-    const families=A.trials.list(), esc=ui.escape;
-    if(!families.length) return '';
-    function entry(group,branch) {
-      const main=group.id===branch.id;
-      const chosen=ui.trial?.id===group.id && ui.trial.branchId===branch.id;
-      const reason=branch.errors.join('，') || (!A.createTrial ? '缺少街区试招模块' : '');
-      const keys=branch.path.map((_,i)=>i+1).join(' → ');
-      const title=esc(branch.title), id=esc(group.id), cut=esc(branch.id);
-      const meta=(main && group.revision ? '修订 · ' : '')+'K'+esc(branch.tier);
-      return `<div class="sk-cut ${main?'sk-main':''}">
-        <button type="button" class="choice" data-trial="${id}" data-branch="${cut}" ${focus('trial-'+id+'-'+cut)}
-          aria-pressed="${chosen}" aria-label="试招 ${title} · ${meta} · ${keys}"
-          ${reason ? `disabled aria-describedby="trial-error-${id}-${cut}"` : ''}>
-          <span>${title}</span><small>${meta}</small>${keys ? `<em>${keys}</em>` : ''}${main?'<b>试招</b>':''}
+  function learnedStates(book,ui) {
+    return book.learned.singles.map(({learned:single})=>{
+      if(!single.state)return '';
+      const cuts=book.learned.combos.filter(row=>row.learned.setupId===single.id);
+      if(!cuts.length)return '';
+      const branches=[{...single,path:[single.id]},...cuts.map(row=>row.learned)];
+      return stateBranches({id:single.ownerId,branches},ui);
+    }).join('');
+  }
+  // Only expand family context on request. Its singles and held paths do
+  // not add decisions or change the order of the street's next/prev buttons.
+  function related(row,ui) {
+    const esc=ui.escape;
+    // Scoped revisions can share a title. Identify the actual submission
+    // without offering an approved sibling as another review decision.
+    if(row.targetId) {
+      const path=row.path.map(id=>window.ArenaRecipes.label(id,ui.game.config));
+      return `<div class="sk-family"><p class="hint">修订 ${esc(row.branchId)} · ${esc(path.join(' → '))}</p></div>`;
+    }
+    const group=A.trials.list().find(g=>g.id===row.familyId);
+    if(!group) return '';
+    const label=id=>group.branches.find(b=>b.id===id)?.title || window.ArenaRecipes.label(id,ui.game.config);
+    const parts=group.branches.filter(b=>b.id!==row.branchId).map(b=>{
+      const reason=b.errors[0] || (!A.createTrial ? '缺少街区试招模块' : '');
+      return `<button type="button" class="minor" data-related="${esc(group.id)}" data-branch="${esc(b.id)}"
+        ${reason?'disabled':''}>${esc(b.title)} · K${esc(b.tier)}</button>${reason?`<small class="sk-warn">${esc(reason)}</small>`:''}`;
+    });
+    return `<div class="sk-family" role="group" aria-label="${esc(group.title)}">
+      <p class="hint">${esc([group.title,row.path.map(label).join(' → ')].filter(Boolean).join(' · '))}</p>
+      ${parts.join('')}${stateBranches(group,ui,true)}
+    </div>`;
+  }
+  // Category notes are independent of the equipped kit and the trial queue.
+  function intentBoard(host, ui) {
+    const esc=ui.escape;
+    const card=wish=>{
+      const label=wish.state==='reserved'?'主创预留':wish.owner?'已认领 · '+wish.owner:'待认领';
+      return `<article><b>${esc(wish.title)}</b><small>${esc(label)}</small><p>${esc(wish.text)}</p></article>`;
+    };
+    host.innerHTML=`<section class="sk-intent">
+      <p class="hint">选一类，看想要的手感和画面。悬赏是创作方向，阶位与按键留给提案。</p>
+      ${A.intent.map(row=>`<details name="skill-intent" data-intent-id="${esc(row.id)}">
+        <summary data-focus="intent-${esc(row.id)}"><b>${esc(row.title)}</b>
+          <span>${esc(row.lead)}</span></summary>
+        ${row.quote?`<blockquote>「${esc(row.quote)}」</blockquote>`:''}
+        ${row.feel.map(text=>`<p>${esc(text)}</p>`).join('')}
+        ${row.compare?`<p class="hint">${esc(row.compare)}</p>`:''}
+        ${row.wishes?.length && !row.paused?`<h3>悬赏 · 往后想试</h3>${row.wishes.map(card).join('')}`:''}
+      </details>`).join('')}
+    </section>`;
+  }
+
+  function pending(ui,batch) {
+    if(!batch) return '';
+    const {items,total,page,pages,offset}=batch, esc=ui.escape;
+    if(!total) return '<p class="hint sk-empty" data-trial-empty>待审核 · 暂无新招</p>';
+    function entry(row,index) {
+      const chosen=ui.trial?.branchId===row.branchId;
+      const reason=row.errors[0] || (!A.createTrial ? '缺少街区试招模块' : '');
+      const keys=esc(ui.trialKeys(row)), number=offset+index+1;
+      const title=esc(row.title || row.branchId), id=esc(row.familyId), cut=esc(row.branchId);
+      const meta=(row.revision?'修订 · ':'')+(row.tier?'K'+esc(row.tier):'');
+      const show=relatedCut===row.branchId;
+      const more=id && row.tier && (row.targetId || row.path.length!==1 || row.branchId!==row.familyId);
+      return `<div class="sk-cut">
+        <button type="button" class="choice" data-trial="${id}" data-branch="${cut}" ${focus('trial-'+cut)}
+          aria-pressed="${chosen}" aria-label="第 ${number} 项 · 试招 ${title} · ${meta} · ${keys}"
+          ${reason ? `disabled aria-describedby="trial-error-${number}"` : ''}>
+          <small>${number}</small><span>${title}</span><small>${meta}</small><em>${keys}</em>
         </button>
-        ${reason ? `<div class="sk-warn" id="trial-error-${id}-${cut}">${esc(reason)}</div>` : ''}
+        ${more ? `<button type="button" class="minor" data-review-more="${cut}" ${focus('more-'+cut)}
+          aria-label="${title} · 关联招式" aria-expanded="${show}">${show?'收起':'关联'}</button>`:''}
+        ${reason ? `<div class="sk-warn" id="trial-error-${number}">${esc(reason)}</div>` : ''}
+        ${show?related(row,ui):''}
       </div>`;
     }
+    const turn=(step,label)=>`<button type="button" class="minor" data-review-page="${page+step}" ${focus('review-'+step)}
+      ${page+step<0 || page+step>=pages?'disabled':''}>${label}</button>`;
+    const selector=batch.groups?.length ? `<div class="sk-family" role="group" aria-label="待审核分组">
+      ${[{id:'all',label:'全部'},...batch.groups].map(({id,label})=>
+        `<button type="button" class="choice" data-review-group="${id}" ${focus('review-group-'+id)}
+          aria-pressed="${batch.group===id}">${esc(label)}</button>`).join('')}
+    </div>` : '';
     return `<details class="sk-pending" data-fold="pending" ${queueOpen?'open':''}>
-      <summary ${focus('pending')}>待审核 · ${families.length} 招 <small>街区试招</small></summary>
-      <p class="hint">点整招或下方分支临时装配。回到街区后，按提示亲自出招。</p>
-      ${families.map(group=>`<div class="sk-family" role="group" aria-label="${esc(group.title)}">
-        ${group.branches.map(branch=>entry(group,branch)).join('')}
-        ${stateBranches(group,ui)}
-      </div>`).join('')}
+      <summary ${focus('pending')}>待审核 · ${total} 项 <small>点选后手动试招</small></summary>
+      ${selector}
+      ${pages>1?`<div class="row spread sk-pager">${turn(-1,'上一页')}<span class="hint" role="status">${page+1} / ${pages}</span>${turn(1,'下一页')}</div>`:''}
+      ${items.map(entry).join('')}
     </details>`;
   }
 
@@ -137,6 +202,7 @@
     const { slots, weights, guided, tier } = config;
     const catalog = A.catalog, esc = ui.escape;
     const trial = ui.trial;
+    const batch = guided && !ui.watching && ui.trialBatch?.();
     const library = guided && (game.library || A.skillLibrary);
     const abilities = new Map(catalog.abilities.concat(library?.abilities || []).map(a => [a.id,a]));
     const creative = config.mode === 'free';
@@ -144,7 +210,7 @@
     const defaults = catalog.policy;
     const book = window.ArenaRecipes(config);
     const available = (A.learnedCombos?.(config) || []).map(r => book.learned.byId.get('skill.'+r.id))
-      .concat(A.activeRoutes(config));
+      .concat(window.ArenaRecipes.nativeRoutes(config));
     const {quick,more,other} = trial ? {quick:[],more:[],other:[]} : skillGroups(book,config,available);
     const baseline = guided && creative ? A.settings(null,{guided:true,mode:config.mode,tier}) : null;
     const changed = creative ? Object.keys(A.routeChanges(baseline,config)) : [];
@@ -237,16 +303,18 @@
           ${info}<span class="sk-toggle" aria-hidden="true"></span></button>`;
       }
       const { id, path, trial, requirements } = route, gate = game.gate(id);
-      const bound = fits(route, slots), on = A.routeEnabled(config,id);
+      const [first] = window.ArenaRecipes.learnedOpeners(config,route);
+      const bound = fits(route, slots), on = !first && A.routeEnabled(config,id);
       const keys = path.map(key => slots.indexOf(key) + 1);
       const pathText = bound ? keys.join(' → ') : path.map(name).join(' → ');
       const keycaps = keys.map(key => `<kbd>${key}</kbd>`).join('<i></i>');
       const composition = guided && A.designs?.describe(route);
-      const badge = guided ? (path.length === 2 ? '两键' : '三键') + ' · 试炼 K' + minimum +
+      const badge = row.bodyLabel ? '体术 · '+row.bodyLabel+(guided?' · K'+minimum+' 起可试':'') :
+        guided ? (path.length === 2 ? '两键' : '三键') + ' · 试炼 K' + minimum +
         (composition?.brief?' · 体术试招':'') :
         trial ? '三键' : 'K' + requirements.tier;
-      const reasons = esc(gate.reasons.join(' · '));
-      const detail = guided && !gate.ok ? esc(gate.reasons.find(r => r.startsWith('未装备')) || gate.reasons[0]) :
+      const reasons = esc(first ? first.name+'优先，开启后切换' : gate.reasons.join(' · '));
+      const detail = first ? reasons : guided && !gate.ok ? esc(gate.reasons.find(r => r.startsWith('未装备')) || gate.reasons[0]) :
         !bound ? pathText : (!creative || on) && !gate.ok ? reasons : '';
       const title = esc(route.description) + (composition?.brief ? ' · 旧版体术，使用体术键' :
         composition ? ' · ' + esc(composition.names.join('＋')) : '') + (reasons ? ' · ' + reasons : '') +
@@ -305,24 +373,27 @@
         (book.learned.future.length ? '点键位换招。入库单招从 K'+book.learned.future[0].tier+' 起可选，可在左侧更改阶位。' :
           '点下方键位换单招，按顺序输入连招。')) :
       '内置三键仅供创造模式试招。K3 起，规则模式可用达标的三键扩展。';
+    const board=A.intent?.length?`<button type="button" class="minor sk-intent-open" data-intent="board" ${focus('intent')} aria-haspopup="dialog">元素印象</button>`:'';
     host.innerHTML = trial ? `<div class="sk-panel sk-guided">
       <div class="sk-summary" role="status">
         <strong>试招 · ${esc(trial.title)}</strong>
+        ${board}
         <button class="minor" type="button" data-end-trial>退出并恢复</button>
       </div>
       <div class="hint">点击下方键位换位。当前顺序 <b class="sk-ready">${trial.path.map(key=>slots.indexOf(key)+1).join(' → ')}</b></div>
       <div class="sk-slots">${slots.map(slot).join('')}</div>
       ${warnings}
-      ${pending(ui)}
+      ${pending(ui,batch)}
     </div>` : `<div class="sk-panel${guided ? ' sk-guided' : ''}">
       ${guided ? `<div class="sk-summary" role="status">
         <strong>K${tier} · ${modeName}</strong><span title="可用单招 / 已装备单招">可用单招 ${singles.filter(Boolean).length}/${singles.length}</span>
         <span title="可用连招 / 本阶候选连招">连招 ${available.length}/${total}</span>
+        ${board}
       </div>` : ''}
       <div class="sk-kits" role="group" aria-label="整套预设与选招">
         ${kits.map(preset).join('')}
         ${guided ? `<button type="button" class="minor sk-review" data-review ${focus('review')} aria-haspopup="dialog"
-          title="查看排练与特效分层。街区试招请在「待审核」中选择。">招式监制</button>` : ''}
+          title="查看排练与特效分层。街区试招请用「按阶选招」。">招式监制</button>` : ''}
         <button type="button" class="primary sk-tiers" data-tiers ${focus('tiers')}
           aria-controls="tierView">按阶选招${icon('right')}</button>
       </div>
@@ -331,7 +402,8 @@
       <div class="sk-slots">${slots.map(slot).join('')}</div>
       ${warnings}
       ${A.libraryError ? `<div role="alert" class="hint sk-warn">${esc(A.libraryError)}</div>` : ''}
-      ${guided ? pending(ui) : ''}
+      ${guided && creative ? learnedStates(book,ui) : ''}
+      ${pending(ui,batch)}
       <section class="section">
         <div class="row spread">
           <span class="row"><span class="label">连招</span>
@@ -370,7 +442,17 @@
       const button = event.target.closest('button');
       if (!button || button.disabled || panel.parentNode !== host || game!==ui.game || game.config !== config || ui.watching) return;
       const d = button.dataset;
-      if (d.trial) return ui.beginTrial(d.trial,d.branch);
+      if ('intent' in d) return ui.tune('元素印象', intentBoard);
+      if ('reviewGroup' in d || 'reviewPage' in d || 'reviewMore' in d) {
+        queueOpen=true;
+        if ('reviewGroup' in d) {
+          ui.trialGroup=d.reviewGroup;
+          ui.trialPage=0;
+        } else if ('reviewPage' in d) ui.trialPage=Number(d.reviewPage);
+        relatedCut=relatedCut===d.reviewMore ? undefined : d.reviewMore;
+        return ui.refresh();
+      }
+      if (d.trial || d.related) return ui.beginTrial(d.trial || d.related,d.branch,undefined,batch,relatedCut);
       if ('endTrial' in d) return ui.endTrial();
       if (trial) return;
       if ('kit' in d) {
@@ -427,7 +509,12 @@
       } else if (creative && book.byId.has(d.route)) {
         const fold = button.closest('details');
         if (fold?.open) expanded.add(fold.dataset.fold);
-        ui.configure({ routes: { [d.route]: !A.routeEnabled(config,d.route) } });
+        const row = book.byId.get(d.route);
+        if (window.ArenaRecipes.learnedOpeners(config,row).length) {
+          const {patch,gate} = window.ArenaRecipes.equip(config,row);
+          if (gate.ok) ui.configure(patch);
+          else ui.notify(gate.reasons.join(' · '));
+        } else ui.configure({ routes: { [d.route]: !A.routeEnabled(config,d.route) } });
       }
     };
     panel.onchange = ({ target }) => {

@@ -18,9 +18,10 @@ function storage(raw=null) {
     setItem(id,text) { equal(id,key); if (this.full) throw Error('quota'); this.raw = text; }
   };
 }
-function panel(store,game=A.create()) {
-  const window = {Arena:A}, nodes = {};
-  const get = id => nodes[id] ||= {};
+function panel(store,game=A.create(),arena=A) {
+  const window = {Arena:arena};
+  let nodes = {};
+  const get = id => nodes[id] ||= {focus(){ui.focused=id;}};
   const host = {querySelector:selector => get(selector.slice(1))};
   let download;
   vm.runInNewContext(controls,{window,localStorage:store,Blob,
@@ -29,7 +30,7 @@ function panel(store,game=A.create()) {
   });
   const ui = {
     game,escape:String,icon:() => '',onFrame(){},focusStage(){},
-    refresh() { window.ArenaPanels.records(host); },
+    refresh() { nodes={}; window.ArenaPanels.records(host); },
     notify(text) { ui.message = text; },
     play(tape) {
       const other = A.create();
@@ -45,6 +46,8 @@ function panel(store,game=A.create()) {
     select:index => get('savedTake').onchange({target:{value:index}}),
     note(value) { get('recordNote').value = value; get('recordForm').onsubmit({preventDefault(){}}); },
     watch() { ui.playback = null; get('watchSaved').onclick(); return ui.playback; },
+    get offer() { return get('previousReplay').innerHTML || ''; },
+    get previous() { return get('watchPrevious').onclick; },
     async export() { get('exportTape').onclick(); return JSON.parse(await download.text()); },
     async read(file) { ui.playback = null; await get('importTape').onchange({target:{files:[file]}}); return ui.playback; }
   };
@@ -223,10 +226,231 @@ function reordered() {
     tape.rules.replace('"rush"','"slam"')]) throws(() => A.validateTape({...tape,rules}));
   A.loadRoutes([]);
 }
+
+// Use the complete ordinary street after the engine-only storage tests.
+// The same orb command now has a longer miss. A v12 recording keeps its
+// old flight, including when continued and saved beside a v13 recording.
+async function skillHistory(){
+  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+  for(const [,src] of html.matchAll(/<script src="([^"]+)"/g)){
+    if(src.startsWith('ui/'))break;
+    require(path.join(__dirname,src));
+  }
+  const store=storage(),game=A.create({config:{guided:true,tier:5,slots:['orb',null,null]}});
+  for(const t of game.state.targets.slice())ok(game.remove(t.id));
+  ok(game.press(0));game.step(128);
+  const fresh=game.tape(),prior=A.create();
+  ok(fresh.rules.startsWith('[13,'));
+  const rules=fresh.rules.replace(/^\[13,/, '[12,');
+  throws(()=>A.validateTape({...fresh,rules}));
+  const old={...fresh,rules,skills:{orb:'268-85bf60fc'}};
+  prior.replay(old);prior.step(old.duration);
+  for(const g of [prior,game])ok(panel(store,g).save());
+  equal(JSON.parse(store.raw).catalogs.length,2);
+  const shelf=panel(store);
+  for(const [i,tape] of [fresh,old].entries()){
+    shelf.select(i);
+    const restored=shelf.watch();
+    equal(restored.state.tails[0].sequence.projectile.phase,i?'spent':'flight');
+    deepEqual(restored.tape(),tape);
+    deepEqual((await shelf.export()).tape,tape);
+  }
+  game.configure({slots:['attack','cindercoat','metalform']});
+  ok(game.press(1));game.step(61);ok(game.press(2));game.step(61);
+  ok(game.state.saber && game.state.coat && game.press(0));game.step(7);
+  equal(game.state.sequence.id,'metalstrike');
+  const tape=game.tape();
+  deepEqual(Object.keys(tape.skills).sort(),['cindercoat','metalform','orb','skill.cinderstrike','skill.metalstrike']);
+  const oldBindings={...tape.skills,orb:old.skills.orb};
+  throws(()=>A.validateTape({...tape,rules,skills:oldBindings}));
+  ok(panel(store,game).save());
+  const restored=panel(store).watch();
+  deepEqual(restored.state,game.state);
+  deepEqual(restored.tape(),tape);
+}
+
+// Earlier catalogs gained combos on existing loadouts. Generate both
+// clocks with each catalog and opt in before replaying the original inputs.
+async function admissionHistory(count,slots,route,hint){
+  const prior=require('./fixture-catalog.cjs').loadFixture(rows=>rows.splice(count));
+  const admission='linjiang-'+count+'/1';
+  const file=value=>new Blob([JSON.stringify(value)]);
+  for(const version of [13,14]){
+    const initial=version===14?['tidecall','dash','jump']:route==='vault'?['orb',null,null]:slots;
+    const game=prior.create({config:{mode:'free',guided:true,tier:5,slots:initial}});
+    if(version===13 && route==='vault')game.configure({slots});
+    for(const t of game.state.targets.slice())ok(game.remove(t.id));
+    ok(game.press(0));
+    if(version===14){
+      ok(game.press(1));ok(game.press(2));game.step(99);
+      game.configure({slots});
+    }
+    game.step(137);
+    const tape=JSON.parse(JSON.stringify(game.tape()));
+    ok(tape.rules.startsWith('['+version+','));
+    throws(()=>A.validateTape(tape));
+    const take={when:'before',label:'original',hits:game.state.hits,tape};
+    const store=storage();
+    if(version===13)store.raw=JSON.stringify([take]);
+    else ok(panel(store,game).save()); // Compact dictionary and sparse switches.
+    const bytes=store.raw, records=panel(store);
+    function accept(source){
+      equal(records.ui.playback,null);
+      match(records.offer,source);
+      match(records.offer,hint);
+      match(records.offer,/按上一版回放/);
+      equal(records.ui.focused,'watchPrevious');
+      records.previous();
+      equal(records.offer,'');
+      const replay=records.ui.playback;
+      equal(replay.tape().admission,admission);
+      ok(!replay.library.combo(route) && records.ui.game.library.combo(route));
+      deepEqual(JSON.parse(JSON.stringify(replay.state)),JSON.parse(JSON.stringify(game.state)));
+      equal(store.raw,bytes);
+    }
+    equal(records.offer,'');
+    records.watch();
+    accept(/本机记录/);
+    for(const value of [tape,take]){
+      await records.read(file(value));
+      accept(/文件/);
+    }
+    // A saved continuation carries its validated catalog and needs no
+    // second choice. The original local take still exports unchanged.
+    const continued=records.ui.playback, saved=storage();
+    continued.step(10);ok(panel(saved,continued).save());
+    const restored=panel(saved), tagged=(await restored.export()).tape;
+    deepEqual(tagged,continued.tape());
+    deepEqual(restored.watch().state,continued.state);
+    deepEqual((await restored.read(file(tagged))).tape(),tagged);
+    equal(restored.offer,'');
+    deepEqual((await records.export()).tape,tape);
+    throws(()=>A.validateTape(tape));
+
+    // A new choice, damaged file or late read must not leave an older
+    // interpretation attached to a different record.
+    records.watch();
+    const stale=records.previous;
+    records.select(0);stale();
+    equal(records.ui.playback,null);equal(records.offer,'');
+    let resolve;
+    const late=records.read({size:1,text:()=>new Promise(done=>{resolve=done;})});
+    await records.read(file({...tape,duration:-1}));
+    resolve(JSON.stringify(tape));await late;
+    equal(records.ui.playback,null);equal(records.offer,'');
+    match(records.ui.message,/有效的本版回放文件/);
+    for(const invalid of [new Blob(['{']),file({...tape,skills:{}}),file({...tape,admission:'unknown'})]){
+      records.watch();ok(records.offer);
+      equal(await records.read(invalid),null);equal(records.offer,'');
+    }
+    for(const migratePreAdmissionTape of [undefined,raw=>raw]){
+      const unsupported=panel(store,undefined,{...A,migratePreAdmissionTape});
+      equal(unsupported.watch(),null);equal(unsupported.offer,'');
+      match(unsupported.ui.message,/不兼容/);
+    }
+    equal(store.raw,bytes);
+  }
+
+  // A valid current tape can fail later during playback. That error must
+  // never trigger a catalog probe or a suggestion to reinterpret the file.
+  let probes=0;
+  const ordinary=panel(storage(),undefined,{...A,migratePreAdmissionTape(){probes++;}});
+  const current=A.create({config:{guided:true,tier:5,slots}}).tape();
+  ok(await ordinary.read(file(current)));
+  ordinary.ui.play=()=>{throw Error('playback failed');};
+  equal(await ordinary.read(file(current)),null);
+  equal(probes,0);equal(ordinary.offer,'');
+}
+// The old fixed-key adapter cannot bypass a failed primary projection,
+// even when that move still has a valid linked single and preset layout.
+function presetAdmission(){
+  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+  const config={guided:true,tier:5,slots:['dash','briarbind','jump']};
+  const valid=A.create({config});ok(valid.practice('briar'));
+  for(const legacy of [false,true]){
+    const ctx=vm.createContext({structuredClone});ctx.window=ctx;
+    for(const [,src] of html.matchAll(/<script src="([^"]+)"/g)){
+      if(src.startsWith('ui/') || legacy && src==='core/trials.js')break;
+      if(src==='content/skill-library.js'){
+        if(legacy)continue;
+        ctx.Arena.arts.briar.plan={id:'briar'};
+      }
+      vm.runInContext(fs.readFileSync(path.join(__dirname,src),'utf8'),ctx,{filename:src,timeout:3000});
+    }
+    const B=ctx.Arena,g=B.create({config});
+    if(legacy){
+      ok(!B.skillLibrary && g.practice('briar') && g.practice('orb'));
+    }else{
+      ok(B.skillLibrary.ability('briarbind') && !B.skillLibrary.combo('briar'));
+      ok(!g.gate('skill.briar').ok && !B.practice.canEquip(g.config,'briar'));
+      ok(!g.practice('briar') && !g.state.practiceId);
+      equal(g.tape().commands.length,0);
+      throws(()=>B.validateTape(valid.tape()));
+      ok(g.practice('rising') && g.press(0));
+    }
+  }
+}
+
+// Identical commands under the installed v13 behavior used to cancel a
+// pending kick on a repeated step and ground a rider on a slot edit.
+// Keep those readings, including a stop/resume, beside corrected takes.
+async function continuityHistory(){
+  for(const edit of ['repeat','permute','remove']){
+    const slots=edit==='repeat'?['jump','windstepbase','attack']:['tidecall','dash','jump'];
+    const game=A.create({mapId:'open-lane',config:{guided:true,tier:5,slots}});
+    for(const t of game.state.targets.slice())ok(game.remove(t.id));
+    ok(game.press(0));
+    if(edit==='repeat')game.step(50);
+    ok(game.press(1));
+    if(edit!=='repeat'){ok(game.press(2));game.step(99);}
+    const before=game.tape(),z=game.state.player.z;
+    ok(z>0 && before.rules.startsWith('[13,'));
+    function change(g){
+      if(edit==='repeat')ok(!g.press(1));
+      else g.configure({slots:[edit==='remove'?null:'jump','dash','tidecall']});
+    }
+    change(game);
+    const current=game.tape(),old={...current,rules:before.rules};
+    ok(current.rules.startsWith('[14,'));
+    deepEqual(current.skills,before.skills);
+    equal(game.state.player.z,z);
+    if(edit==='repeat')equal(game.offer().left,72);
+    else equal(!!game.state.practiceCast,edit==='permute');
+    const archived=A.create();
+    archived.replay(old);archived.step(old.duration);
+    if(edit==='repeat')equal(archived.offer(),null);
+    else equal(archived.state.player.z,0);
+    deepEqual(archived.tape(),old);
+    const continued=A.create();
+    continued.replay(before);continued.step(before.duration);change(continued);
+    deepEqual(continued.state,archived.state);deepEqual(continued.tape(),old);
+    const store=storage();
+    for(const g of [archived,game])ok(panel(store,g).save());
+    equal(JSON.parse(store.raw).catalogs.length,2);
+    const library=panel(store);
+    for(const [index,original] of [game,archived].entries()){
+      library.select(index);
+      const playback=library.watch();
+      deepEqual(playback.state,original.state);
+      deepEqual((await library.export()).tape,original.tape());
+      playback.step(160);original.step(160);
+      deepEqual(playback.state,original.state);
+    }
+    game.reset();ok(game.tape().rules.startsWith('[13,'));
+  }
+}
 (async () => {
   reordered();
   await history();
   await timingHistory();
   for (const size of [1024,2048]) await capacity(size);
-  console.log('Arena recordings passed local history, legacy files, round trips, limits and rejection checks.');
+  await skillHistory();
+  await admissionHistory(11,['attack','tidecall','jump'],'wake',/8 招入库前/);
+  await admissionHistory(19,['dash','reed','jump'],'rootrun',/「掠地棘篱」入库前/);
+  await admissionHistory(20,['dash','attack','jump'],'vault',/错步连环击.*5 招入库前/);
+  await admissionHistory(20,['dash','reed','tidecall'],'breaker',/掠水卷潮.*5 招入库前/);
+  await admissionHistory(25,['jump','kiln','dash'],'updraft',/「双焰凌空」入库前/);
+  presetAdmission();
+  await continuityHistory();
+  console.log('Arena recordings passed local history, opt-in pre-admission playback, legacy files, round trips, limits and rejection checks.');
 })().catch(error => { console.error(error); process.exitCode=1; });

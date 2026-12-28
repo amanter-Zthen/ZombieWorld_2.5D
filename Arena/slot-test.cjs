@@ -30,6 +30,9 @@ function keys(g,path,prompt=false) {
       wait(g,()=>g.offer()?.keys.includes(slot));
       const offer=g.offer();
       assert(offer.left>0 && offer.left<=offer.total);
+      if(step===1)assert.equal(offer.rate,1,'second edge cannot buy focus · '+id);
+      if(step===2 && g.config.focus && g.config.window>12)
+        assert(offer.rate>0 && offer.rate<1,'missing final decision · '+id);
     }
     assert(g.press(slot),id+' rejected in '+g.config.slots);
     assert(!g.state.practiceId);
@@ -67,7 +70,9 @@ for (const row of L.combos) {
     assert.equal(g.state.player.z,0);
     assert.equal(JSON.stringify(g.config),before);
     assert(!g.state.events.some(e=>e.type==='mastery_contribution'));
-    assert(g.tape().rules.startsWith('[12,'));
+    const pursued=prompt && row.path[0]==='attack';
+    assert(g.tape().rules.startsWith(pursued?'[20,':'[13,'),row.id+' '+prompt);
+    assert(!g.state.trialId && !g.config.trialId && !g.state.practiceId);
     if (['rising','falling','drive','briar','thunder','tide'].includes(row.id))
       assert(hits(g).some(e=>e.routeId===id),'default encounter miss · '+row.id);
     replay(g);layouts++;
@@ -133,6 +138,25 @@ for (const row of L.abilities) {
   replay(g);
 }
 
+// Use a single mark on the open centerline. Count the admitted strike's
+// groups separately from any physical opener, then replay the real hit.
+for(const [id,along,groups] of [
+  ['reed',64,[1]],['wake',72,[1]],['thorn',88,[1]],['pulse',116,[1]],
+  ['kiln',76,[undefined]],['fault',36,[2]],['crag',156,[1,2,3]],['stormorb',100,[1]]
+]){
+  const row=L.ability(id)||L.combo(id),order=row.path||[id],slots=[...order];
+  while(slots.length<3)slots.push(null);
+  const g=make(slots,row.tier),p=g.state.player,mark=g.place(p.x+along,p.y);
+  assert(mark,id+' target placement');
+  keys(g,order,true);
+  g.step(A.sequence.studyFor(id).end+80);
+  const contacts=hits(g).filter(e=>e.targetId===mark && e.outcomeId===id);
+  assert.deepEqual(contacts.map(e=>e.group),groups,id);
+  assert(contacts.every(e=>e.routeId===(row.path?'skill.'+id:null)));
+  assert(!g.state.practiceCast && !g.state.sequence && !g.state.trialId);
+  replay(g);
+}
+
 // One dash, two eligible second keys. Disabling a route leaves its ability
 // usable. The original physical punch still accepts the ordinary key.
 {
@@ -162,6 +186,117 @@ for (const row of L.abilities) {
   assert.deepEqual(g.offer().keys,[1]);
   g.configure({learnedRoutes:{drive:true}});
   assert.deepEqual(g.offer().keys,[1]);assert(g.press(1));g.step(80);replay(g);
+}
+
+// A retained state is not an input. Two families can occupy the same
+// loadout, and an explicit two-key sequence beats the other active guard.
+for(const first of ['metalform','cindercoat'])for(const buffered of [false,true]){
+  const other=first==='metalform'?'cindercoat':'metalform';
+  const expected=other==='metalform'?'metalstrike':'cinderstrike';
+  const g=make(['attack',first,other]),s=g.state;
+  keys(g,[first]);g.step(61);
+  keys(g,[other]);
+  if(buffered)assert(g.press(0));
+  g.step(61);
+  assert(s.saber && s.coat && !s.trialId);
+  if(!buffered)assert(g.press(0));
+  assert.equal(s.practiceCast.id,expected);
+  assert.equal(s.practiceCast.used.length,buffered?2:1);
+  assert.equal(g.offer(),null);
+  wait(g,()=>!s.practiceCast);
+  assert.equal(s.clock,s.tick);
+  assert.deepEqual(routes(g).map(e=>e.routeId),['skill.'+expected]);
+  g.pause(true);g.configure({slots:[first,'attack',other],learnedRoutes:{[expected]:false}});
+  assert(!g.press(1));g.pause(false);
+  assert(g.press(1));
+  assert.equal(s.practiceCast.id,first==='metalform'?'metalstrike':'cinderstrike');
+  g.step(115);assert.equal(s.clock,s.tick);
+  g.configure({slots:['dash','attack','jump']});
+  assert(!s.saber && !s.coat && !s.saberBreak);
+  assert(g.press(1));g.step();assert(s.action && !s.practiceCast);
+  replay(g);
+}
+
+// An unavailable authored handler gives a usable diagnostic and cannot
+// fall through into the generic learned or native collision path.
+{
+  const original=A.trialDelivery,g=make(['metalform','attack','jump']);
+  try{
+    A.trialDelivery=undefined;
+    assert(!g.gate('metalform').ok && !g.press(0));
+    assert.match(g.state.events.at(-1).text,/街区判定.*metalform/);
+    assert(!g.state.practiceCast && !g.state.queue.length);
+    assert(g.press(1));g.step();assert(g.state.action);
+  }finally{A.trialDelivery=original;}
+}
+
+// A jump can buffer the step or plant it on any live airborne frame.
+// Only a real third key opens focus, with its entire decision window.
+for(const age of [0,1,5,6,13,25,49,56,75,94,95]){
+  const g=make(['attack','jump','windstepbase'],3,{window:73}),s=g.state;
+  const plain=make(['attack','jump',null],3,{window:73});
+  for(const game of [g,plain]){
+    game.move(1,0);assert(game.press(1));game.step(Math.min(12,age));
+    game.move(0,1);game.step(Math.max(0,age-12));
+  }
+  assert.deepEqual(s.player,plain.state.player);
+  assert.equal(s.clock,s.tick);
+  if(age===95){
+    assert(!A.airStepWindow(s,g.config) && !g.offer() && !g.press(2));
+    g.step(70);plain.step(70);assert.deepEqual(s.player,plain.state.player);
+    assert(!s.player.z && !s.practiceCast);
+  }else{
+    const window=A.airStepWindow(s,g.config);
+    assert.equal(window.edge,s.action || s.queue[0]);
+    assert.equal(window.airborne,age>5);
+    if(age)assert.deepEqual(g.offer(),{keys:[2],left:95-age,total:95,rate:1});
+    assert(g.press(2));assert(!A.airStepWindow(s,g.config));
+    for(const field of ['x','y','z'])close(s.player[field],plain.state.player[field]);
+    if(window.airborne){
+      const {plant}=s.practiceCast;
+      for(const field of ['x','y','z'])close(plant[field],plain.state.player[field]);
+    }
+    if(age<=5)wait(g,()=>g.offer());
+    assert.deepEqual(g.offer(),{keys:[0],left:73,total:73,rate:10/73});
+    g.step(72);assert.equal(g.offer().left,1);assert(g.press(0));
+    assert.equal(s.practiceCast.id,'windstep');
+    assert(!g.offer());
+    g.step(200);assert(!s.practiceCast && !s.player.z);
+  }
+  replay(g);
+}
+{
+  const g=make(['windstepbase','jump',null],3),tape=g.tape(),second=A.arts.windstepbase.second;
+  assert.deepEqual(Object.keys(tape.skills),['windstepbase']);
+  for(const edit of [{z:second.z.map(([t,z,...d])=>[t,z+1,...d])},
+      {end:second.end+1},{recoverAt:second.recoverAt+1}]){
+    try{
+      A.arts.windstepbase.second={...second,...edit};
+      assert.throws(()=>A.validateTape(tape));
+    }finally{A.arts.windstepbase.second=second;}
+  }
+  A.validateTape(tape);
+}
+// The second rise also works without the attack slot or enabled route.
+// Neutral input leaves the ground point stationary until the player steers.
+for(const mode of ['no-attack','disabled'])for(const age of [6,50,94]){
+  const slots=['jump','windstepbase',mode==='no-attack'?null:'attack'];
+  const g=make(slots,3,mode==='disabled'?{learnedRoutes:{windstep:false}}:{}),s=g.state;
+  assert(!g.gate('skill.windstep').ok && g.press(0));g.step(age);
+  const {x,y,z}=s.player;
+  assert(g.offer()?.keys.includes(1) && g.press(1));
+  assert(!g.offer() && !g.press(1));
+  let peak=z,elapsed=0;
+  while(s.practiceCast && elapsed++<250){
+    assert(!g.offer());g.step();
+    assert.equal(s.tick,s.clock);
+    if(elapsed<=18){close(s.player.x,x);close(s.player.y,y);}
+    if(elapsed===18)g.move(0,1);
+    peak=Math.max(peak,s.player.z);
+  }
+  assert(!s.practiceCast && !s.player.z && s.player.y>y && !routes(g).length);
+  assert(peak>z+30 && (age!==50 || peak>90 && peak<115),'step at jump age '+age+' rose to '+peak);
+  replay(g);
 }
 
 // An unclaimed physical opener keeps the original motion and displacement.
@@ -302,13 +437,15 @@ A.direction=original;
 }
 
 // Only signatures for the enrolled slots and their available combos enter a
-// v12 take. A pure physical attempt keeps v10. Validate mid-attempt swaps too.
+// v13 take. The K3 all-body vault is a learned recipe. K2 remains native.
 {
   const g=make(['jump','attack','dash']);
-  assert(g.tape().rules.startsWith('[10,'));
+  assert(make(['jump','attack','dash'],2).tape().rules.startsWith('[10,'));
+  assert(g.tape().rules.startsWith('[13,'));
+  assert.deepEqual(Object.keys(g.tape().skills),['skill.vault']);
   g.configure({slots:['jump','orb','dash']});keys(g,['dash','orb','jump']);g.step(44);
   const tape=g.tape();
-  assert.deepEqual(Object.keys(tape.skills).sort(),['orb','skill.rising']);
+  assert.deepEqual(Object.keys(tape.skills).sort(),['orb','skill.rising','skill.vault']);
   const bad=structuredClone(tape);bad.skills.orb='stale';assert.throws(()=>A.validateTape(bad));
   for (const id of ['rising','orb','briar']) {
     const track=A.sequence.studyFor(id),before=track.contact;
@@ -317,7 +454,12 @@ A.direction=original;
       if (id==='briar') replay(g);else assert.throws(()=>A.validateTape(tape));
     } finally {track.contact=before;}
   }
-  g.configure({slots:['dash','jump','orb']});assert(!g.state.practiceCast);replay(g);
+  const active=g.state.practiceCast;
+  g.configure({slots:['dash','jump','orb']});
+  assert.equal(g.state.practiceCast,active);
+  assert.deepEqual(active.used.map(edge=>edge.slot),[0,2,1]);
+  replay(g);
+  g.configure({slots:['dash','jump',null]});assert(!g.state.practiceCast);replay(g);
 }
 
 // Delayed presses and observed poses from the pre-change v4/v5/v6 engine.
@@ -336,7 +478,9 @@ for (const {version,preset,slots,edges,cue,duration,tick,x,z=0,pose,route} of [
   const seed=make(slots,5,{weights:{slide:0},window:73});
   if (preset) assert(seed.practice(preset));
   const tape=seed.tape(), current=tape.rules;
-  assert(current.startsWith('['+(version+6)+','));
+  assert(current.startsWith('[13,'));
+  // A learned all-body route did not exist on native v4/v5 tapes.
+  if(version<6)delete tape.skills;
   tape.rules='['+version+current.slice(current.indexOf(','));
   for (const key of Object.keys(tape.skills || {})) tape.skills[key]=A.practice.skillSignature(key,true);
   tape.commands.push(...edges.map(([at,slot])=>({at,type:'press',slot})));
@@ -374,6 +518,20 @@ for (const {version,preset,slots,edges,cue,duration,tick,x,z=0,pose,route} of [
   g.replay(fresh);g.step(cue);
   assert.deepEqual(g.offer(),ordinary);
   g.step(12);assert.equal(g.state.tick,cue+12);assert.equal(g.offer(),null);
+}
+
+// Continuing an older physical or preset recording can introduce its
+// first learned key. The appended cast and its subsequent replay agree.
+for (const [prior,expected] of [[4,6],[5,6],[7,9],[8,9],[10,13],[11,13]]) {
+  const g=make(['dash','jump','attack']),tape=g.tape();
+  delete tape.skills;
+  tape.rules=tape.rules.replace(/^\[13,/, '['+prior+',');
+  g.replay(tape);
+  g.configure({slots:['orb','jump','attack']});
+  assert(g.press(0));g.step(92);
+  assert(g.tape().rules.startsWith('['+expected+','));
+  assert.equal(!!g.state.practiceCast.trial,expected===13);
+  replay(g);
 }
 
 // Exercise the actual desktop key, alternative key and pointer edge handlers.

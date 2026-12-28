@@ -2,31 +2,78 @@
 // skill dock and clock through the in-memory input adapter.
 'use strict';
 const fs=require('node:fs'), path=require('node:path');
+const {loadFixture}=require('./fixture-catalog.cjs');
 const {ok,equal,deepEqual,match,doesNotMatch}=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 for (const [,src] of html.matchAll(/<script src="([^"]+)"/g)) {
   if (src.startsWith('ui/')) break;
   require(path.join(__dirname,src));
 }
-const A=globalThis.Arena, browser=require('./input-test.cjs');
+const A=globalThis.Arena, controls=require('./input-test.cjs');
 const approved=A.skillLibrary, decisions=A.artLibrary;
-const families=A.trials.list();
+// Exercise the private queue against a separate catalog with admissions
+// withheld. The actual desktop keeps its final catalog and live handler set.
+const draft=loadFixture(rows=>{
+  for(let i=rows.length-1;i>=0;i--){
+    const row=rows[i];
+    if(row.delivery==='authored')rows.splice(i,1);
+    else if(row.acceptedRevision>0){row.pendingRevision=true;row.acceptedRevision=0;}
+  }
+});
+const families=draft.trials.list();
+function browser(...args) {
+  const b=controls(...args);
+  b.window.Arena.trials=draft.trials;
+  return b;
+}
 for (const id of ['windstep','strata','metal','cinder','rising','briar','thunder','tide'])
   ok(families.some(row=>row.id===id),id);
 match(html,/id="trialStatus"/);
 match(html,/id="endTrial"/);
 
-function choose(b,group,branch=group) {
-  b.ui.open('skills');
-  const host=b.get('panelBody');
-  const attr='data-trial="'+group+'" data-branch="'+branch+'"';
-  const tag=Array.from(host.innerHTML.matchAll(/<button\b([^>]*)>/g),m=>m[1]).find(s=>s.includes(attr));
+function panelButton(b,attr) {
+  const html=b.get('panelBody').innerHTML;
+  return Array.from(html.matchAll(/<button\b([^>]*)>/g),m=>m[1]).find(s=>s.includes(attr));
+}
+function click(b,attr) {
+  const host=b.get('panelBody'),tag=panelButton(b,attr),dataset={};
   ok(tag,attr);
   doesNotMatch(tag,/\bdisabled\b/);
-  const dataset={trial:group,branch};
+  for(const [,key,value] of tag.matchAll(/data-([\w-]+)="([^"]*)"/g))
+    dataset[key.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=value;
   host.firstElementChild.onclick({target:{closest:selector=>selector==='button'?{dataset}:null}});
+}
+function page(b,index) {
+  while(b.ui.trialPage!==index) {
+    const next=b.ui.trialPage+Math.sign(index-b.ui.trialPage);
+    click(b,'data-review-page="'+next+'"');
+    equal(b.ui.trialPage,next);
+  }
+}
+function reveal(b,group,branch=group) {
+  b.ui.open('skills');
+  const attr='data-trial="'+group+'" data-branch="'+branch+'"';
+  if(panelButton(b,attr)) return attr;
+  let family;
+  for(let i=0;i<b.ui.trialBatch().pages;i++) {
+    page(b,i);
+    if(panelButton(b,attr)) return attr;
+    if(panelButton(b,'data-trial="'+group+'" data-branch="'+group+'"')) family=i;
+  }
+  // A shared dependency is available from the importing family as well.
+  ok(family!==undefined,attr);
+  page(b,family);
+  const more='data-review-more="'+group+'"';
+  if(!panelButton(b,more).includes('aria-expanded="true"')) click(b,more);
+  return 'data-related="'+group+'" data-branch="'+branch+'"';
+}
+function choose(b,group,branch=group) {
+  click(b,reveal(b,group,branch));
   equal(b.ui.trial?.branchId,branch,b.get('notice').textContent);
-  equal(b.ui.panel,'');
+  equal(b.ui.trial.id,group);
+  equal(b.ui.panel,'skills');
+  equal(b.get('drawer').hidden,false);
+  ok(b.get('arena').classList.contains('is-open'));
   ok(!b.get('trialStatus').hidden);
   equal(b.ui.game.state.inputSeq,0);
   equal(b.ui.game.state.history.length,0);
@@ -52,6 +99,312 @@ function waitForCue(b,slot,slow) {
   const game=b.ui.game;
   for (let i=0;i<260 && !game.offer()?.keys.includes(slot);i++) game.step();
   b.expectCue(slot,slow);
+}
+
+const decisionsIn=b=>[...b.get('panelBody').innerHTML.matchAll(/data-trial="[^"]+" data-branch="([^"]+)"/g)].map(m=>m[1]);
+const arrow=(b,step)=>b.get('trialStatus').children.find(button=>+button.dataset.trialStep===step);
+const order=['orb','rising','briarbind','stratalift','metalform','metalcut','cindercoat','cinderjump','tide','windstep'];
+const wave=['seedwake','stormline','heelrift','forgepalm','backwash','giltfall','rime','spark'];
+const pair=['emberwheel'];
+const fireDrafts=['sunfall'];
+const groupButton=id=>'data-review-group="'+id+'"';
+// Isolate the shortcuts from the draft scripts currently on disk. Use real
+// revision preparation, hotkeys and street sessions with known target paths.
+{
+  const named=[...wave,...pair,...fireDrafts];
+  const {arts,revisions,reviewOrder}=A, checked=new Set();
+  const submit=(id,i)=>({id,ready:i+1,revises:id==='seedwake'?'metalcut':'metalform',
+    change(){checked.add(id);return {drawLive(){}};}});
+  const older=Array.from({length:300},(_,i)=>submit('earlier-'+i,i));
+  const staged=named.toReversed().map((id,i)=>submit(id,older.length+i));
+  try {
+    delete A.reviewOrder;
+    A.arts={...arts};
+    for(const id of named)delete A.arts[id];
+    A.revisions=[...older,...staged];
+    const b=controls(), {ui,get}=b, host=ui.game, tape=host.tape(), config=host.config;
+    const body=()=>get('panelBody').innerHTML;
+    const pick=id=>{
+      click(b,groupButton(id));
+      match(panelButton(b,groupButton(id)),/data-focus="[^"]+"\s+aria-pressed="true"/);
+      equal(ui.trialPage,0);
+    };
+    const api=b.window.Arena;
+    api.trials={...api.trials,list(){throw Error('Group selection inspected every family');}};
+    ui.open('skills');
+    deepEqual(decisionsIn(b),older.slice(0,10).map(r=>r.id));
+    ok(checked.size<=10+named.length,'bounded checks on a large queue');
+    match(body(),/role="group" aria-label="待审核分组"/);
+    match(body(),/>全部<.*>第三轮<.*>投稿改作<.*>火系合招</s);
+    match(panelButton(b,groupButton('all')),/aria-pressed="true"/);
+    page(b,1);
+    pick('fire');
+    deepEqual(decisionsIn(b),fireDrafts);
+    pick('wave03');
+    deepEqual(decisionsIn(b),wave);
+    doesNotMatch(body(),/data-review-page=|找不到待审核/);
+    equal(ui.game,host);equal(ui.trial,null);deepEqual(host.tape(),tape);
+    // The shorter trial header removes 85px above the chosen row.
+    // Model the rendered markup, independent of the new game instance.
+    const list=get('panelBody'), pending=get('.sk-pending');
+    list.scrollTop=319;
+    pending.open=true;
+    pending.getBoundingClientRect=()=>({top:(body().includes('data-end-trial')?270:355)-list.scrollTop});
+    const anchor=pending.getBoundingClientRect().top;
+    click(b,'data-trial="seedwake"');
+    const first=ui.game;
+    equal(ui.panel,'skills');equal(get('panelBody').scrollTop,234);
+    equal(pending.getBoundingClientRect().top,anchor);
+    match(panelButton(b,'data-branch="seedwake"'),/aria-pressed="true"/);
+    equal(ui.trial.targetId,'metalcut');
+    equal(get('trialSwitch').textContent.split(' ')[0],'1/'+wave.length);
+    ok(arrow(b,-1).disabled);
+    match(get('pathHint').textContent,/1 → 2 → 3/);
+    b.key('Digit1');b.key('Digit2');
+    const prefix=first.tape();
+    b.key('KeyH');equal(ui.panel,'');deepEqual(first.tape(),prefix);
+    b.key('Digit3');b.key('KeyH');
+    equal(first.state.history.at(-1).routeId,'skill.metalcut');
+    equal(ui.panel,'skills');deepEqual(decisionsIn(b),wave);
+    equal(get('panelBody').scrollTop,234);
+    swap(b,0,'attack');
+    get('trialSwitch').onclick();
+    match(panelButton(b,'data-branch="seedwake"'),/3 → 2 → 1/);
+    pick('contributions');
+    deepEqual(decisionsIn(b),pair);
+    equal(ui.game,first);
+    ui.close();
+    get('trialSwitch').onclick();
+    deepEqual(decisionsIn(b),wave);
+    pick('all');
+    ui.close();
+    arrow(b,1).onclick();
+    equal(ui.panel,'');ok(get('drawer').hidden);
+    equal(ui.trial.branchId,'stormline');
+    equal(ui.game.state.inputSeq,0);
+    arrow(b,-1).onclick();
+    deepEqual(ui.game.config.slots,['attack','dash','metalform']);
+    get('trialSwitch').onclick();
+    deepEqual(decisionsIn(b),wave);
+    pick('contributions');
+    click(b,'data-trial="emberwheel"');
+    equal(ui.trial.branchId,'emberwheel');
+    equal(ui.panel,'skills');deepEqual(decisionsIn(b),pair);
+    match(panelButton(b,'data-branch="emberwheel"'),/aria-pressed="true"/);
+    match(get('trialSwitch').textContent,/^1\/1/);
+    ok(arrow(b,-1).disabled && arrow(b,1).disabled);
+    equal(ui.game.state.inputSeq,0);
+    // The explicit close/reopen above started a fresh scroll position.
+    const exitAnchor=pending.getBoundingClientRect().top;
+    get('endTrial').onclick();
+    equal(ui.panel,'skills');deepEqual(decisionsIn(b),pair);
+    equal(pending.getBoundingClientRect().top,exitAnchor);
+    equal(ui.game,host);equal(host.config,config);deepEqual(host.tape(),tape);
+    equal(b.storage.size,0);
+
+    // An incomplete load offers only submitted IDs. An actual failed
+    // submission still reports its problem and can be skipped.
+    A.revisions=[older[0],submit('heelrift',1),{...submit('stormline',2),revises:'missing'},
+      {...submit('emberstock',3),ready:0},submit('seedwake',4)];
+    ui.open('skills');
+    ok(!panelButton(b,groupButton('contributions')));
+    match(panelButton(b,groupButton('all')),/aria-pressed="true"/);
+    pick('wave03');
+    deepEqual(decisionsIn(b),['seedwake','stormline','heelrift']);
+    match(panelButton(b,'data-branch="stormline"'),/disabled/);
+    choose(b,'seedwake');
+    arrow(b,1).onclick();
+    equal(ui.trial.branchId,'heelrift');
+    match(get('trialSwitch').textContent,/^3\/3/);
+    ui.endTrial();
+    ui.open('skills');
+    pick('all');
+    deepEqual(decisionsIn(b),A.trials.batch().items.map(r=>r.branchId));
+    A.revisions=[older[0]];
+    ui.refresh();
+    doesNotMatch(body(),/data-review-group=|第三轮|投稿改作|火系合招/);
+  } finally {
+    A.arts=arts;
+    if(revisions===undefined)delete A.revisions;else A.revisions=revisions;
+    if(reviewOrder===undefined)delete A.reviewOrder;else A.reviewOrder=reviewOrder;
+  }
+}
+// The shared creative brief never inserts a trial, a tag on a move or an input.
+{
+  const b=browser(), {ui,get}=b, live=ui.game;
+  ui.open('skills');
+  const before=decisionsIn(b), config=live.config, tape=live.tape();
+  equal((get('panelBody').innerHTML.match(/data-intent="board"/g)||[]).length,1);
+  click(b,'data-intent="board"');
+  equal(get('tuneTitle').textContent,'元素印象');
+  const board=get('tuneBody').innerHTML;
+  const ids=new Set(), claims=new Set();
+  for (const row of b.window.Arena.intent) {
+    ok(!ids.has(row.id)); ids.add(row.id);
+    ok(row.lead&&row.feel.length&&board.includes('data-intent-id="'+row.id+'"'));
+    for (const wish of row.wishes||[]) {
+      ok(!claims.has(wish.id));claims.add(wish.id);
+      ok(['open','claimed','reserved'].includes(wish.state));
+      if(wish.state==='reserved'&&!row.paused)ok(board.includes('<b>'+wish.title+'</b><small>主创预留</small>'));
+      equal(wish.state==='claimed',Boolean(wish.owner));
+      if(!row.paused) ok(board.includes(wish.title));
+    }
+  }
+  ok(ids.has('common')&&ids.has('state'));
+  doesNotMatch(board,/data-(?:trial|branch|equip|route)=/);
+  get('dismissTune').onclick();
+  deepEqual(decisionsIn(b),before);
+  equal(ui.game,live);equal(live.config,config);deepEqual(live.tape(),tape);
+}
+// Review the requested actions in order, including an imported single. The
+// family disclosure and a changed slot never add another numbered action.
+{
+  draft.reviewOrder=order;
+  const b=browser(), {ui,get,key}=b,live=ui.game;
+  ui.configure({tier:5,slots:['jump','attack','dash']});
+  key('Digit1'); live.step(16);
+  const tape=live.tape(),profile=live.config,saved=[...b.storage];
+  ui.open('skills');
+  deepEqual(decisionsIn(b),order);
+  match(get('panelBody').innerHTML,/待审核 · 10 项/);
+  doesNotMatch(get('panelBody').innerHTML,/data-review-page=|data-related=/);
+  click(b,'data-review-more="metalcut"');
+  deepEqual(decisionsIn(b),order);
+  click(b,'data-related="metal" data-branch="metalstrike"');
+  equal(ui.trial.branchId,'metalstrike');
+  equal(ui.setPlayerTier(5),true);
+  match(get('trialSwitch').textContent,/^6\/10 · 关联/);
+  get('trialSwitch').onclick();
+  deepEqual(decisionsIn(b),order);
+  click(b,'data-review-more="metalcut"');
+  click(b,'data-trial="orb"');
+  ok(arrow(b,-1).disabled);
+  for(const [i,id] of order.entries()) {
+    if(i) arrow(b,1).onclick();
+    const g=ui.game;
+    equal(ui.trial.branchId,id);
+    equal(g.state.inputSeq,0);
+    equal(get('trialSwitch').textContent,(i+1)+'/10 · 待审核 · '+ui.trial.title);
+    if(id==='rising') {
+      swap(b,0,'jump');
+      get('trialSwitch').onclick();
+      match(panelButton(b,'data-branch="rising"'),/第 2 项.*K4 · 3 → 2 → 1/);
+      deepEqual(decisionsIn(b),order);
+      ui.close();
+    }
+    for(const part of ui.trial.path) touch(b,g.config.slots.indexOf(part));
+    equal(g.state.inputSeq,ui.trial.path.length);
+    equal(g.state.history.at(-1).routeId,ui.trial.path.length===1?null:'skill.'+id);
+    if(id==='briarbind') {
+      arrow(b,-1).onclick();
+      equal(ui.trial.branchId,'rising');
+      deepEqual(ui.game.config.slots,['jump','orb','dash']);
+      match(get('pathHint').textContent,/3 → 2 → 1/);
+      arrow(b,1).onclick();
+    }
+  }
+  ok(arrow(b,1).disabled);
+  get('endTrial').onclick();
+  equal(ui.game,live);
+  equal(live.config,profile);
+  deepEqual(live.tape(),tape);
+  deepEqual([...b.storage],saved);
+  deepEqual(choose(b,'rising').config.slots,['dash','orb','jump']);
+  ui.endTrial();
+  delete draft.reviewOrder;
+}
+
+// A listed blocker keeps its place. A fresh failure at the final street
+// gate must leave the current session and cursor untouched.
+{
+  draft.reviewOrder=[...order,'missing-cut','thunder','thunderfall'];
+  const b=browser(), {ui,get}=b,api=b.window.Arena,create=api.createTrial;
+  ui.open('skills');
+  page(b,1);
+  deepEqual(decisionsIn(b),draft.reviewOrder.slice(10));
+  match(panelButton(b,'data-branch="missing-cut"'),/第 11 项[\s\S]*disabled/);
+  match(get('panelBody').innerHTML,/找不到待审核的招式/);
+  doesNotMatch(panelButton(b,'data-branch="thunder"'),/disabled/);
+  const g=choose(b,'windstep');
+  swap(b,0,'attack');
+  b.key('Digit3'); g.step(20);
+  const clock=g.state.clock;
+  let discarded;
+  api.createTrial=(...args)=>{
+    const result=create(...args);
+    discarded=result.game;
+    discarded.gate=()=>({ok:false,reasons:['试招条件已改变']});
+    return result;
+  };
+  arrow(b,1).onclick();
+  match(get('notice').textContent,/试招条件已改变/);
+  ok(discarded.state.paused);
+  equal(ui.game,g);
+  equal(g.state.clock,clock);
+  deepEqual(g.config.slots,['attack','windstepbase','jump']);
+  match(get('trialSwitch').textContent,/^10\/13/);
+  api.createTrial=create;
+  arrow(b,1).onclick();
+  equal(ui.trial.branchId,'thunder');
+  match(get('trialSwitch').textContent,/^12\/13/);
+  match(get('notice').textContent,/跳过 1 项/);
+  get('trialSwitch').onclick();
+  deepEqual(decisionsIn(b),draft.reviewOrder.slice(10));
+  ui.close();
+  arrow(b,-1).onclick();
+  equal(ui.trial.branchId,'windstep');
+  deepEqual(ui.game.config.slots,g.config.slots);
+  ui.endTrial();
+  delete draft.reviewOrder;
+}
+
+// Two private submissions share the same blade. Drive each through its
+// draft ID and probe live draw calls while the engine uses the stable IDs.
+{
+  const previous=A.revisions, priorOrder=A.reviewOrder,marks=[];
+  const ctx=new Proxy({globalAlpha:1,fillRect(x,y,w,h){if(y===176 && w===8 && h===9) marks.push(x);}},
+    {get:(obj,key)=>obj[key] ?? (()=>ctx)});
+  const canvas={width:800,height:450,getContext:()=>ctx,ownerDocument:{createElement:()=>({getContext:()=>ctx})}};
+  try {
+    A.revisions=['metalcut','metalform'].map((revises,i)=>({
+      id:revises+'-test',revises,ready:i+1,
+      change:()=>({drawLive(c){c.fillRect(113+i,176,8,9);}})
+    }));
+    A.reviewOrder=A.revisions.map(r=>r.id);
+    const b=controls(), {ui,get,key}=b, live=ui.game;
+    ui.configure({tier:4,slots:['metalform','dash','attack']});
+    ui.open('skills');
+    click(b,'data-review-more="metalcut-test"');
+    match(get('panelBody').innerHTML,/修订 metalcut-test · 凝刃 → 位移 → 攻击/);
+    deepEqual(decisionsIn(b),A.reviewOrder);
+    const cut=choose(b,'metalcut-test');
+    equal(ui.trial.targetId,'metalcut');
+    swap(b,0,'attack');
+    key('Digit3'); cut.step(41); A.draw(canvas,cut);
+    deepEqual(marks,[]);
+    cut.step(20); b.draw();
+    equal(get('pathHint').textContent,'持刀 · 2 → 1 · 再按 3 碎刃');
+    key('Digit2'); waitForCue(b,0,false); touch(b,0); cut.step(9);
+    equal(cut.state.history.at(-1).routeId,'skill.metalcut');
+    A.draw(canvas,cut);
+    deepEqual([...new Set(marks)],[113]);
+    marks.length=0;
+    arrow(b,1).onclick();
+    equal(ui.trial.targetId,'metalform');
+    key('Digit1'); ui.game.step(41); A.draw(canvas,ui.game);
+    deepEqual([...new Set(marks)],[114]);
+    marks.length=0;
+    ui.endTrial();
+    equal(ui.game,live);
+    key('Digit1'); live.step(41); A.draw(canvas,live);
+    live.step(20); key('Digit2'); waitForCue(b,2,false); key('Digit3'); live.step(9);
+    equal(live.state.history.at(-1).routeId,'skill.metalcut');
+    A.draw(canvas,live);
+    deepEqual(marks,[]);
+  } finally {
+    if(previous===undefined) delete A.revisions; else A.revisions=previous;
+    if(priorOrder===undefined) delete A.reviewOrder; else A.reviewOrder=priorOrder;
+  }
 }
 
 // A trial can be entered from either profile. The original street and its
@@ -122,6 +475,28 @@ for (const mode of ['free','growth']) {
   }
 }
 
+// Time in a revision street cannot shorten a previously drawn live blade.
+{
+  const b=browser(), {ui,get,draw}=b, live=ui.game;
+  ui.configure({tier:4,slots:['attack','metalform','dash']});
+  b.key('Digit2'); live.step(61); draw();
+  const {saber,tick}=live.state, saved=live.tape();
+  const caption=()=>get('playerTiers').querySelector(':scope > span').textContent;
+  const timer=caption(), hint=get('pathHint').textContent;
+  ok(saber);
+  match(hint,/再按 2 碎刃/);
+  const revision=choose(b,'tide');
+  b.key('Digit1'); revision.step(180); draw();
+  equal(caption(),'阶位');
+  ui.endTrial();
+  equal(ui.game,live);
+  equal(live.state.tick,tick);
+  equal(live.state.saber,saber);
+  equal(caption(),timer);
+  equal(get('pathHint').textContent,hint);
+  deepEqual(live.tape(),saved);
+}
+
 // A desktop update can still be inspected and cancelled. Its reload source
 // is the original kit even while a pending revision is on screen.
 {
@@ -147,10 +522,10 @@ for (const mode of ['free','growth']) {
 {
   const b=browser(), {ui,get}=b, original=ui.game;
   const working=choose(b,'rising','orb');
-  const handlers=A.trialDelivery;
+  const handlers=draft.trialDelivery;
   try {
-    A.trialDelivery={...handlers,advance:undefined};
-    ui.open('skills');
+    draft.trialDelivery={...handlers,advance:undefined};
+    reveal(b,'strata');
     const panel=get('panelBody').innerHTML;
     match(panel,/data-branch="strata"[^>]+disabled/);
     match(panel,/缺少街区判定处理器 strata/);
@@ -160,7 +535,7 @@ for (const mode of ['free','growth']) {
     ok(!working.state.paused);
     equal(ui.beginTrial('metal','cinderdash'),false);
     equal(ui.game,working);
-  } finally {A.trialDelivery=handlers;}
+  } finally {draft.trialDelivery=handlers;}
   ui.endTrial();
   equal(ui.game,original);
   b.key('F8');
@@ -187,7 +562,7 @@ for (const mode of ['free','growth']) {
   for (let i=0;i<110 && game.state.practiceCast;i++) game.step();
   ok(!game.state.practiceCast);
   b.draw();
-  equal(b.get('pathHint').textContent,label);
+  equal(b.get('pathHint').textContent,label+' · 再按 1 碎刃');
   b.ui.endTrial();
 }
 
@@ -195,34 +570,151 @@ for (const mode of ['free','growth']) {
 // continuation, including a player rebind. Expiry restores the full path.
 {
   const b=browser(),{ui,get}=b;
-  ui.open('skills');
   const host=get('panelBody');
-  const folds=Array.from(host.innerHTML.matchAll(/<details class="sk-state"[^>]*>([\s\S]*?)<\/details>/g),m=>m[1]);
-  const blade=folds.find(part=>part.includes('状态派生 · 持刀'));
-  const fire=folds.find(part=>part.includes('状态派生 · 附身'));
+  function fold(id) {
+    reveal(b,id);
+    click(b,'data-review-more="'+id+'"');
+    return host.innerHTML.match(/<details class="sk-state" data-fold="pending-state-[^"]+"[^>]*>([\s\S]*?)<\/details>/)?.[1];
+  }
+  const blade=fold('metal'),fire=fold('cinder');
   ok(blade && fire);
   equal((blade.match(/>保留</g)||[]).length,3);
+  match(blade,/最长 10 秒/);
+  match(blade,/再按凝刃键可碎刃/);
+  doesNotMatch(blade,/持续持有/);
   equal((fire.match(/>消耗</g)||[]).length,1);
   match(fire,/最长 6 秒/);
-  match(fire,/data-trial="cinder" data-branch="cinder"[\s\S]*?跳跃 → 攻击[\s\S]*?焰凰掠地[\s\S]*?>消耗</);
-  const dataset={trial:'cinder',branch:'cinder'};
-  host.firstElementChild.onclick({target:{closest:selector=>selector==='button'?{dataset}:null}});
+  match(fire,/data-related="cinder" data-branch="cinder"[\s\S]*?跳跃 → 攻击[\s\S]*?焰凰掠地[\s\S]*?>消耗</);
+  click(b,'data-related="cinder" data-branch="cinder"');
   const g=ui.game;
   equal(g.config.tier,4);
   swap(b,0,'attack');
   b.key('Digit3');g.step(80);b.draw();
-  match(get('pathHint').textContent,/附身 · [\d.]+ 秒 · 2 → 1$/);
+  match(get('playerTiers').querySelector(':scope > span').textContent,/附身 [\d.]+ 秒/);
+  equal(get('pathHint').textContent,'附身 · 2 → 1');
   g.step(g.state.coat.until-g.state.tick);b.draw();
   match(get('pathHint').textContent,/焰凰掠地 · 3 → 2 → 1$/);
   ui.endTrial();
   const m=choose(b,'metal');
   equal(m.config.tier,3);
   b.key('Digit1');m.step(80);b.draw();
-  equal(get('pathHint').textContent,'持刀 · 2 → 3');
+  equal(get('pathHint').textContent,'持刀 · 2 → 3 · 再按 1 碎刃');
   b.key('Digit2');waitForCue(b,2,false);b.key('Digit3');
   m.step(160);b.draw();
-  equal(get('pathHint').textContent,'持刀 · 2 → 3');
+  equal(get('pathHint').textContent,'持刀 · 2 → 3 · 再按 1 碎刃');
   ok(m.state.saber);
+  ui.endTrial();
+}
+
+// The ordinary tier buttons become a local selector during saber trials.
+// Rebuild only the trial and keep its manual bindings, placements and focus.
+for (const branch of ['metal','metalform','metalstrike','metalcut']) {
+  const b=browser(),{ui,get,key,draw}=b, host=ui.game;
+  ui.configure({tier:2,slots:['jump','attack','dash']});
+  const original=host.config, saved=[...b.storage];
+  const first=choose(b,'metal',branch), min=branch==='metalcut'?4:3;
+  const row=get('playerTiers'), buttons=[...row.querySelectorAll('button')];
+  const visible=()=>buttons.filter(el=>!el.hidden && !el.disabled).map(el=>el.textContent);
+  const caption=()=>row.querySelector(':scope > span').textContent;
+  equal(first.config.tier,min);
+  deepEqual(visible(),min===4?['K4','K5']:['K3','K4','K5']);
+  equal(ui.setPlayerTier(min-1),false);
+  equal(ui.setPlayerTier(6),false);
+  equal(ui.game,first);
+  first.remove(first.state.targets[0].id);
+  const count=first.state.targets.length;
+  ui.toggleFocus();
+  key('Digit1');first.step(61);draw();
+  equal(first.state.saber.tier,min);
+  swap(b,0,first.config.slots[2]);
+  const slots=first.config.slots;
+  equal(slots[2],'metalform');
+  match(get('pathHint').textContent,/再按 3 碎刃$/);
+  doesNotMatch(get('notice').textContent,/请按 3/);
+  if (branch==='metalcut') {
+    const handlers=draft.trialDelivery, held=first.state.saber;
+    try {
+      draft.trialDelivery={...handlers,advance:undefined};
+      equal(ui.setPlayerTier(5),false);
+      equal(ui.game,first);
+      equal(first.state.saber,held);
+      equal(first.config.tier,4);
+    } finally {draft.trialDelivery=handlers;}
+  }
+  ui.setTools({paused:true});
+  for(const tier of (min===4?[5,4]:[4,5,3])) {
+    const before=ui.game;
+    buttons[tier].onclick();
+    const game=ui.game, s=game.state;
+    ok(game!==before && before.state.paused);
+    equal(ui.trial.branchId,branch);
+    equal(ui.trial.tier,min);
+    equal(game.config.tier,tier);
+    equal(game.config.focus,false);
+    deepEqual(game.config.slots,slots);
+    ok(ui.paused);
+    equal(s.targets.length,count);
+    equal(s.inputSeq,0);
+    ok(!s.saber && !s.saberBreak && !s.practiceCast && !s.sequence);
+    equal(caption(),'试招阶位');
+    key('Space');
+    touch(b,2);game.step(41);draw();
+    equal(s.sequence.metalTier,tier);
+    equal(s.saber.tier,tier);
+    equal(s.saber.until-s.saber.since,1200);
+    equal(caption(),'持刀 10.0 秒');
+    game.step(20);draw();
+    equal(caption(),'持刀 9.9 秒');
+    match(get('pathHint').textContent,/再按 3 碎刃$/);
+    key('Space');
+    b.wait(125);draw();
+    equal(caption(),'持刀 9.9 秒');
+    buttons[tier].onclick();
+    equal(ui.game,game);
+    equal(ui.reloadConfig,original);
+  }
+  ui.endTrial();
+  equal(ui.game,host);
+  equal(host.config,original);
+  deepEqual([...b.storage],saved);
+  deepEqual(visible(),['K0','K1','K2','K3','K4','K5']);
+  equal(caption(),'阶位');
+}
+
+// The state timer shares world ticks with combat, including a slowed final
+// cue. A manual stab owns its break at local 28. A timeout needs no input.
+{
+  const b=browser(),{ui,get,key,draw}=b, game=choose(b,'metal','metalcut');
+  const caption=()=>get('playerTiers').querySelector(':scope > span').textContent;
+  key('Digit1');key('Digit2');waitForCue(b,2,true);
+  game.step(game.offer().left-1);b.expectCue(2,true);
+  const s=game.state;
+  ok(s.clock>s.tick);
+  equal(caption(),'持刀 '+(Math.ceil((s.saber.until-s.tick)/12)/10).toFixed(1)+' 秒');
+  key('KeyR');
+  swap(b,0,'attack');
+  key('Digit3');game.step(61);draw();
+  equal(get('pathHint').textContent,'持刀 · 2 → 1 · 再按 3 碎刃');
+  touch(b,2);
+  equal(game.offer(),null);
+  equal(get('pathHint').textContent,'碎刃 · 3');
+  game.step(28);draw();
+  ok(game.state.sequence.dismiss && game.state.saber);
+  game.step();draw();
+  ok(game.state.saberBreak.manual && !game.state.saber);
+  equal(caption(),'试招阶位');
+  game.step(10);draw();
+  equal(get('pathHint').textContent,'横冲长斩 · 3 → 2 → 1');
+  get('playerTiers').querySelectorAll('button')[5].onclick();
+  const clean=ui.game;
+  ok(!clean.state.saberBreak && !clean.state.saber);
+  key('Digit3');clean.step(61);
+  clean.step(clean.state.saber.until-clean.state.tick-1);draw();
+  equal(caption(),'持刀 0.1 秒');
+  clean.step();draw();
+  equal(caption(),'试招阶位');
+  equal(clean.state.saberBreak.manual,false);
+  equal(get('pathHint').textContent,'横冲长斩 · 3 → 2 → 1');
   ui.endTrial();
 }
 
@@ -247,18 +739,18 @@ for (const mode of ['free','growth']) {
 }
 
 let casts=0;
-for (const group of families) {
+for(const [api,groups,open] of [[draft,families,browser],[A,A.trials.list(),controls]])for(const group of groups){
   equal(group.branches[0].id,group.id);
   for (const row of group.branches) {
-    deepEqual(row.errors,[],row.id+' · '+row.errors.join(' / '));
+    deepEqual([...row.errors],[],row.id+' · '+row.errors.join(' / '));
     for (const reversed of [false,true]) {
-      const b=browser(), {ui,get,key}=b, original=ui.game;
+      const b=open(), {ui,get,key}=b, original=ui.game;
       const game=choose(b,group.id,row.id);
       const s=game.state;
       equal(game.config.trialId,group.id);
       equal(game.library,ui.trial.library);
       equal(game.library,A.libraryFor(game.config));
-      deepEqual(game.config.slots.slice(0,row.path.length),row.path);
+      deepEqual(game.config.slots.slice(0,row.path.length),[...row.path]);
       if (reversed) swap(b,0,game.config.slots[2]);
       const order=row.path.map(id=>game.config.slots.indexOf(id));
       const keys=order.map(i=>i+1).join(' → ');
@@ -275,7 +767,7 @@ for (const group of families) {
         equal(s.inputSeq,n+1,row.id);
         ok(button.classList.contains('fired'));
       }
-      equal(s.history.at(-1).routeId,row.path.length===1 ? null : 'skill.'+row.id,row.id);
+      equal(s.history.at(-1).routeId,row.path.length===1 ? null : 'skill.'+(row.targetId||row.id),row.id);
       ok(get('pathHint').textContent.includes(keys),row.id);
       equal(game.offer()?.rate<1,false);
       game.step(2);
@@ -285,10 +777,45 @@ for (const group of families) {
       equal(original.state.inputSeq,0);
       equal(A.skillLibrary,approved);
       equal(A.artLibrary,decisions);
-      if (!group.revision) ok(!approved.combo(row.id) && !approved.ability(row.id));
+      if (!group.revision) ok(!api.skillLibrary.combo(row.id) && !api.skillLibrary.ability(row.id));
       equal(b.storage.size,0);
       casts++;
     }
   }
 }
-console.log('Arena pending UI passed',families.length,'families,',casts,'manual keyboard/pointer casts and isolated restoration.');
+// Keep the empty drawer covered even while contributors have live work.
+{
+  const b=controls(),empty=loadFixture();
+  b.window.Arena.trials=empty.trials;
+  b.ui.open('skills');
+  deepEqual(decisionsIn(b),[]);
+  match(b.get('panelBody').innerHTML,/data-trial-empty[^>]*>待审核 · 暂无新招/);
+  doesNotMatch(b.get('panelBody').innerHTML,/data-review-group=/);
+}
+// Exercise every live page, including a partially filled last page.
+{
+  const b=controls(), queue=A.trials.batch();
+  b.ui.open('skills');
+  const shown=[];
+  for(let i=0;i<queue.pages;i++){
+    page(b,i);
+    const current=decisionsIn(b);
+    deepEqual(current,A.trials.batch({page:i}).items.map(row=>row.branchId));
+    shown.push(...current);
+  }
+  equal(shown.length,queue.total);equal(new Set(shown).size,queue.total);
+  if (!queue.total) match(b.get('panelBody').innerHTML,/data-trial-empty[^>]*>待审核 · 暂无新招/);
+  for (const row of decisions) if(!row.pendingRevision) {
+    ok(!shown.includes(row.id));
+    ok(!A.trials.prepare(row.id).ok);
+  }
+  for(const [group,ids] of [['wave03',wave],['contributions',pair],['fire',fireDrafts]]) {
+    const members=ids.filter(id=>shown.includes(id));
+    equal(Boolean(panelButton(b,groupButton(group))),members.length>0);
+    if(!members.length)continue;
+    click(b,groupButton(group));
+    deepEqual(decisionsIn(b),members);
+    doesNotMatch(b.get('panelBody').innerHTML,/data-review-page=|找不到待审核/);
+  }
+}
+console.log('Arena trial UI passed grouped navigation,',families.length,'fixture families,',casts,'manual casts, isolated restoration and',A.trials.batch().total,'live pending decisions.');

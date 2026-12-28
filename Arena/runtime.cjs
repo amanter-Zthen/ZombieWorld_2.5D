@@ -190,11 +190,23 @@ function parseRoutes(files, verify = false) {
 }
 
 function readRouteBatch(root = project) {
-  return parseRoutes(routeFiles(root));
+  const batch = parseRoutes(routeFiles(root));
+  if (batch.routes.length) checkRouteIds(batch, libraryMonitor(root)());
+  return batch;
 }
 
 function readRoutes(root = project) {
   return readRouteBatch(root).routes;
+}
+
+// Extensions share the player's gates and switches with learned skills.
+// Reserve the individual actions as well as the decision shown in the UI.
+function checkRouteIds({routes,sources}, library) {
+  if (!library) return;
+  for (const [i,row] of routes.entries()) {
+    if (library.reserved.has(row?.id))
+      throw Error('扩展配方标识与入库招式重复 · '+row.id+' · '+sources[i]+' · Arena/'+libraryFile);
+  }
 }
 
 // Keep compact, ordered identities for a window's starting catalog. Normalize
@@ -239,12 +251,39 @@ const libraryReader=vm.createContext({Arena:{approvedSkills:[]}}, {codeGeneratio
 vm.runInContext(fs.readFileSync(path.join(__dirname,artReader),'utf8'),libraryReader,
   {filename:artReader,timeout:1000});
 
+// A partly saved adapter can be valid JavaScript. Check its public export
+// and the literal release table without evaluating edits in the host. The
+// portable check exercises the actual handlers and their art dependencies.
+function checkDelivery(rows, shared, cache) {
+  const authored=rows.filter(row=>row.delivery==='authored');
+  if(!authored.length)return;
+  for(const name of trialScripts)if(!shared.includes(name))
+    throw Error('请先在 workspaces.json 登记 Arena/'+name);
+  const [delivery,trials]=trialScripts;
+  const code=name=>cache.get(name).text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'');
+  const source=code(delivery);
+  const api=/\.trialDelivery\s*=\s*(?:Object\.freeze\s*\(\s*)?\{([^}]*)\}/.exec(source)?.[1];
+  const hooks=new Set(api?.split(',').map(name=>name.trim().split(/\s*:\s*/)[0]));
+  const required=['has','input','advance','offer','step','revise','reset','fallback','stateFor','releaseFrame'];
+  if(authored.some(row=>row.abilities.some(def=>def.state)))required.push('heldOpener');
+  for(const key of required){
+    if(!hooks.has(key))throw Error('缺少街区判定处理器 '+key+' · Arena/'+delivery);
+  }
+  const cuts=/\bcuts\s*=\s*(?:Object\.freeze\s*\(\s*)?\{([^}]*)\}/.exec(source)?.[1] || '';
+  const available=new Set(Array.from(cuts.matchAll(/(?:^|,)\s*['"]?([\w-]+)['"]?\s*:\s*\d+/g),m=>m[1]));
+  for(const row of authored)for(const id of [row.id,...(row.linked || [])]){
+    if(!available.has(id))throw Error('缺少街区判定处理器 '+id+' · Arena/'+delivery);
+  }
+  if(!/\.skillProjection\.finalize\s*\(/.test(code(trials)))
+    throw Error('缺少入库招式装配步骤 · Arena/'+trials);
+}
+
 function libraryMonitor(root) {
   const app=path.join(root,'Arena'), cache=new Map();
   let previous;
   return verify=>{
     // Minimal host test pages with no visual registry have no library.
-    if(!previous && !fs.existsSync(path.join(app,artReader)))return;
+    if(!previous && !fs.existsSync(path.join(app,artReader)) && !fs.existsSync(path.join(app,libraryFile)))return;
     const hashes=new Map(), {samples,shared}=registeredModules(root);
     function read(name){
       if(name.startsWith('samples/') && !samples.has(name))
@@ -278,6 +317,7 @@ function libraryMonitor(root) {
     // Watch every registered sample, including pending studies. Only the
     // approval file can put a record into the separate approved index.
     for(const name of new Set([artReader,skillReader,...shared,...samples]))read(name);
+    checkDelivery(rows,shared,cache);
     const bodies=new Set(catalog.catalog.abilities.filter(a=>a.kind==='body').map(a=>a.id));
     const abilities=new Map();
     for(const row of rows)for(const def of row.abilities){
@@ -287,31 +327,42 @@ function libraryMonitor(root) {
         throw Error(row.title+' · 请核对单招绑定 '+def.id);
       abilities.set(def.id,{row,tier:def.tier});
     }
-    const paths=new Set();
-    const index=new Map();
+    const index=new Map(), reserved=new Set(abilities.keys());
     for(const row of rows){
+      if(row.delivery==='trial')throw Error(row.title+' · 试招判定不得用于入库招式 · Arena/'+libraryFile);
+      reserved.add(row.id);
+      for(const id of row.linked || [])reserved.add(id);
       const files=new Set([row.source,...row.dependencies].map(f=>f.slice('Arena/'.length)));
       files.add(artReader);
       files.add(skillReader);
-      if(row.kind==='combo'){
-        const key=row.path.join('/');
-        if(paths.has(key))throw Error(row.title+' · 连招按键顺序重复');
-        paths.add(key);
-        for(const id of row.path){
+      const setup=row.delivery==='authored' && row.abilities.find(def=>def.state);
+      if(row.kind==='combo')for(const recipe of [row,...(row.combos || [])]){
+        if(setup && recipe.path[0]!==setup.id)throw Error(recipe.title+' · 缺少起手状态 '+setup.id);
+        for(const id of recipe.path){
           if(bodies.has(id))continue;
           const owner=abilities.get(id);
-          if(!owner || owner.row.element!==row.element || owner.tier>parseInt(row.tier,10))
-            throw Error(row.title+' · 请核对单招来源和阶位 '+id);
+          if(!owner || owner.row.element!==row.element || owner.tier>parseInt(recipe.tier,10))
+            throw Error(recipe.title+' · 请核对单招来源和阶位 '+id);
+          // Apply the browser's handoff rule before offering a hot reload.
+          // Only the trusted registry reader runs in this process.
+          const issue=libraryReader.Arena.deliveryIssue(
+            {id:recipe.id,ownerId:row.id,delivery:row.delivery},
+            {id,ownerId:owner.row.id,delivery:owner.row.delivery});
+          if(issue)throw Error(recipe.title+' · '+issue);
           files.add(owner.row.source.slice('Arena/'.length));
         }
       }
-      for(const name of files)if(!hashes.has(name))read(name);
+      for(const name of files){
+        if(!hashes.has(name))read(name);
+        if(row.delivery==='authored' && !cache.get(name).text.trim())
+          throw Error(row.title+' · 招式文件为空 · Arena/'+name);
+      }
       index.set(row.id,{source:row.title,digest:hash(JSON.stringify([row,Array.from(files,f=>hashes.get(f))]))});
     }
     const revision=hash(JSON.stringify([...hashes]));
     if(previous?.revision===revision)return previous;
     for(const name of cache.keys())if(!hashes.has(name))cache.delete(name);
-    previous={revision,hashes,index};
+    previous={revision,hashes,index,reserved};
     return previous;
   };
 }
@@ -330,7 +381,9 @@ function routeMonitor(root = project) {
           files.every(f => previous.get(f.source) === f)) return cached;
       retry = false;
       previous = new Map(files.map(f => [f.source, f]));
-      const {routes, sources} = parseRoutes(files, verify);
+      const batch = parseRoutes(files, verify);
+      checkRouteIds(batch, library);
+      const {routes, sources} = batch;
       if (cached?.library===library && cached?.routes?.length === routes.length &&
           routes.every((row,i) => row === cached.routes[i] && sources[i] === cached.sources[i])) return cached;
       const index = routeIndex(routes, sources);
@@ -362,10 +415,15 @@ function bootstrap(root, token, routeSnapshot, confirmed, hostSession) {
   return JSON.stringify(data).replaceAll('<', '\\u003c');
 }
 
-function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, confirmed = false, hostSession} = {}) {
+function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, confirmed = false, hostSession,
+    verifyLibrary = false} = {}) {
   if (desktop && (!token || !/^[a-zA-Z0-9_-]{22,}$/.test(nonce || '')))
     throw Error('Missing desktop session');
   if (desktop) routeSnapshot ??= routeMonitor(root)();
+  // An offline handout verifies the same dependencies without importing
+  // optional desktop routes, local field files or launch credentials.
+  const library=desktop ? routeSnapshot.library : verifyLibrary ? libraryMonitor(root)(true) : undefined;
+  if(verifyLibrary && !library)throw Error('Missing Arena/'+libraryFile+' and Arena/'+artReader);
   const app = path.join(root, 'Arena');
   const read = name => {
     const file = path.join(app, name);
@@ -399,7 +457,7 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
       const name = /^\s+src="([^"]+)"\s*$/.exec(attrs)?.[1];
       if (!name || body.trim() || scripts.has(name) ||
           !(legacy.has(name) || /^(core|ui)\/[\w-]+\.js$/.test(name) ||
-            name===libraryFile || /^content\/(tags|routes|field|shelf|art-library|skill-library)\.js$/.test(name) ||
+            name===libraryFile || /^content\/(tags|routes|field|shelf|intent|art-library|skill-library)\.js$/.test(name) ||
             samples.has(name)))
         throw Error('Unexpected Arena script');
       scripts.add(name);
@@ -410,10 +468,10 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
         injected = true;
       }
       const source = read(name);
-      const expected=desktop && routeSnapshot.library?.hashes.get(name);
-      if(desktop && routeSnapshot.library && !expected && (samples.has(name) || trialScripts.includes(name)))
-        throw Error('Registration changed during assembly');
-      if(expected && hash(source)!==expected)throw Error('Library changed during assembly');
+      const expected=library?.hashes.get(name);
+      if(library && !expected && (samples.has(name) || trialScripts.includes(name)))
+        throw Error('Registration changed during assembly: '+name);
+      if(expected && hash(source)!==expected)throw Error('Library changed during assembly: '+name);
       // Verify the exact strings being sent, even if a save landed after the
       // scan. A fresh launch with rejected JSON still gets the built-in page.
       if (desktop && catalogSources.has(name) && (modules.next().value !== name ||
@@ -426,23 +484,28 @@ function bundle(root = project, {desktop = false, token, nonce, routeSnapshot, c
     throw Error('Incomplete Arena page');
   if(scripts.has(libraryFile) || scripts.has(skillReader)){
     const order=[...scripts], i=order.indexOf(skillReader);
-    if(i<1 || order[i-1]!=='core/sequence.js' || order[i+1]!=='core/practice.js' ||
+    const preflight='core/authoring.js', first=scripts.has(preflight)?i-1:i;
+    if(first<1 || shared.includes(preflight)!==scripts.has(preflight) ||
+       (first!==i && order[first]!==preflight) || order[first-1]!=='core/sequence.js' || order[i+1]!=='core/practice.js' ||
        !scripts.has(libraryFile) || !scripts.has(artReader) ||
        order.indexOf(libraryFile)>order.indexOf(artReader) || order.indexOf(artReader)>=i)
-      throw Error('Unexpected Arena skill library order');
+      throw Error('Unexpected Arena skill library order in Arena/index.html: '+[libraryFile,artReader,skillReader].join(', '));
   }
   // Older distributions may have no trial scripts or just delivery. A
   // registered trial picker always needs delivery first, before the UI.
   if(trialScripts.some(name=>shared.includes(name) || scripts.has(name))){
     const order=[...scripts], i=order.indexOf('core/practice.js');
-    if(i<0 || order.slice(0,i).some(name=>name.startsWith('ui/')) ||
+    const revisions='core/revisions.js';
+    if(i<0 || shared.includes(revisions)!==scripts.has(revisions) ||
+       (scripts.has(revisions) && order[i+1+trialScripts.length]!==revisions) ||
+       order.slice(0,i).some(name=>name.startsWith('ui/')) ||
        !shared.includes(trialScripts[0]) || trialScripts.some((name,j)=>
          shared.includes(name)!==scripts.has(name) || (scripts.has(name) && order[i+1+j]!==name)))
-      throw Error('Unexpected Arena trial script order');
+      throw Error('Unexpected Arena trial script order in Arena/index.html: '+trialScripts.join(', '));
   }
-  if(desktop && routeSnapshot.library){
-    for(const name of routeSnapshot.library.hashes.keys()){
-      if(!scripts.has(name))throw Error('Missing library dependency: '+name);
+  if(library){
+    for(const name of library.hashes.keys()){
+      if(!scripts.has(name))throw Error('Missing library dependency in Arena/index.html: '+name);
     }
   }
   return {html, revision: hash(html).slice(0, 16)};

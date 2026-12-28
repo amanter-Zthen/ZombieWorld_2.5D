@@ -12,9 +12,14 @@
     stepSpeed:1.5, returnDelay:144, elementCap:2, seed:7, Hz:120
   };
 
+  // The native input owns assistance. A pose, a hit shape or an elemental
+  // move borrowing the same strike does not inherit locomotion. Use the
+  // same acquisition envelope for every roll, measured in body spacings.
+  const meleeApproach=Object.freeze({mode:'pursuit',extraBodies:1,stopBodies:1.65,
+    halfAngle:48,neutralHalfAngle:52,lateralCost:.25,crowdLateralRadii:.5,marginRadii:.125});
   const abilities = [
     {id:'dash',   name:'位移', storyId:'BP-DASH', kind:'body',    outcomes:['rush','slide']},
-    {id:'attack', name:'攻击', storyId:'BP-ATK',  kind:'body',    outcomes:['punch','kick','sweep']},
+    {id:'attack', name:'攻击', storyId:'BP-ATK',  kind:'body',    outcomes:['punch','kick','sweep'],approach:meleeApproach},
     {id:'jump',   name:'跳跃', storyId:'BP-JUMP', kind:'body',    outcomes:['jump']},
     {id:'fire',   name:'火焰', storyId:'E-04',    kind:'element', outcomes:['spray']},
     {id:'wind',   name:'风系', storyId:'E-06',    kind:'element', outcomes:['gust']},

@@ -23,7 +23,7 @@ const data = response => JSON.parse(boot.exec(response.body)[1]);
 const sources = html => Array.from(html.matchAll(/<script(?: nonce="([^"]+)")?>([\s\S]*?)<\/script>/g));
 
 function manifest(root, scripts) {
-  const requires=scripts.map(name=>'Arena/'+name);
+  const requires=scripts.map(name=>path.posix.join('Arena',name));
   fs.writeFileSync(path.join(root,'workspaces.json'), JSON.stringify({
     schema:'zombie-workspaces/1',tasks:{engine:{requires}}
   }));
@@ -33,6 +33,7 @@ function client(serve, page, pathname = '/', {storage, setup} = {}) {
   let tick, hide, ready, removed = false;
   const calls = [], events = [];
   const sandbox = {
+    structuredClone,
     sessionStorage: storage,
     location: {search:new URL(pathname, origin).search, replace(url) { this.next = url; }},
     history: {replaceState(a,b,url) { sandbox.location.search = new URL(url, origin).search; }},
@@ -69,6 +70,151 @@ function client(serve, page, pathname = '/', {storage, setup} = {}) {
   ready?.();
   sandbox.ArenaDesktop.listen(event => events.push(event));
   return {sandbox, calls, events, tick: () => tick(), hide: persisted => hide({persisted}), ended: () => !tick};
+}
+
+// Use the real engine in a disposable desktop page. Removing one decision
+// here gives us a playable draft even when the shipped review list is empty.
+async function checkAdmissions(root) {
+  const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8');
+  const write=(name,text)=>{
+    const file=path.join(root,'Arena',name);
+    assert(file.startsWith(root+path.sep),'Fixture path escaped the temporary root');
+    fs.mkdirSync(path.dirname(file),{recursive:true});
+    fs.writeFileSync(file,text);
+  };
+  const scripts=JSON.parse(read('../workspaces.json').replace(/^\uFEFF/,'')).tasks.engine.requires
+    .filter(name=>name.endsWith('.js') && name!=='Arena/desktop-client.js')
+    .map(name=>path.posix.relative('Arena',name));
+  for(const name of [...scripts,'desktop-client.js'])write(name,read(name));
+  scripts.push('ui/test.js');
+  write('ui/test.js','');
+  write('ui/test.css','body{}');
+  write('index.html','<link rel="stylesheet" href="ui/test.css">'+scripts.map(src=>'<script src="'+src+'"></script>').join(''));
+  for(const folder of ['Maps','Enemies','Encounters'])fs.mkdirSync(path.join(root,'Field',folder),{recursive:true});
+  manifest(root,scripts);
+  const location='content/library/approved.js', source=read(location);
+  const rows=JSON.parse(source.slice(source.indexOf('['),source.lastIndexOf(']')+1));
+  const submit=list=>write(location,'globalThis.Arena.approvedSkills = '+JSON.stringify(list)+';');
+  const scan=routeMonitor(root), initial=scan(), serve=handler(null,root);
+  assert(!initial.routeError,initial.routeError);
+  assert.deepEqual([...initial.library.index.keys()],rows.map(row=>row.id));
+  const delivery='core/trial-delivery.js', trials='core/trials.js';
+  for(const [name,changes] of [[delivery,rows.filter(row=>row.delivery==='authored').map(row=>row.id)],
+    ['samples/fire.js',['cinder','kiln','geyser','updraft','emberstock']],
+    ['samples/emberstock.js',['emberstock']],
+    ['samples/kiln.js',['kiln','updraft']],['samples/lance.js',['lance','edgecall']],['samples/metal.js',['metal']]]){
+    write(name,read(name)+'\n// independent source edit');
+    const edited=scan();
+    assert(!edited.routeError,edited.routeError);
+    assert.deepEqual([...edited.library.index].filter(([id,item])=>item.digest!==initial.library.index.get(id).digest)
+      .map(([id])=>id),changes,name+' affected decisions');
+    write(name,read(name));
+    assert.equal(scan().routeTag,initial.routeTag);
+  }
+  const broken=structuredClone(rows), metal=broken.find(row=>row.id==='metal');
+  const cut=metal.combos.find(recipe=>recipe.id==='metalcut');
+  cut.tier=2;
+  submit(broken);
+  assert.match(scan().routeError,/阶位 metalform/);
+  cut.tier=4;
+  cut.path=metal.path;
+  submit(broken);
+  assert.match(scan().routeError,/顺序重复/);
+  // Same tier and element alone do not make a legacy strike able to
+  // consume a live equipment state. Keep the last usable set intact.
+  const invalidStrike={id:'false-join',title:'试装接续',kind:'combo',element:'E-01',tier:3,
+    path:['dash','metalform'],street:['start','metalform','jump'],source:'metal',extras:[]};
+  submit([...rows,invalidStrike]);
+  const mismatch=scan();
+  assert.match(mismatch.routeError,/metalform.*false-join|false-join.*metalform/);
+  assert.equal(call(serve,'/?routes='+initial.routeTag).status,204);
+  assert.throws(()=>bundle(root,{verifyLibrary:true}),/metalform.*false-join|false-join.*metalform/);
+  write(location,source);
+  assert.equal(scan().routeTag,initial.routeTag);
+  submit(rows.map(row=>row.id==='briar' ? {...row,delivery:'trial'} : row));
+  assert.match(scan().routeError,/试招判定.*approved\.js/);
+  write(location,source);
+  const route='samples/routes/test.json';
+  const example=JSON.parse(read('samples/routes/README.md').match(/\x60{3}json\s+([\s\S]*?)\x60{3}/)[1]);
+  const portable=bundle(root,{verifyLibrary:true}).revision;
+  for(const id of ['metal','metalform','metalcut','quake']){
+    write(route,JSON.stringify({...example,id}));
+    const error=scan().routeError;
+    assert(error.includes(id) && error.includes(route) && error.includes(location),error);
+    assert.throws(()=>readRouteBatch(root),/入库招式重复/);
+  }
+  assert.equal(bundle(root,{verifyLibrary:true}).revision,portable,'Desktop route leaked into the offline handout');
+  write(route,'[]');
+  const storage={getItem(){return this.raw;},setItem(_,value){this.raw=value;},removeItem(){delete this.raw;}};
+  const open=address=>client(serve,call(serve,address),address,{storage,setup(w){
+    const game=w.Arena.create({config:{mode:'free',guided:true}});
+    w.ArenaUI={game,configure:game.configure,notify:assert.fail};
+  }});
+  const session=open('/'), A=session.sandbox.Arena;
+  assert(!A.libraryError,A.libraryError);
+  assert.equal(A.skillLibrary.combo('metalcut').tier,4);
+  const live=session.sandbox.ArenaUI.game, slots=['attack','dash','cindercoat'];
+  live.configure({tier:4,slots,learnedRoutes:{cinderdash:false}});
+  assert(live.press(2));
+  live.step(44);
+  live.pause(true);
+  const before=JSON.stringify([live.state,live.tape()]);
+  for(const [name,replacement,key] of [
+    [delivery,read(delivery).replace('metalcut:','removed:'),'metalcut'],
+    [delivery,read(delivery).replace('step,reset,','step,'),'reset'],
+    [trials,'// incomplete save',trials],
+    ['samples/fire.js','','samples/fire.js'],
+    [delivery,null,delivery],['samples/fire.js',null,'samples/fire.js']
+  ]){
+    if(replacement===null)fs.unlinkSync(path.join(root,'Arena',name));
+    else write(name,replacement);
+    await session.tick();
+    const failure=session.events.at(-1);
+    assert(!failure.changed && failure.message.includes(name) && failure.message.includes(key),failure.message);
+    assert.equal(await session.sandbox.ArenaDesktop.refresh(),false);
+    assert.throws(()=>bundle(root,{verifyLibrary:true}),error=>error.message.includes(name) && error.message.includes(key));
+    assert.equal(call(serve,'/?routes='+initial.routeTag).status,204);
+    assert.equal(JSON.stringify([live.state,live.tape()]),before);
+    write(name,read(name));
+    assert.equal(scan(true).routeTag,initial.routeTag);
+  }
+  manifest(root,scripts.filter(name=>name!==delivery));
+  assert.match(scan().routeError,/workspaces.json.*trial-delivery/);
+  manifest(root,scripts);
+  submit(rows.filter(row=>row.id!=='metal').map(row=>row.id==='briar' ? {...row,pendingRevision:true} : row));
+  await session.tick();
+  const next=session.events.at(-1);
+  assert(next.changed && next.summary.includes('metal') && next.summary.includes('briar'),next.message);
+  assert(await session.sandbox.ArenaDesktop.refresh());
+  assert(session.sandbox.ArenaDesktop.apply(next.revision));
+  const address=session.sandbox.location.next;
+  const draft=open(address), B=draft.sandbox.Arena;
+  const restored=draft.sandbox.ArenaUI.game.config;
+  assert.deepEqual(Array.from(restored.slots),slots);
+  assert.equal(restored.learnedRoutes.cinderdash,false);
+  assert(!B.skillLibrary.combo('metalcut') && !B.skillLibrary.ability('metalform'));
+  const revision=B.trials.prepare('briar','briarbind');
+  assert(revision.ok && revision.revision,revision.errors.join(' / '));
+  assert(revision.library.ability('briarbind').trial && !B.skillLibrary.ability('briarbind').trial);
+  const plan=B.trials.prepare('metal','metalstrike');
+  assert(plan.ok,plan.errors.join(' / '));
+  const street=B.create(), review=B.createTrial(street,plan), t=review.game;
+  assert(t.press(0));
+  for(let i=0;i<120 && !t.offer()?.keys.includes(1);i++)t.step();
+  assert(t.press(1));
+  assert.equal(t.state.practiceCast.routeId,'skill.metalstrike');
+  assert.throws(()=>B.validateTape(t.tape()));
+  review.dispose();
+  assert.equal(street.library,B.skillLibrary);
+  assert.equal(JSON.stringify([live.state,live.tape()]),before);
+  write(route,JSON.stringify({...example,id:'metalcut'}));
+  assert(!scan().routeError);
+  write(location,source);
+  assert.match(scan().routeError,/入库招式重复.*metalcut/);
+  write(route,'[]');
+  assert.equal(scan().routeTag,initial.routeTag);
+  draft.hide(false);
+  session.hide(false);
 }
 
 // A confirmed visual registration and its street bindings travel in the
@@ -831,6 +977,7 @@ async function launchChecks() {
 async function run() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-host-'));
   try {
+    await checkAdmissions(path.join(root,'admissions'));
     await checkLibrary(path.join(root,'library'));
     await checkFixtures(root);
     await launchChecks();

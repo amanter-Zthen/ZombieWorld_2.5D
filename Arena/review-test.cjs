@@ -243,11 +243,28 @@ function checkWind(id,cut){
   }
   D.apply(id,null);
 }
-// Include linked singles even when the gallery keeps them under a parent.
+// Protect the original 11 decisions, 15 recipes and 12 singles in order.
+// Preserve the admission order across batches, including both mixed source groups.
+const original={
+  decisions:['rising','falling','drive','orb','briar','thunder','tide','strata','metal','cinder','windstep'],
+  combos:['rising','falling','drive','briar','thunder','tide','strata','metal','metalstrike','metalcut',
+    'cinder','cinderjump','cinderstrike','cinderdash','windstep'],
+  singles:['quake','windpunch','orb','briarbind','thunderseed','thunderfall','tidecall','stratalift',
+    'stratabreak','metalform','cindercoat','windstepbase']
+};
 const approved=new Map(A.artLibrary.map(row=>[row.id,row]));
 assert.equal(approved.size,A.artLibrary.length,'duplicate visual approval');
+assert.equal(approved.size,27);
+assert.deepEqual([...approved.keys()],[...original.decisions,'reed','wake','thorn','pulse','kiln','fault','crag','stormorb','rootrun','lance','vault','edgecall','geyser','breaker','updraft','emberstock']);
 assert.deepEqual([...A.skillLibrary.errors],[]);
-assert.deepEqual(Array.from(A.skillLibrary.combos,c=>c.id),[...approved.values()].filter(r=>r.kind==='combo').map(r=>r.id));
+const routes=[...approved.values()].filter(r=>r.kind==='combo').flatMap(r=>[r,...r.combos||[]]);
+const singles=[...approved.values()].flatMap(r=>[...r.abilities]);
+assert.equal(new Set(routes.map(r=>r.id)).size,23);
+assert.equal(new Set(singles.map(r=>r.id)).size,20);
+assert.deepEqual(routes.map(r=>r.id),[...original.combos,'wake','thorn','pulse','crag','rootrun','vault','breaker','updraft']);
+assert.deepEqual(singles.map(r=>r.id),[...original.singles,'reed','kiln','fault','stormorb','lance','edgecall','geyser','emberstock']);
+assert.deepEqual(Array.from(A.skillLibrary.combos,c=>c.id),routes.map(r=>r.id));
+assert.deepEqual(Array.from(A.skillLibrary.abilities,a=>a.id),singles.map(a=>a.id));
 for(const id of Object.keys(studies))assert(approved.has(id),id+' missing from the library');
 const scripts=Array.from(index.matchAll(/<script src="([^"]+)"/g),m=>'Arena/'+m[1]);
 const performances=new Set();
@@ -257,16 +274,38 @@ for(const row of approved.values()){
     assert.equal(scripts.filter(src=>src===file).length,1,row.id+' needs one copy of '+file);
   }
   performances.add(row.id);
-  for(const {id} of row.abilities)assert.equal(A.skillLibrary.ability(id)?.ownerId,row.id,id+' learned source');
-  for(const {single} of A.arts[row.id]?.inputSources||[]){
-    if(single)assert(row.linked?.includes(single),row.id+' missing linked single '+single);
+  for(const {id,tier,finish} of row.abilities){
+    const single=A.skillLibrary.ability(id);
+    assert.deepEqual([single.ownerId,single.studyId,single.tier,single.acceptedRevision],
+      [row.id,finish?row.id:id,tier,row.acceptedRevision],id+' learned source');
+  }
+  if(row.kind==='combo')for(const {id,title,path,tier} of [row,...row.combos||[]]){
+    const combo=A.skillLibrary.combo(id);
+    assert.deepEqual([combo.ownerId,combo.studyId,combo.title,combo.tier,combo.acceptedRevision,...combo.path],
+      [row.id,id,title,tier,row.acceptedRevision,...path],id+' playable recipe');
+    if(id!==row.id)assert(row.linked.includes(id),id+' missing linked combo');
+  }
+  for(const {single,ability} of A.arts[row.id]?.inputSources||[]){
+    if(single && row.kind==='single')assert.equal(single,row.id,row.id+' must bind its own single');
+    else if(single)assert(row.linked?.includes(single),row.id+' missing linked single '+single);
+    if(ability){
+      // An external single keeps its own source, including a finisher such as quake.
+      const base=A.skillLibrary.ability(ability);
+      assert(base && !base.trial && approved.has(base.ownerId) && base.ownerId!==row.id,
+        row.id+' needs an independently approved source for '+ability);
+      assert.equal(base.element,row.element,row.id+' borrows a different element');
+      assert(base.tier<=row.tier && row.dependencies.includes(base.source) && !row.linked?.includes(ability),
+        row.id+' invalid borrowed single '+ability);
+    }
   }
   assert.equal(new Set(row.linked).size,row.linked?.length||0,row.id+' duplicate linked study');
   for(const child of row.linked||[]){
+    assert(!approved.has(child) && !performances.has(child),child+' has multiple decisions');
     assert.equal(A.arts[child]?.parent,row.id,child+' has the wrong parent');
     performances.add(child);
   }
 }
+assert.equal(performances.size,41,'27 decisions and 14 linked studies');
 let frameCount=0;
 for(const id of performances){
   const expected=Object.hasOwn(studies,id)?studies[id]:undefined;
@@ -291,7 +330,10 @@ for(const id of performances){
     const report=A.artInputs.inspect(id);
     assert.equal(report.status,'complete',id+' '+report.issues.join(' / '));
     const row=approved.get(id),art=A.arts[id];
-    if(row)assert.deepEqual([art.title,art.element,art.tier,art.kind],[row.title,row.element,row.tier,row.kind],id);
+    if(row){
+      assert.deepEqual([art.title,art.element,art.tier,art.kind],[row.title,row.element,row.tier,row.kind],id);
+      assert.deepEqual(Array.from(report.rows,r=>r.abilityId),[...row.path],id+' review input order');
+    }
   }
   if(id==='orb'){
     assert(list.length>=6,'standalone gather, flight, impact and trailing eddies');

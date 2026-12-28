@@ -140,6 +140,9 @@
     Object.hasOwn(studies,id) ? studies[id] : undefined;
   const rootAt = (study,t) => ({x:travel(study.x,t),
     z:study.z ? Math.max(0,travel(study.z,t)) : study.air ? flight(t,...study.air) : 0});
+  // Alternative footwork drives physical motion only. The visual projection
+  // continues to use the common track plus the collision-corrected history.
+  const strideAt = (study,index,t) => travel(study.strides[index],t);
 
   // Rehearsal plays the accepted inputs at their authored beats. The order
   // within this cut matters even when a linked two-key branch ends on key 3.
@@ -278,5 +281,5 @@
     }
     return {frames, timeline, join, contact, peak, config, beats, inputs};
   }
-  A.sequence = Object.freeze({cut, remapCursor, studyFor, rootAt, actionAt, projectileAt});
+  A.sequence = Object.freeze({cut, remapCursor, studyFor, rootAt, strideAt, actionAt, projectileAt});
 })();

@@ -201,7 +201,7 @@
     return {q,dx,dy,native:1};
   };
 
-  function dummy(c, p, tick) {
+  function dummy(c, p, tick, charge) {
     // The trapped shoulder keeps its authored lean after the hit flash.
     // Keep the real knockback direction and timer intact for physics.
     const track = p.reaction?.trialControl;
@@ -212,6 +212,11 @@
     const recoil = unit(p.flash / 23), land = unit(p.recover / 14);
     const give = Math.sin((1 - land) * 1.4 * Math.PI + .4) * land;
     const pivot = 18 * air;
+    // Only the upper body vibrates. Keep the base at its collision point,
+    // and the phase on the simulation clock so paused redraws agree.
+    const tension = charge?.get(p.id) ?? 0;
+    const shiver = tension && !p.tags?.['tag:invulnerable'] && !p.control ?
+      tension * (.043 * Math.sin(tick * .86 + p.y * .17) + .022 * Math.sin(tick * 1.43 + p.x * .11)) : 0;
     c.save();
     if (p.bury > 0) {
       // Clip at the original street plane before lowering the body. Its
@@ -223,7 +228,7 @@
     // Idle spring pivots around the fixed base. No world displacement or
     // change to projectile aim. The impact pose takes full control on hit.
     const sway = p.control ? 0 : .052 * Math.sin(tick * .066 + p.x * .025) * (1 - unit(air + recoil + land));
-    c.rotate(sway + dx * (.55 * air + .21 * recoil - .23 * give));
+    c.rotate(sway + shiver + dx * (.55 * air + .21 * recoil - .23 * give));
     c.scale(1 + .13 * give, 1 - .24 * give - dy * .08 * recoil);
     if (p.z > 0 && p.roll) {
       // The figure's center sits 18 px above its base. Keep the ordinary
@@ -255,8 +260,15 @@
     }
   }
 
-  function marker(c, p, tick) {
+  function marker(c, p, tick, q) {
+    // All four metal branches share the overhead draw. Clear the raised
+    // hand and the descending light, then restore the marker at ready.
+    const raising = q?.live && !q.dismiss && q.t<60 &&
+      (q.id==='metal' || A.arts?.[q.id]?.parent==='metal');
+    const alpha = raising ? unit(Math.max(22-q.t,q.t-54)/6) : 1;
+    if (!alpha) return;
     c.save();
+    if (alpha<1) c.globalAlpha*=alpha;
     c.translate(p.x, Math.max(5, p.y - p.z - 53 + 1.2 * Math.sin(tick * .043)));
     c.beginPath();
     c.moveTo(-5, -2); c.lineTo(0, 3); c.lineTo(5, -2); c.closePath();
@@ -582,8 +594,8 @@
     }
   }
 
-  function actor(c, p, a, tick, hit, guided = false, reviewId, sequence) {
-    if (p.visualId === 'city-target') return dummy(c, p, tick);
+  function actor(c, p, a, tick, hit, guided = false, reviewId, sequence, charge) {
+    if (p.visualId === 'city-target') return dummy(c, p, tick, charge);
     const m = a && motion(a.motionId), o = a && outcome(a.outcomeId);
     const join = guided && a && (reviewId ? A.joins.read(reviewId,sequence?.live) : study(a)), dash = m && (m.role === 'rush' || m.role === 'slide');
     const showTrail = !join || join.effects.includes('trail');
@@ -594,6 +606,10 @@
       : showTrail && (old.outcomeId === 'rush' || old.outcomeId === 'slide'));
     function layer(behind) {
       if (carry) release(c, old, old.shape, tick - old.tick, behind);
+      // The study borrows the active frames and footprint of a catalog
+      // attack. Its own material passes already draw the visible strike.
+      if (sequence?.live && a.routeId===sequence.id &&
+          A.arts?.[sequence.id]?.study?.strike===a.outcomeId) return;
       if (dash ? !showTrail : join && !join.effects.includes('strike')) return;
       if (sequence?.id === 'falling' && !dash) {
         if (behind) A.diveFX.wave(c,p,sequence);
@@ -612,7 +628,7 @@
     if (a) layer(false);
   }
 
-  function guides(c, s, hit) {
+  function guides(c, s, current) {
     const {bounds:b, props} = s.map;
     c.save();
     c.strokeStyle = '#ffe08b'; c.lineWidth = 1;
@@ -625,7 +641,9 @@
         c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x, p.y - p.z); c.stroke();
       }
     }
-    if (hit) {
+    const shapes = !current ? [] : s.shapes?.length && s.shapes[0] === current ? s.shapes : [current];
+    for (const hit of shapes) {
+      c.save();
       c.translate(hit.x, hit.y); c.rotate(Math.atan2(hit.dy, hit.dx));
       c.beginPath();
       if (hit.shape === 'lane') c.rect(0, -hit.width, hit.reach, hit.width * 2);
@@ -638,6 +656,7 @@
       } else c.arc(0, 0, hit.reach, 0, TAU);
       c.fillStyle = hit.tint + '30'; c.fill();
       c.strokeStyle = hit.tint; c.setLineDash([]); c.lineWidth = 1.4; c.stroke();
+      c.restore();
     }
     c.restore();
   }
@@ -699,13 +718,15 @@
     const cut=A.sequence.studyFor(id);
     if(!cut)return;
     const t=60+(s.tick-item.since)%60, d=A.sequence.rootAt(cut,t).x-cut.x[0][1];
-    const guardPose=from ? A.performance.frame(p,from) :
+    const pose=s.sequence || from;
+    const guardPose=pose ? A.performance.frame(p,pose) :
       A.nativePose(p,s.action,s.tick,guided && study(s.action));
     const {dx,dy}=guardPose;
     const sequence={id,t,dx,dy,guard:true,guardPose,trial:true,live:true,castId:item.castId,
       originX:p.x-d*dx,originY:p.y-d*dy,corrections:[],confirmedTargets:[],
       contact:cut.contact,peak:cut.peak,worldTick:s.tick,worldRate:1,
       variant:item.variant??0,from,saber:s.saber,coat:s.coat};
+    if(id==='metalform')sequence.metalTier=item.tier??3;
     return {sequence,player:p,targets:[],map:s.map,tick:s.tick};
   }
 
@@ -774,9 +795,15 @@
     const art = s.sequence && A.arts?.[reviewId];
     const worldTick = s.sequence?.worldTick ?? s.tick;
     const guided = !!((game.config?.guided ?? s.guided) && A.joins);
-    const visible = f => !guided || s.practiceId || f.type==='immune' ||
+    // Dust, impacts and landing rings belong to the live cast too. A
+    // detached landing can outlast the sequence that owns the body.
+    const visible = f => !guided || s.practiceId || s.sequence?.live || f.type==='immune' ||
+      s.tails?.some(t=>t.sequence.live && t.sequence.id===f.routeId) ||
       A.joins.read(f.routeId || reviewId)?.effects.includes(f.type==='dust'?'trail':f.type) !== false;
     const player = projected(s.player), actors = [...s.targets.map(projected), player];
+    const caught = art?.element==='E-07' && s.sequence.gather?.targets;
+    const charge = caught?.length && !reducedMotion?.matches ?
+      new Map(caught.map(t=>[t.targetId,unit(t.strength)])) : null;
     // Scene picking and its DOM target marker use untransformed ground coordinates.
     const inspect = debug || (globalThis.ArenaUI?.game === game && globalThis.ArenaUI.panel === 'scene');
     const amount = streetFocus(game,inspect);
@@ -800,12 +827,21 @@
     // A branch or current may curl around the target as well as the player.
     // Put the back pass under both bodies, leaving legacy wind at player depth.
     const from=returnPose(s,player,guided);
-    const saber=!s.sequence && s.saber && equipment(s,player,'metalform',s.saber,from,guided);
-    const coat=!s.sequence && s.coat && s.tick<s.coat.until && equipment(s,player,'cindercoat',s.coat,from,guided);
+    // Each family paints its own equipment during a cast. Other active
+    // equipment still follows the visible pose, including across families.
+    const family=art?.parent || s.sequence?.id;
+    const saber=family!=='metal' && s.saber && (s.saber.until==null || s.tick<s.saber.until) &&
+      equipment(s,player,'metalform',s.saber,from,guided);
+    const coat=family!=='cinder' && s.coat && s.tick<s.coat.until && equipment(s,player,'cindercoat',s.coat,from,guided);
+    const rack=(s.emberStock || s.emberSpends?.length) && A.arts?.emberstock;
     function effects(front) {
       if(s.tails)for(const tail of s.tails)tailPass(c,s,tail,front,actors);
       if(coat)A.direction.studyPass(c,player,coat,front);
-      if(saber)A.direction.studyPass(c,player,saber,front);
+      if(typeof rack?.reserve==='function'){
+        c.save();
+        try { rack.reserve({c,p:player,s,front},s.emberStock??null); }
+        finally { c.restore(); }
+      }
       if (art) A.direction.studyPass(c,player,s,front,actors);
       for (const sequence of s.vines || []) {
         if (sequence.vine === s.sequence?.vine) continue;
@@ -814,14 +850,26 @@
     }
     effects(false);
     const rows = s.map.props.map(prop => ({prop, depth:prop.y + prop.h}));
+    // The fragments keep their original depth when the player leaves.
+    // At equal depth the stable sort puts the body between the two passes.
+    const event=s.saberBreak, age=event && s.tick-event.at;
+    const shards=event && age>=0 && age<38 && A.arts?.metalform?.drawBreak && projected(event);
+    if(shards)rows.push({depth:shards.y,breakFront:false});
     for (const body of actors) rows.push({body, depth:body.y});
+    if(shards)rows.push({depth:shards.y,breakFront:true});
     rows.sort((l, r) => l.depth - r.depth);
-    for (const {prop, body} of rows) {
-      if (body) {
+    for (const {prop, body, breakFront} of rows) {
+      if (breakFront!==undefined) {
+        c.save();
+        try { A.arts.metalform.drawBreak(c,shards,event,age,breakFront); }
+        finally { c.restore(); }
+      } else if (body) {
         const sequence = body === player ? s.sequence : undefined;
         if (sequence && !art) A.wind?.behind(c,player,s);
+        if (body===player && saber) A.direction.studyPass(c,player,saber,false);
         actor(c, body, body === player ? s.action : null, sequence ? s.tick : worldTick, hit, guided, reviewId,
-          sequence || (body===player && from));
+          sequence || (body===player && from), charge);
+        if (body===player && saber) A.direction.studyPass(c,player,saber,true);
       } else {
         const hidden = actors.some(p => p.x > prop.x - 10 && p.x < prop.x + prop.w + 10
           && p.y < prop.y + prop.h && p.y - p.z > prop.y - 20);
@@ -839,7 +887,7 @@
     effects(true);
     if (!art && s.sequence) A.wind?.front(c,player,s);
     if (amount) vignette(c,canvas,x/Stage.width,y/Stage.height,amount);
-    if (!reviewId || s.practiceId || s.sequence?.live) marker(c, player, s.tick);
+    if (!reviewId || s.practiceId || s.sequence?.live) marker(c, player, s.tick, s.sequence);
     if (debug) guides(c, s, hit);
     c.restore();
   };

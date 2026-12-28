@@ -89,7 +89,9 @@
     for (const [id,on] of Object.entries(learnedRoutes)) {
       if (!idOk(id) || typeof on !== 'boolean') continue;
       if (library?.combo(id)) switches[id] = on;
-      else lost.add(id);
+      // Every available recipe defaults to on. Only a disabled switch or
+      // a previously active path (checked below) belongs to this loadout.
+      else if (!on) lost.add(id);
     }
     ui.configure({tier, slots:compatible, learnedRoutes:switches});
     const result = ui.game.config;

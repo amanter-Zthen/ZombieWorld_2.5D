@@ -11,6 +11,15 @@
   const label = (id,config) => ability(id,config)?.name || '空位';
   const symbol = (id,config) => discipline(libraryFor(config)?.ability(id))?.id || id || 'empty';
 
+  // A learned continuation claims the second press before native dispatch.
+  // Compare the ordered opening pair, never the display name or slot order.
+  function learnedOpeners(config,route) {
+    if (!config.guided || config.mode !== 'free' || !route.path.every(id=>config.slots.includes(id))) return [];
+    return A.learnedCombos(config).filter(row =>
+      row.path[0] === route.path[0] && row.path[1] === route.path[1]);
+  }
+  const nativeRoutes = config => A.activeRoutes(config).filter(r=>!learnedOpeners(config,r).length);
+
   // Learned moves share the candidate lists and search, but have no legacy
   // motion, weighted branch or recipe switch. Keep those indexes unchanged.
   function learnedIndex(config) {
@@ -20,10 +29,13 @@
       const track = discipline(source), path = combo ? source.path : [source.id];
       const id = combo ? 'skill.' + source.id : source.id;
       const keys = path.map(key=>label(key,config)).join(' → ');
-      const row = {id,name:source.name,description:source.description,learned:source,
+      // Art notes can describe a rehearsal key. The tier preview and the
+      // dock already supply the actual key after any swap.
+      const description=source.description?.replace(/^第\s*[123]\s*键[^。]*。/,'');
+      const row = {id,name:source.name,description,learned:source,
         route:combo ? source : null,path,keys,tier:source.tier,key:(combo?'route-':'single-')+id,
         searchText:[source.name,source.id,id,track?.name,source.element,'K'+source.tier,keys,
-          keys.replaceAll(' → ',''),path.join('/'),source.description].join(' ').toLowerCase()};
+          keys.replaceAll(' → ',''),path.join('/'),description].join(' ').toLowerCase()};
       if (source.tier > config.tier) {
         future.push(row);
         const prior = next.get(source.element);
@@ -75,9 +87,14 @@
       const keys = paths.get(sequence), motionId = motions.get(outcome);
       const design = config?.guided && window.Arena.designs?.describe(route);
       const brief = design?.brief;
-      const row = {id, name, path, outcome, trial, description, motionId, keys, route,
+      // The provisional body classification is independent of the trial
+      // gate and of the learned elemental recipes with matching titles.
+      const bodyLabel = trial && !route.extension && ['rising','falling','flying'].includes(id)
+        ? '暂定 K2 · 基础三连' : '';
+      const row = {id, name, path, outcome, trial, description, motionId, keys, route, bodyLabel,
         tier:config?.guided ? Math.max(1,route.requirements.tier) : route.requirements.tier, key:'route-' + id,
         searchText:[name, 'route:' + id, keys, keys.replaceAll(' → ', ''), sequence, route.sourcePath,
+          ...(bodyLabel ? [bodyLabel,'二阶基础三连','纯体术'] : []),
           ...(design ? [...design.axis,...design.names,...design.pillars,design.elements.length+'元素'] : []),
           ...(brief ? [brief.family,brief.intent,brief.shape,'观感K'+brief.visualTier,'结构K'+brief.structureTier] : [])]
           .join(' ').toLowerCase()};
@@ -115,7 +132,7 @@
     }
     return guided.get(key);
   };
-  Object.assign(window.ArenaRecipes,{ability,discipline,label,symbol});
+  Object.assign(window.ArenaRecipes,{ability,discipline,label,symbol,learnedOpeners,nativeRoutes});
 
   // Large authored families also appear in secondary dialogs. Keep search
   // mounted when paging, and retain the page through a settings edit.

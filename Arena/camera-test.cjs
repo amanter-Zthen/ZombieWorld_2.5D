@@ -89,7 +89,7 @@ for (const config of [{focus:false},{window:12}]) equal(paint(rising(config)).la
 
 // Drive's ordinary attack cue still works on its last tick in both modes.
 for (const mode of ['free','growth']) {
-  const game=street({mode});
+  const game=street({mode,tier:2});
   ok(game.press(0)); open(game,1);
   equal(game.offer().rate,1);
   game.step(game.offer().left-1);

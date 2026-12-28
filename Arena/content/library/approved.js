@@ -1,7 +1,7 @@
 globalThis.Arena.approvedSkills = [
   {
     "id":"rising","title":"上勾气冲","tier":4,"element":"E-06","kind":"combo",
-    "path":["dash","orb","jump"],"street":["start","orb","jump"],
+    "path":["dash","orb","jump"],"street":["start","orb","jump"],"acceptedRevision":1,
     "source":"lift","extras":["wind","joins","accents"]
   },
   {
@@ -18,19 +18,19 @@ globalThis.Arena.approvedSkills = [
   },
   {
     "id":"orb","title":"掌中孕风","tier":"3–4","element":"E-06","kind":"single",
-    "path":["orb"],"street":["rush","orb","jump"],"delivery":"orb",
+    "path":["orb"],"street":["rush","orb","jump"],"delivery":"orb","acceptedRevision":1,
     "source":"wind","extras":[],
     "abilities":[{"id":"orb","name":"掌中孕风","tier":3,"description":"掌中聚风，踏步将风球掷向前方。"}]
   },
   {
     "id":"briar","title":"游藤绞缚","tier":2,"element":"E-02","kind":"combo",
-    "path":["dash","briarbind"],"street":["start","briarbind","jump"],"delivery":"bind",
+    "path":["dash","briarbind"],"street":["start","briarbind","jump"],"delivery":"bind","acceptedRevision":1,
     "source":"briar","extras":["catalog"],"linked":["briarbind"],
     "abilities":[{"id":"briarbind","name":"缠藤","tier":2,"description":"近身按掌落种，藤蔓缠住目标，分三次收紧。"}]
   },
   {
     "id":"thunder","title":"紫霄雷庭","tier":5,"element":"E-07","kind":"combo",
-    "path":["thunderseed","dash","thunderfall"],"street":["thunderseed","rush","thunderfall"],"delivery":"thunder",
+    "path":["thunderseed","dash","thunderfall"],"street":["thunderseed","rush","thunderfall"],"delivery":"thunder","acceptedRevision":1,
     "source":"thunder","extras":["catalog"],"linked":["thunderseed","thunderfall"],
     "abilities":[
       {"id":"thunderseed","name":"贯星雷梭","tier":3,"description":"聚雷入拳，踏步掷出一道贯穿前方的雷梭。"},
@@ -39,8 +39,132 @@ globalThis.Arena.approvedSkills = [
   },
   {
     "id":"tide","title":"踏浪翻踢","tier":3,"element":"E-03","kind":"combo",
-    "path":["tidecall","dash","jump"],"street":["tidecall","rush","jump"],"delivery":"tide",
+    "path":["tidecall","dash","jump"],"street":["tidecall","rush","jump"],"delivery":"tide","acceptedRevision":1,
     "source":"tide","extras":["catalog"],"linked":["tidecall"],
     "abilities":[{"id":"tidecall","name":"引潮","tier":2,"description":"汇水成潮，贴地送出，冲走前方的对手。"}]
+  },
+  {
+    "id":"strata","title":"崩岳裂地","tier":4,"element":"E-05","kind":"combo",
+    "path":["stratalift","jump","stratabreak"],"street":["stratalift","jump","stratabreak"],"delivery":"authored",
+    "source":"strata","extras":["catalog"],"linked":["stratalift","stratabreak"],
+    "abilities":[
+      {"id":"stratalift","name":"浮岩","tier":3,"description":"托起碎岩，向前推出岩群，将命中的对手压入岩堆。"},
+      {"id":"stratabreak","name":"撼地","tier":3,"description":"跺脚震起周围的岩块，掀起近身的对手。"}
+    ]
+  },
+  {
+    "id":"metal","title":"孤锋凝刃","tier":3,"element":"E-01","kind":"combo",
+    "path":["metalform","jump","attack"],"street":["metalform","jump","attack"],"delivery":"authored",
+    "source":"metal","extras":["catalog"],"linked":["metalform"],
+    "abilities":[{"id":"metalform","name":"凝刃","tier":3,"state":"saber","description":"举臂凝出金刃，持刀时可以挥斩、跃劈或冲斩。再次按键收刀。"}],
+    "combos":[
+      {"id":"metalstrike","title":"持刀斜劈","tier":3,"path":["metalform","attack"]},
+      {"id":"metalcut","title":"横冲长斩","tier":4,"path":["metalform","dash","attack"]}
+    ]
+  },
+  {
+    "id":"cinder","title":"焰凰掠地","tier":4,"element":"E-04","kind":"combo",
+    "path":["cindercoat","jump","attack"],"street":["cindercoat","jump","attack"],"delivery":"authored",
+    "source":"cinder","extras":["catalog","fire"],"linked":["cindercoat"],
+    "abilities":[{"id":"cindercoat","name":"火焰附身","tier":4,"state":"coat","description":"火焰裹住全身，短时改变跳跃、攻击和位移。放出焰凰后附身结束。"}],
+    "combos":[
+      {"id":"cinderjump","title":"附焰跳跃","tier":4,"path":["cindercoat","jump"]},
+      {"id":"cinderstrike","title":"附焰横扫","tier":4,"path":["cindercoat","attack"]},
+      {"id":"cinderdash","title":"附焰冲刺","tier":4,"path":["cindercoat","dash"]}
+    ]
+  },
+  {
+    "id":"windstep","title":"踏风折返","tier":3,"element":"E-06","kind":"combo",
+    "path":["jump","windstepbase","attack"],"street":["jump","windstepbase","attack"],"delivery":"authored",
+    "source":"windstep","extras":["catalog"],"linked":["windstepbase"],
+    "abilities":[{"id":"windstepbase","name":"踏风","tier":3,"airStep":true,"description":"跃起踩风，向外送出风流。跳跃后接踏风可借力再次腾空。"}]
+  },
+  {
+    "id":"reed","title":"落籽生棘","tier":2,"element":"E-02","kind":"single",
+    "path":["reed"],"street":["reed","rush","jump"],
+    "source":"reed","extras":["catalog"],
+    "abilities":[{"id":"reed","name":"落籽生棘","tier":2,"description":"翻腕撒籽，催生木刺，挑起落点附近的对手。"}]
+  },
+  {
+    "id":"wake","title":"沉拳掀潮","tier":2,"element":"E-03","kind":"combo",
+    "path":["attack","tidecall"],"street":["attack","tidecall","jump"],
+    "source":"wake","extras":["catalog","tide"]
+  },
+  {
+    "id":"thorn","title":"回棘横扫","tier":2,"element":"E-02","kind":"combo",
+    "path":["attack","briarbind"],"street":["attack","briarbind","jump"],
+    "source":"thorn","extras":["catalog","briar"]
+  },
+  {
+    "id":"pulse","title":"奔雷聚爆","tier":4,"element":"E-07","kind":"combo",
+    "path":["thunderseed","dash","stormorb"],"street":["thunderseed","rush","stormorb"],
+    "source":"pulse","extras":["catalog","thunder","stormorb"]
+  },
+  {
+    "id":"kiln","title":"轰炉掌","tier":2,"element":"E-04","kind":"single",
+    "path":["kiln"],"street":["kiln","rush","jump"],
+    "source":"kiln","extras":["catalog","fire"],
+    "abilities":[{"id":"kiln","name":"轰炉掌","tier":2,"description":"合掌拢火，踏步向前轰出一道火浪，推开沿途的对手。"}]
+  },
+  {
+    "id":"fault","title":"踏地起岩","tier":2,"element":"E-05","kind":"single",
+    "path":["fault"],"street":["fault","rush","jump"],
+    "source":"fault","extras":["catalog"],
+    "abilities":[{"id":"fault","name":"踏地起岩","tier":2,"description":"跺地震开近敌，裂缝向前延伸，石柱从沿途第一个对手脚下破土而出。"}]
+  },
+  {
+    "id":"crag","title":"撼岳三叠","tier":4,"element":"E-05","kind":"combo",
+    "path":["dash","attack","quake"],"street":["rush","attack","quake"],
+    "source":"crag","extras":["catalog","dive"]
+  },
+  {
+    "id":"stormorb","title":"凝雷成珠","tier":3,"element":"E-07","kind":"single",
+    "path":["stormorb"],"street":["stormorb","rush","jump"],
+    "source":"stormorb","extras":["catalog"],
+    "abilities":[{"id":"stormorb","name":"凝雷成珠","tier":3,"description":"双掌凝出雷珠，将附近的对手吸向珠心，再引爆雷珠震开众人。"}]
+  },
+  {
+    "id":"rootrun","title":"掠地棘篱","tier":3,"element":"E-02","kind":"combo",
+    "path":["dash","reed"],"street":["start","reed","jump"],
+    "source":"rootrun","extras":["catalog","reed"]
+  },
+  {
+    "id":"lance","title":"错金穿阵锥","tier":2,"element":"E-01","kind":"single",
+    "path":["lance"],"street":["lance","rush","jump"],
+    "source":"lance","extras":["catalog"],
+    "abilities":[{"id":"lance","name":"错金穿阵锥","tier":2,"description":"双掌牵出一枚流金长锋，沿出手时的朝向贯穿前方窄道。"}]
+  },
+  {
+    "id":"vault","title":"错步连环击","tier":3,"element":"E-08","kind":"combo",
+    "path":["dash","attack","jump"],"street":["rush","attack","jump"],
+    "source":"vault","extras":["catalog"]
+  },
+  {
+    "id":"edgecall","title":"流锋过隙","tier":3,"element":"E-01","kind":"single",
+    "path":["edgecall"],"street":["edgecall","rush","jump"],
+    "source":"edgecall","extras":["catalog","lance"],
+    "abilities":[{"id":"edgecall","name":"流锋过隙","tier":3,"description":"身后次第凝出九枚流金细锋，沿同一条锋路接连贯出。"}]
+  },
+  {
+    "id":"geyser","title":"地火连涌","tier":3,"element":"E-04","kind":"single",
+    "path":["geyser"],"street":["geyser","rush","jump"],
+    "source":"geyser","extras":["catalog","fire"],
+    "abilities":[{"id":"geyser","name":"地火连涌","tier":3,"description":"扬掌撒出七颗火种，火柱接连破土。火种离手即可移动或接招。"}]
+  },
+  {
+    "id":"breaker","title":"掠水卷潮","tier":3,"element":"E-03","kind":"combo",
+    "path":["dash","tidecall"],"street":["rush","tidecall","jump"],
+    "source":"breaker","extras":["catalog","tide"]
+  },
+  {
+    "id":"updraft","title":"双焰凌空","tier":3,"element":"E-04","kind":"combo",
+    "path":["jump","kiln","dash"],"street":["jump","kiln","rush"],
+    "source":"updraft","extras":["catalog","fire","kiln"]
+  },
+  {
+    "id":"emberstock","title":"灼炎斩","tier":3,"element":"E-04","kind":"single",
+    "path":["emberstock"],"street":["emberstock","attack","rush"],"delivery":"authored",
+    "source":"emberstock","extras":["catalog","fire"],
+    "abilities":[{"id":"emberstock","name":"灼炎斩","tier":3,"state":"emberStock","description":"横斩后凝出三柄火剑，保留五秒。其他攻击命中时飞出一剑，冲刺也能触发。再按本键收拢余剑下劈。"}]
   }
 ];

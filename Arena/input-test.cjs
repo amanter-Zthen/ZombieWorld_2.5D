@@ -11,7 +11,7 @@ const scripts = ['icons','recipes','tiers','skills','records','arena'].map(name 
   return new vm.Script(fs.readFileSync(filename,'utf8'),{filename});
 });
 
-function browser(storage = new Map(),desktop) {
+function browser(storage = new Map(),desktop,smallScreen=false) {
   let now = 100, frame;
   const nodes = new Map();
   const listen = function(type,fn) { this['on'+type] = fn; };
@@ -36,7 +36,7 @@ function browser(storage = new Map(),desktop) {
     Arena:{...A,draw(){},shelf:{title:'Samples'},
       buildPanel:{create:()=>({buildFor:tier=>A.builds.defaults(tier),render(){},close(){}})}}};
   const context = vm.createContext({window,performance:{now:()=>now},requestAnimationFrame:fn=>frame=fn,
-    matchMedia:()=>({matches:false}),ResizeObserver:class {observe(){}},
+    matchMedia:()=>({matches:smallScreen}),ResizeObserver:class {observe(){}},
     document:{getElementById:get,createElement:()=>element(''),addEventListener:listen,activeElement:get('stage')},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)}});
   for (const script of scripts) script.runInContext(context);
@@ -164,6 +164,32 @@ for (const guided of [true,false]) {
   equal(g.state.queue[1].routeId,guided?null:'drive');
 }
 
+// The immersive toggle only changes presentation, including during a
+// held move, a paused attempt, and when the drawer was already closed.
+{
+  const {ui,key,get,window,wait,draw}=browser(),g=ui.game,root=get('arena');
+  const hidden=()=>root.classList.contains('is-immersive');
+  ui.open('skills');get('panelBody').scrollTop=94;
+  const panel=get('panelBody').firstElementChild;
+  key('KeyD',true,false);wait(20);draw();
+  const before=g.tape(), x=g.state.player.x;
+  key('KeyH');ok(hidden());equal(ui.panel,'');deepEqual(g.tape(),before);
+  wait(50);draw();ok(g.state.player.x>x);
+  window.onkeydown({code:'KeyH',repeat:true,target:get('stage'),preventDefault(){}});
+  ok(hidden());
+  key('KeyD',false,true);get('immersion').onclick();
+  ok(!hidden());equal(ui.panel,'skills');equal(get('panelBody').scrollTop,94);
+  equal(get('panelBody').firstElementChild,panel);
+  for(const event of [{isComposing:true},{ctrlKey:true},{target:{matches:()=>true}}]){
+    window.onkeydown({code:'KeyH',target:get('stage'),...event});
+    ok(!hidden());
+  }
+  key('Space');get('immersion').onclick();ok(hidden());ok(ui.paused);
+  key('Escape');ok(!hidden());equal(ui.panel,'skills');ok(ui.paused);
+  key('Escape');equal(ui.panel,'');
+  key('KeyH');key('KeyH');equal(ui.panel,'');ok(get('drawer').hidden);
+}
+
 // With the keys reversed, slot 1 is both a normal second-press hint and the
 // actual third input after the jump. Toggling focus preserves that join.
 {
@@ -184,8 +210,17 @@ for (const guided of [true,false]) {
 
 {
   const {ui,key,wait,draw,get} = browser(), live = ui.game;
-  key('F8'); key('Digit2'); key('F8');
-  ui.open('records'); get('#watchSaved').onclick();
+  ui.open('records');
+  const list=get('panelBody');
+  list.scrollTop=87;
+  const fold={open:true,dataset:{panelFold:'events'}};
+  list.querySelectorAll=()=>[fold];
+  list.replaceChildren=()=>{fold.open=false;};
+  key('F8'); equal(ui.panel,'records');
+  key('Digit2'); key('F8');
+  get('#watchSaved').onclick();
+  equal(ui.panel,'records');
+  equal(list.scrollTop,87);ok(fold.open);
   ok(ui.watching && ui.paused);
   key('Digit3'); wait(50); draw(); ui.step();
   equal(ui.game.state.clock,0);
@@ -198,6 +233,10 @@ for (const guided of [true,false]) {
   wait(50); draw();
   equal(ui.game.state.clock,3);
   ok(ui.paused && !ui.game.state.replaying);
+  equal(ui.panel,'records');
+  ui.leaveReplay();equal(ui.panel,'records');
+  key('Escape');equal(ui.panel,'');
+  key('F8');equal(ui.panel,'');key('F8');
 }
 
 // The first two guided actions can join across a gap longer than the final offer.

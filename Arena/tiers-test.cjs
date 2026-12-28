@@ -138,7 +138,7 @@ if (fs.existsSync(source)) {
   ok(game.press(0)); equal(game.state.history.at(-1).outcomeId,'kick');
 }
 {
-  const {game,click,host,cast} = drawer({mode:'free',tier:1,awakened:false});
+  const {game,click,host,cast,button} = drawer({mode:'free',tier:1,awakened:false});
   click('technique','drive'); click('tier-apply');
   equal(game.config.mode,'free'); ok(!game.config.awakened && !game.config.story);
   cast('drive');
@@ -150,7 +150,14 @@ if (fs.existsSync(source)) {
   click('technique','drive'); match(host.html,/关闭腾跃震击/);
   click('tier-apply'); equal(game.config.tier,1); cast('drive');
   click('technique','breakthrough'); click('tier-apply'); cast('breakthrough');
-  click('tier-trials'); click('technique','rising'); click('tier-apply'); cast('rising');
+  click('tier-trials');
+  const legacy=window.ArenaRecipes();
+  deepEqual(legacy.search(legacy.rows,'二阶基础三连').map(r=>r.id),['rising','falling','flying']);
+  for(const id of ['rising','falling','flying']) {
+    equal(legacy.byId.get(id).tier,0);
+    match(button('technique',id),/暂定 K2 · 基础三连/);
+  }
+  click('technique','rising'); click('tier-apply'); cast('rising');
 }
 for (const [id,move] of [['fire','spray'],['wind','gust'],['thunder','bolt']]) {
   const {game,host,click} = drawer();
@@ -240,8 +247,15 @@ for (const slot of [0,1,2]) {
 // Guided practice is separate from campaign gates. The skills browser covers
 // extensions while the compact tuning summary counts only built-in recipes.
 for (const mode of ['free','growth']) {
-  const {game,host,click} = drawer({mode,guided:true,tier:1,story:false,awakened:false});
+  const {game,host,click,button} = drawer({mode,guided:true,tier:1,story:false,awakened:false});
   ok(game.gate('drive').ok);
+  match(host.html,/二阶基础三连[\s\S]*旧版凌空飞撞（攻击 → 跳跃 → 位移）已停用/);
+  match(host.html,/K3 方向[\s\S]*途中变招[\s\S]*空中追击/);
+  for(const id of ['rising','falling','flying']) {
+    const available=mode==='free' && id!=='flying';
+    equal(!!button('technique',id),available);
+    equal(game.gate(id).ok,available);
+  }
   match(host.html,/无需觉醒或剧情进度，不计入战役解锁/);
   click('discipline','fire');
   match(host.html,/无需觉醒或剧情进度，不计入战役解锁/);

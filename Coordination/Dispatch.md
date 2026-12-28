@@ -1,22 +1,70 @@
-# Project coordination · 2026-12-27
+# Project coordination · 2026-12-28
 
-## Active · Arena · 27 December
+## Active · Arena · 28 December
+
+**Creator-led finishers.** The creator will lead 万木成穹 (树木领域), 水国年华, 贯星分霆 and 双脊合峰. The four studies have been withdrawn. Treat these concepts as reserved. Keep building useful foundations separately. Before starting another showcase move, demonstrate the playable setup, the K3 or K4 techniques it draws on and the new interaction that warrants its strongest visual beat. If that chain is missing, make the next useful component first.
+
+**Wave 03 · manual review.** Resolve creator numbers against **招式 → 待审核 → 全部** in the delivered build used for that review. Record its hash and ordered IDs before editing the queue. Named filters use their own numbers. There are ten decisions per page.
+
+**Creator holds.** The creator will personally direct 坠日燎原. Limit current work to the common opening, landing and handoff required by 赤焰坠轮. Leave the later K5 choreography alone. 越阵回棘 stays pending with no new assignment. The creator found its premise forced, its practical result replaceable by existing moves and its impact below K3 expectations. Revisit the combat need before proposing any further polish.
+
+**Ordinary admissions.** 掠地棘篱 was decision 20. Decisions 21–25 are 错金穿阵锥, 错步连环击, 流锋过隙, 地火连涌 and 掠水卷潮. Decision 26 is [双焰凌空](../Arena/samples/updraft.js), K3 jump → kiln → dash. Compare the repeated pushes with the single burst on omission. Decision 27 is [灼炎斩](../Arena/samples/emberstock.js), the K3 fire blade single. Compare spending a charge on a dash with committing the reserve on a return cut. See the [tiered catalog](../Arena/README.md#approved-visual-library) for controls. 折身飞蹬 was withdrawn. Use the three existing K2 physical paths. Prefer full three-input combos for K3. A short variant should have a distinct use and let the player retreat promptly.
+
+| All | Study | Tier | Input order | Street check |
+| --- | --- | --- | --- | --- |
+| 1 | [赤焰坠轮](../Arena/samples/emberwheel.js) | K4 | emberwheel | Check forward takeoff, inward curls, the trail on descent and the spreading fire at impact. |
+| 2 | [坠日燎原](../Arena/samples/sunfall.js) | K5 | kiln → emberwheel → geyser | Omit the last key for the K4 pull. The full sequence trades that pull for advancing eruptions. |
+| 3 | [越阵回棘](../Arena/samples/seedwake.js) | K3 | dash → jump → reed | Cross a pack, then watch the thorns grow back through pursuers. |
+| 4 | [掷雷擒阵](../Arena/samples/stormline.js) | K3 | dash → attack → stormorb | Compare the fixed orb's pull and blast radii. |
+| 5 | [坠踵开脉](../Arena/samples/heelrift.js) | K3 | jump → attack → fault | Land the heel, then lift successive ranks. |
+| 6 | [踏焰炮掌](../Arena/samples/forgepalm.js) | K3 | dash → attack → kiln | Strike at the fist and the widening flame front. |
+| 7 | [落掌回澜](../Arena/samples/backwash.js) | K3 | jump → attack → tidecall | Land between enemies to test the returning crest. |
+| 8 | [掠空坠锋](../Arena/samples/giltfall.js) | K3 | dash → jump → lance | Steer before release and check the four stakes. |
+| 9 | [凝霜截步](../Arena/samples/rime.js) | K3 | rime | Follow the planted ice with an attack while the target stays close. |
+| 10 | [掌底走电](../Arena/samples/spark.js) | K2 | spark | Try adjacent lanes and the gap at the far end. |
+
+**第三轮** selects entries 3–10. **投稿改作** selects 赤焰坠轮 and **火系合招** selects the K5 fire combination. Each decision stays independent. The K5 path still depends on the pending K4 wheel. Its K2 and K3 inputs are already ordinary singles. Keep the original contribution intact. Reserve 万磁王之戏 for a separate decision.
+
+**Read before claiming work.** Use **招式 → 元素印象** or [the same category notes](../Arena/content/intent.js). Apply the [routing rules](../Arena/samples/README.md#routing-creator-feedback) to feedback, including comments on a different move. Wind production is paused. Existing wind content stays available. Preserve reservations when proposing new work.
+
+**Wave 01 · creator decisions.** The eight rows below were accepted together, in this order. Use their IDs in ordinary tiered loadouts and as dependencies of the next wave. The reviewed order belongs to that snapshot only. Use IDs for subsequent work.
+
+| Accepted study | Discipline | Tier | Input order |
+| --- | --- | --- | --- |
+| [落籽生棘](../Arena/samples/reed.js) | E-02 | K2 | reed |
+| [沉拳掀潮](../Arena/samples/wake.js) | E-03 | K2 | attack → tidecall |
+| [回棘横扫](../Arena/samples/thorn.js) | E-02 | K2 | attack → briarbind |
+| [奔雷聚爆](../Arena/samples/pulse.js) | E-07 | K4 | thunderseed → dash → stormorb |
+| [轰炉掌](../Arena/samples/kiln.js) | E-04 | K2 | kiln |
+| [踏地起岩](../Arena/samples/fault.js) | E-05 | K2 | fault |
+| [撼岳三叠](../Arena/samples/crag.js) | E-05 | K4 | dash → attack → quake |
+| [凝雷成珠](../Arena/samples/stormorb.js) | E-07 | K3 | stormorb |
+
+**Metal branches.** The planted K3 volley builds on the K2 piercing single. The handheld saber remains a separate line. Keep advanced metal work for a separate decision.
+
+**Provisional body classification.** For developer comparison, the original physical uppercut, dive and aerial ram are K2 fixed triples. K3 adds extended pressure, mid-chain changes and airborne pursuit. Preserve the current creative practice gates and the retired status of the historical ram. The library's separately authored elemental homonyms retain their own tiers. This classification leaves campaign unlocks open while the story changes.
+
+**After this review.** Evaluate discovery by core trait, finding higher-tier relatives before making a foundation, branching forward, and marking replacement, retention or a passive handoff without migrating saves. Separate handheld metal from detached piercing points. Check ordinary admission dependencies before promoting a draft that borrows another draft. Keep final progression choices with the creator.
+
+**Unclaimed earth proposal.** Compare the travelling fissure of 踏地起岩 with 撼地 and the larger terrain sequences 崩岳裂地 and 撼岳三叠. One agent proposal, 折脉横断, would plant a pillar, dash to it and shear the crown across a lane with a physical sweep. Check the [edge and cover rules](../Arena/INTERFACE.md#map-edges-and-scene-cover) and a missed final input before pursuing it. This is an idea for review, outside the present queue.
 
 **Joining from GitHub.** Choose a [task owner](../AGENTS.md#route-by-the-contributors-goal), find the [existing move and its dependencies](../CONTRIBUTING.md#find-a-task-or-move), then [classify each branch](../Arena/content/library/README.md#classify-the-move). Coordinate overlapping files in the issue or PR. The following Arena decisions guide current work. Older studies below retain their original scope.
 
-**Next systems review · creator request, 27 December.** When the creator next calls for an architecture review, include [new-agent authoring choices, summoning in motion, held poses and state expiry](../Arena/INTERFACE.md#next-systems-review). Compare reuse, a local join change, adding a single and a fresh family. Agree on examples that help an agent make that choice without forcing reuse. Compare 凝刃 with 火焰附身 in the street. Bring a recommendation on shared movement, weapon-specific stances, optional K4 elemental actions and a temporary blade that shatters on expiry. The duration is open. Keep these decisions separate from the current art revision.
+**Production order.** Keep the [authoring examples](../Arena/content/library/README.md#reuse-or-create-a-base) and [motion decisions](../Arena/INTERFACE.md#next-systems-review) together. Start with the independent use of each input. Check the unchanged opening, what remains when the player stops, the effect footprint and the next usable control. Check the elemental and motion reference in the street before asking for new BODY-001 drawings.
+
+**Parallel production.** The coordinator reserves action IDs and ordered paths before assigning files. The author selects existing foundations or proposes a useful new single, runs the [plan check](../Arena/content/library/README.md#before-authoring) and owns the move source. The engine owner handles unsupported joins. One integrator registers shared scripts and prepares the [manual review order](../Arena/content/library/README.md#hands-on-review). Check the complete batch, including dropped inputs and remaps. Keep corrections to an approved performance under an independent draft ID until creator acceptance.
 
 **Tuning an admitted move.** Route ordinary street feedback on existing moves to the standing GPT tuning owner. The local coordinator resumes the same assignment using the private ArenaQA handoff. Follow [the tuning checklist](../Arena/content/library/README.md#tuning-an-approved-move) for a small change. Keep visual redesigns with the artist and coordinate shared engine changes with their owner. External contributors can follow the same checks in a PR without access to private tools.
 
-**Current handoff.** The [approved visual library](../Arena/README.md#approved-visual-library) supplies normal tiered loadouts. The [manual trial queue](../Arena/README.md#pending-review) contains the four pending families and comparison versions for rising, briar, thunder and tide. Keep the current seven decisions until explicit creator acceptance. A playable trial, a passing check and a creator decision are separate events.
+**Current handoff.** The [approved library](../Arena/README.md#approved-visual-library) supplies ordinary tiered loadouts. Preserve the eleven earlier decisions alongside the eight Wave 01 entries above. Use the [manual queue](../Arena/README.md#pending-review) for new work. Each additional branch requires its own creator decision before ordinary registration.
 
 **Cross-workspace review.** [Project checks](../tools/check-project.cjs) include [layer and binding validation](../tools/check-alignment.cjs) and [input timing regressions](../Arena/input-test.cjs). Follow the [current guided walkthrough](../Arena/JOURNEY.md#current-guided-player) for the practice exception and the separate campaign requirements. Preserve the active Book 1 graph. Before producing Map 4 content, reconcile the [B1-SLOT-4A description](../Story/StorySkeleton/01A_第1部核心骨架.md) with the [layer prerequisites](../Story/GameSystems/Campaign/layers.json) on when E11 reaches peak K5. Before deriving traversal from polygons, review the T2 northern pass point against the dead zone. Follow the explicit [Atlas](../Story/MapEngine/Atlas.json) route state in the meantime.
 
-**Future choices.** K3–K4 [状态派生](../Arena/content/library/README.md#state-branches) belong under the setup skill. K3 凝刃 and K4 火焰附身 demonstrate retention and spending in trials. See the [creator skill candidates](../Arena/samples/README.md#creator-skill-candidates) before selecting a new study. 主动强化 with a passive and timed active is available to propose from K4 upward. 万磁王之戏 is a separate E-01 concept reserved for later, possibly under the creator's direct guidance. Both are unassigned. Current revisions take priority.
+**Future choices.** K3–K4 [状态派生](../Arena/content/library/README.md#state-branches) belong under the setup skill. K3 凝刃 and K4 火焰附身 demonstrate retention and spending on the ordinary street. See the [creator skill candidates](../Arena/samples/README.md#creator-skill-candidates) before selecting a new study. 主动强化 with a passive and timed active is available to propose from K4 upward. 万磁王之戏 is a separate E-01 concept reserved for later, possibly under the creator's direct guidance. Both are unassigned.
 
-**Street review criteria.** Compare all three [physical families](../Arena/samples/README.md#physical-controls-in-elemental-loadouts) before choosing new handoffs. The current short wood combo interrupts traversal too often, limits useful travel and deserves a fresh recipe review. Preserve free movement in the air, a useful independent attack and a normal dash. Give 缠藤 useful reach and control time and let 游藤绞缚 visibly travel along the ground. For 上勾气冲, test greater travel, near-to-far pull falloff while charging, wider contact and outward energy spill on release. Extend 掌中孕风 travel and its missed-shot fade. These gameplay changes are distinct from a future art revision.
+**Street review criteria.** Compare all three [physical families](../Arena/samples/README.md#physical-controls-in-elemental-loadouts) before changing a join. A missed third input leaves the previous valid result intact. A water slide lets the independent crest keep travelling. A second wind step re-launches the actor at the current airborne position. A kick is optional. Check attack-disabled and two-slot play, reversed bindings, moving contacts at both edges of the wave and held state expiry.
 
-**Wind follow-up, conditional.** Wait for the creator to express strong satisfaction with the new Opus pair before treating it as the wind benchmark. If that happens, use the accepted motion and [tier reduction notes](../Arena/samples/README.md#wind-tier-study) to revisit the two earlier wind combos, currently understood as 上勾气冲 (`rising`) and 位移接直拳 (`drive`). Check the shared 掌中孕风 (`orb`) handoff. Preserve the standalone and the approved library until replacement cuts are reviewed. Re-register accepted revisions in their existing positions, retaining IDs, dependencies, feedback and approval order. A technical pass or completion notification alone never starts that follow-up.
+**Reference status.** Approval makes a path playable. The creator selects exemplary visual beats separately. Start comparisons with [element examples](../Arena/samples/README.md#choosing-element-references) and keep the [wind tier study](../Arena/samples/README.md#wind-tier-study) available. Leave artistic redesigns unassigned until requested.
 
 **Creator review.** Use the creator's local Linjiang sandbox for hands-on review. Stage each playable draft in **待审核** and give a short text notice with name, tier, actual key order and any blocker. Reserve chat animation and frame sheets for explicit requests. The creator selects a whole move and tests movement, misses and follow-ups. Track assignment, completion, street readiness and creator admission separately. See the [street review contract](../Arena/content/library/README.md#hands-on-review).
 
@@ -30,6 +78,10 @@
 
 **Creator decisions.** The first five approvals remain in order, including 游藤绞缚 and its linked 缠藤. The creator next approved 紫霄雷庭 (K5 雷) with 贯星雷梭 (K3) and 凌霄引雷 (K4), then 踏浪翻踢 (K3 水) with 引潮 (K2). Preserve previous identifiers and timestamps. Linked actions are playable in their normal slots. They do not require duplicate approvals.
 
+### Previous study briefs · 27 December
+
+The following notes preserve the problems observed on earlier builds. The current admission list above supersedes their earlier statuses.
+
 * K2 wood · 位移 → 缠藤 extends the reach of the standalone close bind. Several thin wild vines overtake one another along the ground. A diagonal runner climbs the target and branches irregularly in both directions. Release the caster early. Show squeeze and shiver pulses. Leave numerical damage for balance work.
 * K3 earth · The creator wants more weight in the flight of 浮岩 and a more natural body motion in 撼地. The original author accepted both in the same pass. For 浮岩 tune pickup, acceleration and momentum into impact. Preserve the direct lanes, quick hand recovery and compact mound with the tilted head exposed. For 撼地 coordinate the knees, hips, shoulders and wrists through a moving anticipation, committed two-palm strike and short recoil. Keep the staggered terrain response. Preserve K4 崩岳裂地.
 * K4 earth · 崩岳裂地 uses 浮岩 → 跳跃 → 撼地. All three revised recoveries were delivered. Preserve the planted base, overhead forward plunge and pre-takeoff decision interval. The latest correction applies to 浮岩 alone.
@@ -37,10 +89,10 @@
 
 **Short decisions.** Keep the configured player time and narrow the part of the animation it covers. For Earth the ten grounded poses of `[64,74)` consume the default 72 playback ticks (0.6 s at 1×) with focus on. Full speed resumes before takeoff. Wind uses the same concept at the airborne foothold, verified at `[56,66)`. The [rehearsal clock](../Arena/INTERFACE.md#shared-world-time) preserves the existing buffered review inputs and leaves live timing rules separate. For tall or wide studies use `Arena.direction.reviewFrame(id)` in both viewers. The frame remains fixed during playback.
 
-**Awaiting creator decisions.** Review order is independent of approval order. Preserve original readiness timestamps across revisions. Use [the interface](../Arena/INTERFACE.md) and [the integration checks](../Arena/seven-test.cjs). The initial seven-skill pass covered nine performances including two linked bases.
+**Earlier review order.** Both batches below have since been admitted. Preserve the original completion timestamps.
 
 * First batch still pending · [崩岳裂地](../Arena/samples/strata.js) K4 earth, [踏风折返](../Arena/samples/windstep.js) K3 wind.
-* Second batch still pending · [孤锋凝刃](../Arena/samples/metal.js) K4 metal, [焰凰掠地](../Arena/samples/cinder.js) K4 fire.
+* Second batch still pending · [孤锋凝刃](../Arena/samples/metal.js) K3 metal with a separate K4 横冲长斩 branch, [焰凰掠地](../Arena/samples/cinder.js) K4 fire.
 
 **Second-batch revisions.** Separate local Claude Opus 5.6 · Claude Code assignments at xhigh cover water, thunder, fire and the new [metal system](../Arena/samples/metal.js). The previous metal and fire authors have finished. The creator prefers Claude for subsequent fire art direction. The new metal assignment was accepted. Its scope covers all four earlier cuts and the reusable weapon state.
 
@@ -55,6 +107,8 @@
 * Parallel integration · Metal owns shared validation of explicit alternate physical slots. Fire owns its own bindings. Distinguish the dash and jump loadouts even when their input numbers are identical. Keep ordinary child inheritance and the three-slot limit.
 
 ### Saber playback feedback
+
+**Current direction · 27 December, late trial.** The creator traced the reversed reading to the long cutback at the tip. Preserve the forward grip. Carry the broad face close to the point and finish with a short bevel. Start each path with the same planted overhead draw and falling gold light. Use the existing draw binding to dismiss the held weapon with a grounded stab. Compare the K3, K4 and K5 silhouettes in [manual play](../Arena/INTERFACE.md#state-branches-in-the-street). The current trial takes precedence over earlier walking-draw and permanent-weapon suggestions below. Keep cooldowns and architecture decisions for a later discussion.
 
 Read the creator's reactions in the context of the version they saw. Earlier corrections identify a visual problem. The new author can change the underlying solution. Silence on an early draft leaves details open. Only the creator can accept the resulting design.
 

@@ -271,6 +271,7 @@
       }
       function passiveView(draft) {
         const viewOnly = reference();
+        const idea = A.intent?.find(row=>row.id==='earth')?.wishes?.find(w=>w.id==='stone-limb');
         const rows = viewOnly ? [sample] : passives(buildFor(source),ui.game.config);
         const selected = new Set(viewOnly ? [] : selectedRows(draft).map(row => row.id));
         return (viewOnly ? '<p class="build-caption">仅查看条件，样板效果未接入实战。</p>' :
@@ -300,7 +301,9 @@
                 </details>
               </article>`).join('')}
             </section>`;
-          }).join('') + '</div>';
+          }).join('') + '</div>' + (viewOnly || !idea ? '' :
+            `<details class="build-caption"><summary data-focus="earth-passive-idea">土石 · ${esc(idea.title)} · 未实装</summary>
+              <p>${esc(idea.text)}</p></details>`);
       }
 
       function tierControls(tier) {

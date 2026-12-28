@@ -9,12 +9,15 @@
   const order = Object.keys(panels), stage = byId('stage'), modal = byId('tuning');
   const owner = byId('arena'), body = byId('panelBody'), tuneBody = byId('tuneBody');
   const tierBody=byId('tierBody'), tierFoot=byId('tierFoot');
+  const immersion=byId('immersion');
   const tierMobile=matchMedia('(max-width:600px),(max-width:920px) and (orientation:portrait)');
+  const tiersCoverStreet=()=>tierMobile.matches && owner.classList.contains('tier-selecting');
   const arrows = ['←','↓','→'], moves = ['KeyW','KeyA','KeyS','KeyD'];
   const skills = {Digit1:0,Digit2:1,Digit3:2,ArrowLeft:0,ArrowDown:1,ArrowRight:2,Numpad1:0,Numpad2:1,Numpad3:2};
   const bindings = new Map(), stamps = [0,0,0];
   const storageKey = 'zw.arena.kit.v1', focusKey = 'zw.arena.focus.v1';
   const playerTiers = byId('playerTiers'), focusToggle = byId('focusToggle');
+  const tierCaption = playerTiers.querySelector(':scope > span');
   const offerPanel = byId('comboOffer'), offerKeys = byId('offerKeys'), offerTime = byId('offerTime');
   const gauge = byId('offerGauge'), gaugeBar = gauge.firstElementChild;
   const guidedRoutes = () => window.ArenaRecipes({mode:'free',guided:true,tier:5}).builtIns;
@@ -40,6 +43,7 @@
   const profiles={free:live.config,growth:A.defaults('growth')};
   let game = live, speed = 1, debug = false, watching = false, finished = false;
   let panel = '', last = 'skills', frameHook = null, tuning = null, placement = null, drag = null;
+  let immersive=false;
   let elapsed = 0, previous = 0, noticeTimer, pendingField, fieldError = A.fieldError || '';
   let lastKit, dock = [], cachedMap, width = 0, height = 0, scale = 1, backdropDirty = true;
   let highlighted, lastDraw, keyboardNavigation=false, lastPractice, dockCombo='';
@@ -47,12 +51,15 @@
   const practiceKit = () => watching && game.state.practiceId ? A.practice?.find(game.state.practiceId) : null;
   let picking, browsing=false, undo=null, tierSlot;
   let cue=null, routeRevision='', routeSummary='', routeError='';
-  let trial=null;
+  let trial=null, previousTrial, nextTrial;
+  const traces=new WeakMap();
+  const bladePreview=plan=>A.trialDelivery?.stateFor?.(plan?.path[0])?.field==='saber';
   const focusStage = () => stage.focus({preventScroll:true});
   const ui = window.ArenaUI = {
     get game(){return game;}, get paused(){return game.state.paused;}, get speed(){return speed;},
     get reloadConfig(){return live.config;}, get trial(){return trial?.plan || null;}, beginTrial,endTrial,
-    get debug(){return debug;}, get watching(){return watching;}, get panel(){return panel;},
+    trialPage:0, trialGroup:'all', trialBatch, trialKeys,
+    get debug(){return debug;}, get watching(){return watching;}, get panel(){return immersive?'':panel;},
     onFrame(fn){frameHook=fn;}, highlightTarget(id){highlighted=id;}, escape,icon,open,close,refresh,notify,configure,reset,
     defaultPick(fn){picking=fn;}, setPlacement,setTools,resetTools,step,tune,closeTune,play,leaveReplay,focusStage,
     openTiers,tierFoot,tryKit,switchMode,setPlayerTier,toggleFocus,configureRules,onBuildChange,previewKit,previewRules,sampleAction,inspectSample,
@@ -88,12 +95,16 @@
   byId('nextPanel').onclick = () => rotate(1);
   byId('togglePanel').onclick = () => panel ? close() : open(last);
   byId('closePanel').onclick = close;
+  immersion.onclick=toggleImmersion;
   byId('backTier').innerHTML = glyph('left')+'返回招式';
   byId('backTier').onclick = () => closeTune();
   byId('dismissTune').onclick = closeTune;
   byId('mapButton').onclick = () => open('scene');
   byId('trialCue').onclick = clearCue;
-  byId('trialSwitch').onclick = () => open('skills');
+  byId('trialSwitch').onclick = () => {
+    if(trial) {ui.trialGroup=trial.group;ui.trialPage=trial.page;}
+    open('skills');
+  };
   byId('endTrial').onclick = endTrial;
   A.builds.profile.tiers.forEach((_,tier)=>{
     const button=document.createElement('button');
@@ -153,9 +164,20 @@
   function drawBody(root,render,keep) {
     const target = keep && rememberFocus(root);
     const scroll = keep ? root.scrollTop : 0;
+    // Trial controls replace the ordinary loadout above the queue. Keep
+    // the list in place even when the header changes height.
+    const queue=keep && root===body && panel==='skills' && root.querySelector('.sk-pending');
+    const offset=queue?.open ? queue.getBoundingClientRect().top-root.getBoundingClientRect().top : null;
+    const folds=keep && root===body && new Set([...root.querySelectorAll('details[data-panel-fold][open]')]
+      .map(el=>el.dataset.panelFold));
     root.replaceChildren();
     render(root,ui);
-    root.scrollTop = scroll;
+    if(folds?.size) for(const el of root.querySelectorAll('details[data-panel-fold]'))
+      if(folds.has(el.dataset.panelFold)) el.open=true;
+    const next=offset!==null && root.querySelector('.sk-pending');
+    if(next?.open && offset<root.clientHeight)
+      root.scrollTop+=next.getBoundingClientRect().top-root.getBoundingClientRect().top-offset;
+    else root.scrollTop = scroll;
     if(keep) restoreFocus(root,target);
   }
   function sampleMotion(item) {
@@ -289,6 +311,7 @@
     releaseAll();
     browsing=true;
     owner.classList.add('tier-open');
+    owner.classList.add('tier-selecting');
     body.hidden=true;
     byId('backTier').hidden=false;
     byId('tierView').hidden=false;
@@ -300,6 +323,7 @@
     browsing=false;
     tierSlot=undefined;
     owner.classList.remove('tier-open');
+    owner.classList.remove('tier-selecting');
     byId('backTier').hidden=true;
     byId('tierView').hidden=true;
     tierBody.replaceChildren();
@@ -311,60 +335,159 @@
       body.querySelector('[data-tiers]')?.focus({preventScroll:true});
     }
   }
+  // Each shortcut fits one review page. Ask the submission index for just
+  // those IDs so discovering a group never inspects the entire catalog.
+  const trialGroups=[
+    {id:'wave03',label:'第三轮',order:['seedwake','stormline','heelrift','forgepalm','backwash','giltfall','rime','spark']},
+    {id:'contributions',label:'投稿改作',order:['emberwheel']},
+    {id:'fire',label:'火系合招',order:['sunfall']}
+  ];
+  function trialPageFor(page,group) {
+    const order=trialGroups.find(g=>g.id===group)?.order;
+    const batch=A.trials?.batch?.({page,order});
+    if(!batch) return;
+    if(!order) return {...batch,group:'all',offset:batch.page*10};
+    // An explicit order reserves empty slots for missing IDs. Number only
+    // submitted cuts here, retaining diagnostics for real blocked entries.
+    const items=batch.items.filter(row=>row.element || row.tier || row.revision);
+    return {group,items,total:items.length,page:0,pages:items.length?1:0,offset:0};
+  }
+  function trialBatch(page=ui.trialPage) {
+    let batch=trialPageFor(page,ui.trialGroup);
+    if(!batch) return;
+    if(!batch.total && batch.group!=='all') {
+      ui.trialGroup='all';
+      ui.trialPage=0;
+      batch=trialPageFor(0,'all');
+    }
+    const groups=[];
+    if(batch.total) for(const {id,label} of trialGroups)
+      if(id===batch.group || trialPageFor(0,id).total) groups.push({id,label});
+    return {...batch,groups};
+  }
+  // Browsing a different group leaves the current street's cursor intact.
+  function adjacentTrial(step) {
+    if(!trial) return;
+    let batch=trialPageFor(trial.page,trial.group), skipped=0;
+    for(let i=trial.index+step;i>=0 && i<batch.total;i+=step) {
+      if(i<batch.offset || i>=batch.offset+batch.items.length) batch=trialPageFor(batch.page+step,trial.group);
+      const row=batch.items[i-batch.offset];
+      if(!row) break;
+      if(row.errors.length) {skipped++;continue;}
+      if(beginTrial(row.familyId,row.branchId,undefined,batch) && skipped)
+        notify('跳过 '+skipped+' 项待修正招式 · 请按 '+trialKeys());
+      return;
+    }
+    notify('此方向暂无可试招式');
+  }
+  function trialArrow(step) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.trialStep=step;
+    button.title=step<0?'上一招':'下一招';
+    button.setAttribute('aria-label',button.title);
+    button.innerHTML=glyph(step<0?'left':'right');
+    button.onclick=()=>adjacentTrial(step);
+    byId('trialStatus').append(button);
+    return button;
+  }
   // A pending selection owns its street, never a saved profile or a take.
   // Validate the replacement before disposing the current attempt.
-  function beginTrial(id,branchId=id) {
+  function beginTrial(id,branchId=id,metalTier,batch,anchor) {
     if(watching || records.capturing) {
       notify('请先结束录制或回放，再试招');
       return false;
     }
-    let plan, next;
+    let plan, next, index, related;
     try {
-      if(!A.trials?.prepare || !A.createTrial) throw Error('缺少街区试招模块');
+      if(!A.trials?.prepare || !A.trials.batch || !A.createTrial) throw Error('缺少街区试招模块');
       plan=A.trials.prepare(id,branchId);
       if(!plan.ok) throw Error(plan.errors.join('，') || '试招方案无效');
+      const changingTier=metalTier!==undefined;
+      if(changingTier && (!bladePreview(plan) || trial?.plan.id!==id || trial.plan.branchId!==branchId ||
+          !Number.isInteger(metalTier) || metalTier<plan.tier || metalTier>5)) return false;
+      batch??=changingTier ? trialPageFor(trial.page,trial.group) : trialPageFor(ui.trialPage,ui.trialGroup);
+      let cursor=batch.items.findIndex(row=>row.branchId===branchId);
+      // An optional family cut need not be a decision in this batch.
+      related=cursor<0;
+      if(related) cursor=changingTier ? trial.index-batch.offset :
+        batch.items.findIndex(row=>anchor ? row.branchId===anchor : row.familyId===id);
+      index=cursor<0 ? -1 : batch.offset+cursor;
+      const slots=changingTier ? game.config.slots : trial?.remaps.get(branchId) || plan.slots;
       next=A.createTrial(game,plan);
-      const branch=plan.path.length===1 ? plan.path[0] : 'skill.'+plan.branchId;
+      if(changingTier || slots!==plan.slots) next.game.configure({tier:metalTier??plan.tier,slots});
+      if(changingTier) {
+        if(next.game.config.tier!==metalTier) throw Error('试招阶位切换失败');
+        next.game.pause(ui.paused);
+      }
+      const branch=plan.path.length===1 ? (plan.targetId || plan.path[0]) : 'skill.'+(plan.targetId || plan.branchId);
       const gate=next.game.gate(branch);
       if(!gate.ok) throw Error(gate.reasons.join('，'));
-      if(plan.slots.some((key,i)=>key!==next.game.config.slots[i])) throw Error('试招按键与方案不符');
+      if(slots.some((key,i)=>key!==next.game.config.slots[i])) throw Error('试招按键与方案不符');
     } catch(error) {
       next?.dispose();
       notify('无法试招 · '+error.message);
       return false;
     }
     const saved=trial?.saved || {cue,speed,debug,elapsed};
-    close();
+    prepareStreet();
     clearCue();
     trial?.dispose();
-    trial={...next,plan,saved};
+    ui.trialGroup=batch.group;
+    ui.trialPage=batch.page;
+    trial={...next,plan,saved,index,related,group:batch.group,page:batch.page,total:batch.total,remaps:trial?.remaps || new Map()};
     game=next.game;
     backdropDirty=true;
-    resetTime();refresh();focusStage();
-    notify('已临时装配 · 请按 '+trialKeys());
+    resetTime();refresh();
+    const title=metalTier===undefined?'已临时装配':'K'+metalTier+' 重新试招';
+    notify(title+(ui.paused?' · 继续后按 ':' · 请按 ')+trialKeys());
     return true;
   }
-  function trialKeys() {
-    return trial.plan.path.map(key=>game.config.slots.indexOf(key)+1).join(' → ');
+  function trialKeys(row=trial.plan) {
+    const slots=trial?.plan.branchId===row.branchId ? game.config.slots :
+      trial?.remaps.get(row.branchId) || row.path;
+    return row.path.map(key=>slots.indexOf(key)+1).join(' → ');
   }
-  // At rest an equipped state can start a fresh one- or two-press action.
-  // The selected trial still owns the full loadout. Only shorten its hint.
-  function stateHint(s,latest) {
-    if(!trial || s.practiceCast || s.action || s.queue.length || s.player.flight || s.stop)return '';
-    const {path,branchId}=trial.plan,rule=A.trialDelivery?.stateFor?.(path[0]);
-    const held=rule && s[rule.field];
-    if(!held || (latest?.routeId && s.clock-latest.clock<110))return '';
-    const label=rule.label+(held.until==null?'':' · '+(Math.ceil((held.until-s.tick)*10/A.Hz)/10)+' 秒');
-    const route=A.learnedCombos(game.config).find(r=>r.path[0]===path[0] &&
-      (path.length===1 ? r.path[1]==='attack' : r.id===branchId) &&
-      s.clock>=(s.cooldowns['skill.'+r.id]??0));
-    if(!route)return label;
-    const order=route.path.slice(1).map(key=>game.config.slots.indexOf(key)+1);
-    return label+' · '+order.join(' → ')+(path.length===1?' 攻击':'');
+  // Keep the real combat clocks visible even while the handoff uses the dock.
+  // A state never counts as an extra press in the next action.
+  function heldStates(s) {
+    const active=[];
+    for(const [slot,id] of game.config.slots.entries()) {
+      const rule=A.trialDelivery?.stateFor?.(id), held=rule && s[rule.field];
+      if(held?.until>s.tick) active.push({id,slot,rule,held});
+    }
+    return active;
+  }
+  // A short fallback shares its first two presses with the full path. Give
+  // the other action its own place in the two-line hint when both are ready.
+  function distinctPaths(rows) {
+    return rows.filter(r=>!rows.some(other=>A.trialDelivery?.fallback?.(other.id)===r.id));
+  }
+  function stateHint(s,states,latest,lastLabel) {
+    if(!states.length || s.practiceCast || s.action || s.queue.length || s.player.flight || s.stop)return '';
+    const blade=states.find(item=>item.rule.field==='saber');
+    const bank=states.find(item=>item.rule.field==='emberStock');
+    const dismiss=(blade ? ' · 再按 '+(blade.slot+1)+' 碎刃' : '')+
+      (bank ? ' · 再按 '+(bank.slot+1)+' 回斩' : '');
+    if(latest?.routeId && s.clock-latest.clock<110)return lastLabel+dismiss;
+    const {slots}=game.config, routes=A.learnedCombos(game.config);
+    // Two setups may share a physical key. Let the delivery select its owner.
+    const choices=routes.filter(r=>s.clock>=(s.cooldowns['skill.'+r.id]??0) &&
+      (!trial || (trial.plan.path.length===1 ? r.path[1]==='attack' : r.id===(trial.plan.targetId || trial.plan.branchId))) &&
+      A.trialDelivery.heldOpener(s,routes,r.path[1])===r.path[0]);
+    const lines=distinctPaths(choices)
+      .sort((a,b)=>b.path.length-a.path.length).map(row=>{
+        const order=row.path.slice(1).map(key=>slots.indexOf(key)+1);
+        const name=order.length===1?' '+window.ArenaRecipes.label(row.path[1],game.config):'';
+        return order.join(' → ')+name;
+      });
+    const {rule,held}=states.find(item=>item.id===choices[0]?.path[0]) || states[0];
+    const tier=held.tier && held.tier!==game.config.tier?'K'+held.tier+' ':'';
+    return tier+rule.label+(lines.length ? ' · '+lines.join(' 或 ') : '')+dismiss;
   }
   function endTrial() {
     if(!trial) return;
-    close();
+    prepareStreet();
     const {saved}=trial;
     trial.dispose();
     trial=null;
@@ -372,7 +495,7 @@
     backdropDirty=true;
     resetTime();
     ({cue,speed,debug,elapsed}=saved);
-    refresh();focusStage();
+    refresh();
     notify('已返回原街区和配招');
   }
   function tryKit(patch,name,guide) {
@@ -383,7 +506,7 @@
     // Configs are immutable snapshots. Replacing a kit leaves the live clock,
     // deliberate pause state and the current encounter untouched.
     const before=game.config;
-    close();
+    prepareStreet();
     configure(patch);
     if(game.config!==before) {undo=before;updateHud();}
     if(!guide?.path?.length) {notify('试招 · '+name);return;}
@@ -401,14 +524,15 @@
     cue=null;
     byId('trialCue').hidden=true;
   }
-  function guideInput(state,offered) {
+  function guideInput(state,offered,states) {
     if(!cue) return;
     const {keys,from,until}=cue;
     const lastEdge=state.history.at(-1);
     // A trial ends on an attempted final key, even if it rolled an ordinary
     // attack. Only the accepted edge below can supply the resulting label.
     const attempted=lastEdge?.inputId>from && (lastEdge.routeId || lastEdge.slot===keys.at(-1));
-    if(attempted || state.clock>=until) {clearCue();return;}
+    const held=states.some(item=>item.id===cue.path[0]) && !state.practiceCast;
+    if(attempted || held || state.clock>=until) {clearCue();return;}
     byId('trialCue').hidden=offered;
   }
   function tune(title,render) {
@@ -418,7 +542,7 @@
       .find(root=>root.contains(document.activeElement)) || owner;
     tuning = {title,render,parent:tuning,focusRoot,focus:rememberFocus(focusRoot),scroll:tuneBody.scrollTop};
     byId('tuneTitle').textContent = title;
-    byId('tuneSample').hidden=title==='样板详情' || title==='删除本机记录';
+    byId('tuneSample').hidden=['样板详情','删除本机记录','元素印象'].includes(title);
     byId('tuneStatus').hidden = true;
     byId('notice').hidden = true;
     drawBody(tuneBody,render,false);
@@ -428,7 +552,7 @@
     hints(performance.now());
     resetTime();
   }
-  function closeTune(all=false) {
+  function closeTune(all=false,keepTiers=false) {
     if(browsing && !tuning) {closeTiers(all===true);return;}
     if(!tuning) return;
     const {focus:key,focusRoot,scroll,parent} = tuning;
@@ -436,14 +560,14 @@
     byId('tuneStatus').hidden = true;
     if(tuning) {
       byId('tuneTitle').textContent=tuning.title;
-      byId('tuneSample').hidden=tuning.title==='样板详情' || tuning.title==='删除本机记录';
+      byId('tuneSample').hidden=['样板详情','删除本机记录','元素印象'].includes(tuning.title);
       drawBody(tuneBody,tuning.render,false);
       tuneBody.scrollTop=scroll;
       restoreFocus(tuneBody,key);
     } else {
       modal.close();
       tuneBody.replaceChildren();
-      if(all===true && browsing) closeTiers(true);
+      if(all===true && browsing && !keepTiers) closeTiers(true);
       refresh();
       restoreFocus(focusRoot,key);
     }
@@ -464,16 +588,18 @@
     frameHook = null;
     if(browsing) {
       const key=rememberFocus(tierFoot);
+      const scroll=keep ? tierFoot.scrollTop : 0;
       tierFoot.replaceChildren();
       drawBody(tierBody,window.ArenaTiers,keep);
+      tierFoot.scrollTop=scroll;
       restoreFocus(tierFoot,key);
     } else drawBody(body,window.ArenaPanels[panel],keep);
     if(tuning && !keepEditor) drawBody(tuneBody,tuning.render,true);
   }
   function open(id) {
     if(!Object.hasOwn(panels,id)) return;
+    if(immersive) toggleImmersion();
     closeTune(true);
-    buildPanel?.close();
     setPlacement(null);
     releaseAll();
     const same = panel===id;
@@ -485,6 +611,30 @@
     owner.classList.add('is-open');
     buttons.forEach(b => b.setAttribute('aria-expanded',String(b.dataset.panel===id)));
     refresh(same);
+    layout();
+  }
+  // Returning control to the street leaves the current drawer mounted.
+  // Only an explicit close command should resize the stage to full width.
+  function prepareStreet() {
+    if(tuning) closeTune(true,true);
+    if(browsing) owner.classList.remove('tier-selecting');
+    setPlacement(null);
+    releaseAll();
+    focusStage();
+  }
+  // This is a view switch. Keep the panel DOM, active cast, held keys and
+  // playback clock intact, even when entered midway through a combo.
+  function toggleImmersion() {
+    if(tuning) closeTune(true,true);
+    if(placement) setPlacement(null);
+    owner.classList.remove('tier-selecting');
+    immersive=!immersive;
+    owner.classList.toggle('is-immersive',immersive);
+    owner.classList.toggle('is-open',!!panel && !immersive);
+    immersion.setAttribute('aria-pressed',String(immersive));
+    immersion.querySelector('span').textContent=immersive?'返回':'沉浸';
+    immersion.title=immersive?'恢复面板（H 或 Esc）':'隐藏工具，专注操作（H）';
+    focusStage();
     layout();
   }
   function close() {
@@ -536,7 +686,12 @@
     applyProfile(next,infoForSlots(before.slots,next.slots));
   }
   function setPlayerTier(tier) {
-    if(watching || trial || !Number.isInteger(tier) || tier<0 || tier>=tierButtons.length) return false;
+    if(watching || !Number.isInteger(tier) || tier<0 || tier>=tierButtons.length) return false;
+    if(trial) {
+      const plan=trial.plan;
+      if(!bladePreview(plan) || tier<plan.tier) return false;
+      return tier===game.config.tier || beginTrial(plan.id,plan.branchId,tier);
+    }
     if(tier!==live.config.tier) configure({tier});
     return live.config.tier===tier;
   }
@@ -586,8 +741,9 @@
           !slots.every(key=>game.config.slots.includes(key))) return;
       releaseAll();
       game.configure({slots});
+      trial.remaps.set(trial.plan.branchId,game.config.slots);
       refresh();
-      notify('已换位 · 请按 '+trialKeys());
+      notify(game.state.saber ? '已换位' : '已换位 · 请按 '+trialKeys());
       return;
     }
     const planned=previewKit(patch);
@@ -657,12 +813,12 @@
     const replay = A.create();
     replay.replay(tape);
     if(records.capturing) records.finish();
-    clearCue();close();game=replay;
+    clearCue();prepareStreet();game=replay;
     // A zero-tick take already applied its final commands in replay().
     watching=true;finished=!game.state.replaying;
     if(finished) game.pause(true);
     backdropDirty=true;
-    resetTime();updateHud();
+    resetTime();refresh();
   }
   function leaveReplay() {
     if(!watching) return;
@@ -678,7 +834,17 @@
     owner.classList.toggle('is-trial',!!trial);
     byId('playModes').hidden=!!trial;
     byId('trialStatus').hidden=!trial;
-    if(trial) byId('trialSwitch').textContent='待审核 · '+trial.plan.title;
+    if(trial) {
+      if(!previousTrial) {
+        previousTrial=trialArrow(-1);
+        nextTrial=trialArrow(1);
+        byId('trialStatus').append(byId('endTrial'));
+      }
+      const position=trial.index<0 ? '' : (trial.index+1)+'/'+trial.total+' · ';
+      byId('trialSwitch').textContent=position+(trial.related?'关联 · ':'待审核 · ')+trial.plan.title;
+      previousTrial.disabled=trial.index<=0;
+      nextTrial.disabled=trial.index<0 || trial.index+1>=trial.total;
+    }
     if(map!==cachedMap) {
       const shortName = map.name.split('·')[0].trim();
       byId('mapName').textContent = shortName || map.name;
@@ -690,8 +856,13 @@
       button.disabled=watching || !!trial;
       button.setAttribute('aria-pressed',String(button.dataset.mode===c.mode));
     }
+    const metal=bladePreview(trial?.plan);
+    playerTiers.classList.toggle('sk-metal-tiers',metal);
+    playerTiers.setAttribute('aria-label',metal?'凝刃试招阶位，换阶重开并保留键位':'角色阶位');
     tierButtons.forEach((button,tier)=>{
-      button.disabled=watching || !!trial;
+      button.hidden=metal && (tier<trial.plan.tier || tier>5);
+      button.disabled=watching || button.hidden || (!!trial && !metal);
+      button.title=metal && tier!==c.tier ? '切换到 K'+tier+' 重新试招，保留键位' : '';
       button.setAttribute('aria-pressed',String(c.tier===tier));
     });
     focusToggle.disabled=watching;
@@ -742,8 +913,9 @@
     lastKit=game.config;
     const slots=practice?.icons || lastKit.slots;
     const combos=practice ? [] : A.learnedCombos?.(lastKit) || [];
+    const shown=combos.length>2 ? distinctPaths(combos) : combos;
     dockCombo=trial ? trial.plan.title+' · '+trialKeys() :
-      combos.slice(0,2).map(row=>row.name+' · '+row.path.map(id=>slots.indexOf(id)+1).join(' → ')).join('　');
+      shown.slice(0,2).map(row=>row.name+' · '+row.path.map(id=>slots.indexOf(id)+1).join(' → ')).join('　');
     const wrap=byId('dock');
     const focus=rememberFocus(wrap);
     wrap.replaceChildren();
@@ -783,10 +955,14 @@
     restoreFocus(wrap,focus);
     byId('recoverKit').hidden=watching || !!trial || hasSkill;
   }
+  function emptySlot(index) {
+    if(!panel && !immersive) open('skills');
+    else notify('第 '+(index+1)+' 键尚未装配招式');
+  }
   function activate(index,token) {
     if(watching || tuning || bindings.has(token)) return;
     if(ui.paused) {
-      if(!practiceKit() && !game.config.slots[index]) open('skills');
+      if(!practiceKit() && !game.config.slots[index]) emptySlot(index);
       else notify('按空格继续试炼');
       return;
     }
@@ -794,17 +970,18 @@
     bindings.set(token,index);
     if(game.press(index)) {
       stamps[index]=performance.now()+110;
-      if(trial) {
+      const cast=game.state.practiceCast,edge=game.state.history.at(-1);
+      if(edge && (trial || cast?.skip || cast?.dismiss)) {
         // Save the accepted branch before recovery clears it. An already
         // armed weapon can spend only two keys on a three-key study.
-        const used=game.state.practiceCast?.used;
+        const used=cast?.used;
         const keys=used?.length ? used.map(edge=>edge.slot+1) : [index+1];
-        trial.trace={edge:game.state.history.at(-1),keys:keys.join(' → ')};
+        traces.set(edge,{keys:keys.join(' → '),dismiss:cast?.dismiss});
       }
     } else {
       stamps[index]=0;
       // The engine records the rejected edge and invalidates a guided prefix.
-      if(!practiceKit() && !game.config.slots[index]) {open('skills');return;}
+      if(!practiceKit() && !game.config.slots[index]) {emptySlot(index);return;}
       const event=game.state.events.at(-1);
       if(event?.type==='rejected') notify(event.text);
     }
@@ -843,7 +1020,7 @@
     const target=e.currentTarget;
     if(target===stage) {
       focusStage();
-      if(placement || (panel==='scene' && picking)) {
+      if(placement || (ui.panel==='scene' && picking)) {
         const box=stage.getBoundingClientRect(), fn=placement || picking;
         setPlacement(null);
         fn((e.clientX-box.left)*800/box.width,(e.clientY-box.top)*450/box.height);
@@ -881,10 +1058,16 @@
     if(e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented) return;
     const key=e.code;
     if(key==='Tab') keyboardNavigation=true;
+    if(key==='KeyH' && !e.target.matches?.('input,select,textarea,[contenteditable=true]')) {
+      e.preventDefault();
+      if(!e.repeat) toggleImmersion();
+      return;
+    }
     if(key==='Escape') {
       e.preventDefault();
       if(e.repeat) return;
-      if(tuning || browsing) closeTune();
+      if(immersive) toggleImmersion();
+      else if(tuning || browsing) closeTune();
       else if(placement) setPlacement(null);
       else if(buildPanel?.close()) return;
       else if(panel) close();
@@ -900,7 +1083,7 @@
     if(!handled) return;
     e.preventDefault();if(e.repeat) return;
     if(key==='KeyQ' || key==='KeyE') {rotate(key==='KeyQ'?-1:1);return;}
-    if(browsing && tierMobile.matches) return;
+    if(tiersCoverStreet()) return;
     if(key==='KeyR') {reset();focusStage();return;}
     if(key==='Space' || key==='KeyP') {togglePause();return;}
     if(watching) return;
@@ -930,14 +1113,24 @@
   // finisher from the visible animation, a trial recipe or a recent prefix.
   function hints(now) {
     const s=game.state, latest=s.history.at(-1);
-    const locked=watching || tuning || document.hidden || (browsing && tierMobile.matches);
+    const states=heldStates(s), trace=traces.get(latest);
+    const caption=states.map(({rule,held})=>{
+      const seconds=Math.ceil((held.until-s.tick)*10/A.Hz)/10;
+      return rule.label+(held.stock==null?'':' ×'+held.stock)+' '+seconds.toFixed(1)+' 秒';
+    }).join('\n') || (bladePreview(trial?.plan)?'试招阶位':'阶位');
+    if(tierCaption.textContent!==caption) {
+      tierCaption.textContent=caption;
+      tierCaption.setAttribute('aria-hidden',String(caption==='阶位'));
+      playerTiers.classList.toggle('sk-state-clock',!!states.length);
+    }
+    const locked=watching || tuning || document.hidden || tiersCoverStreet();
     const offer=locked ? null : game.offer?.();
     const keys=offer?.keys || [], ready=keys.length>0;
     // Ordinary joins keep their key prompts. Only the engine's stretched
     // third-input window gets a countdown, gauge and focus indicator.
     const slowed=ready && offer.rate<1;
     const fraction=slowed ? Math.min(1,Math.max(0,offer.left/offer.total)) : 0;
-    guideInput(s,ready);
+    guideInput(s,ready,states);
     offerPanel.hidden=!ready;
     focusToggle.classList.toggle('running',slowed && !s.paused);
     if(ready || offerKeys.textContent) {
@@ -971,9 +1164,10 @@
       const route=latest.routeId && (book.learned.byId.get(latest.routeId) || book.byId.get(latest.routeId));
       label=route ? '连招 · '+route.name : latest.name || latest.practiceName ||
         game.library?.ability(latest.abilityId)?.name || A.outcomeById(latest.outcomeId)?.name || '';
-      if(trial?.trace?.edge===latest) label+=' · '+trial.trace.keys;
+      if(trace) label+=' · '+trace.keys;
     }
-    if(!ready && !cue)label=stateHint(s,latest)||label;
+    if(trace?.dismiss && !s.practiceCast) label=dockCombo;
+    if(!ready && !cue)label=stateHint(s,states,latest,label)||label;
     if(hint.textContent!==label) hint.textContent=label;
     hint.hidden=ready || !!cue || !label;
   }
@@ -982,7 +1176,7 @@
     width=view.clientWidth;height=view.clientHeight;
     // Keep actors at play size behind side drawers. Only the scene editor
     // needs the complete 800 x 450 field for direct placement and inspection.
-    const overview = panel==='scene';
+    const overview = ui.panel==='scene';
     const reserve = height>400 ? 136 : 58;
     scale = overview ? Math.min(Math.max(100,height-reserve)/450,width/800) :
       Math.min(height/450,width/285);
@@ -990,18 +1184,18 @@
     position();
   }
   function position() {
-    const p=game.state.player,w=800*scale,h=450*scale;
+    const p=game.state.player,w=800*scale,h=450*scale, visible=ui.panel;
     let x=(width-w)/2,y=(height-h)/2;
     if(w>width) {
-      const lookAhead=panel && width>640 ? Math.min(52,(w-width)*.12) : 0;
+      const lookAhead=visible && width>640 ? Math.min(52,(w-width)*.12) : 0;
       x=Math.min(0,Math.max(width-w,(width-w)*(p.x-140)/520-lookAhead));
     }
-    if(panel!=='scene') {
+    if(visible!=='scene') {
       const bottom=height-(p.y*scale+y);
       const distance=Math.abs(p.x*scale+x-width/2);
       const clearDock=Math.min(1,Math.max(0,(290-distance)/65));
-      if(!panel || width>600) y-=clearDock*Math.max(0,Math.min(height*.19,114)-bottom);
-      if(!panel && width>600) x-=Math.max(0,98-(width-(p.x*scale+x)));
+      if(!visible || width>600) y-=clearDock*Math.max(0,Math.min(height*.19,114)-bottom);
+      if(!visible && width>600) x-=Math.max(0,98-(width-(p.x*scale+x)));
       const edge=Math.min(p.x*scale+x-160,width-(p.x*scale+x));
       const clearHud=Math.min(1,Math.max(0,(225-edge)/65));
       y+=clearHud*Math.max(0,Math.min(height*.24,118)-((p.y-48)*scale+y));
@@ -1013,7 +1207,7 @@
     if(stage.style.left!==left) stage.style.left=left;
     if(stage.style.top!==top) stage.style.top=top;
     const marker=byId('targetMarker');
-    const target=panel==='scene' && game.state.targets.find(t=>t.id===highlighted);
+    const target=visible==='scene' && game.state.targets.find(t=>t.id===highlighted);
     marker.hidden=!target;
     if(target) {
       marker.style.width=42*scale+'px';
@@ -1033,7 +1227,7 @@
     if(now<previous) return;
     const delta=Math.min(.15,(now-previous)/1000);
     previous=now;
-    if(ui.paused || tuning || (browsing && tierMobile.matches) || document.hidden) return;
+    if(ui.paused || tuning || tiersCoverStreet() || document.hidden) return;
     elapsed+=delta*A.Hz*speed;
     // Splitting a hold across frames can round an exact tick just below its boundary.
     const ticks=Math.floor(elapsed+1e-9);
@@ -1057,7 +1251,7 @@
       else updateHud();
     }
     position();hints(now);
-    if(frameHook && !tuning) frameHook(now);
+    if(frameHook && !tuning && !immersive) frameHook(now);
     requestAnimationFrame(frame);
   }
 

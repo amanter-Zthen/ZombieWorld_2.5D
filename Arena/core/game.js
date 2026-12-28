@@ -22,12 +22,34 @@
   // v7/8/9 keep their respective guided, preset and learned wire formats
   // with the third-press-only clock. Replaying a take keeps its own policy.
   // v10/11/12 use steering, native transfers and independent delivery clocks.
-  const version = rules => typeof rules==='string' ? Number(/^\[([3-9]|1[0-2]),/.exec(rules)?.[1] || 0) : 0;
-  const practiceRules = rules => [5,8,11].includes(version(rules));
-  const slotRules = rules => [6,9,12].includes(version(rules));
+  // v13 learned slots use the admitted wind, wood and lightning revisions
+  // and share the live equipment and world-effect handler with street trials.
+  // v14 keeps in-progress actions on rebind, preserves a pending kick
+  // on a rejected second step, and lands interrupted casts from live z.
+  // v15/16/17 retain the native/preset/learned wire formats and add
+  // ground melee assistance. Promote on the first step or hit-stop buffer.
+  // v18/19/20 share the first-press reach and predict outgoing recoil.
+  const version = rules => typeof rules==='string' ? Number(/^\[([3-9]|1[0-9]|20),/.exec(rules)?.[1] || 0) : 0;
+  const practiceRules = rules => [5,8,11,16,19].includes(version(rules));
+  const slotRules = rules => [6,9,12,13,14,17,20].includes(version(rules));
   const modernRules = rules => version(rules)>=4;
   const withVersion = (rules,v) => version(rules)===v ? rules : '['+v+rules.slice(rules.indexOf(','));
   const upgrade = rules => withVersion(rules,10);
+  // Bind the policy to the attempt, outside its public state. Only a
+  // transition that needs it upgrades a new recording. An archived take
+  // keeps its original policy through playback and appended commands.
+  const controlPolicy=new WeakMap();
+  function recordApproach(state) {
+    const tape=controlPolicy.get(state);
+    if (!tape || version(tape.rules)>=15) return;
+    tape.rules=withVersion(tape.rules,slotRules(tape.rules) ? 20 : practiceRules(tape.rules) ? 19 : 18);
+  }
+  function preserveMotion(state) {
+    const tape=controlPolicy.get(state);
+    if (tape===false) return false;
+    if (tape && version(tape.rules)===13) tape.rules=withVersion(tape.rules,14);
+    return true;
+  }
   let revision, signature, guidedSignature;
   function rules(verifySource=false,modern=false) {
     const sources = [C.routes,C.abilities,C.outcomes,C.motions,C.tags,C.policy,A.shelf?.items,
@@ -79,15 +101,78 @@
       return JSON.stringify(data) === current;
     } catch { return false; }
   }
-  function readConfig(raw,modern,learned) {
-    const clean = A.settings(null,raw);
-    // Old tapes have no learned switches. v6/v9 initial sets are sparse. A
-    // later addition to the library defaults on without changing the file.
+  // Several Linjiang handouts recorded v13/v14. A missing new combo is
+  // indistinguishable from data loss. Require an explicit catalog choice.
+  const priorCatalogs=new Map();
+  let released = {
+    quake:'286-be03c046', windpunch:'297-8b135d80', orb:'270-a733dbb5', briarbind:'5022-b923bc56',
+    thunderseed:'4492-172834f7', thunderfall:'3962-eab27281', tidecall:'13295-72e4717d',
+    stratalift:'6930-4a40203f', stratabreak:'200-54650783', metalform:'183-107bc77e',
+    cindercoat:'179-f0fe4ea3', windstepbase:'7947-d158f741',
+    'skill.rising':'396-dfe1e948', 'skill.falling':'313-cfbd18ac', 'skill.drive':'315-24ee3da5',
+    'skill.briar':'6770-60403fa9', 'skill.thunder':'23957-a142546d', 'skill.tide':'30337-7d513206',
+    'skill.strata':'428-c233ede2', 'skill.metal':'9685-a01a9063', 'skill.metalstrike':'339-46c21456',
+    'skill.metalcut':'450-d918327', 'skill.cinder':'10046-6bd1320f', 'skill.cinderjump':'4171-428aaece',
+    'skill.cinderstrike':'753-72d3d4aa', 'skill.cinderdash':'611-4534bdde', 'skill.windstep':'13162-b0c36075'
+  };
+  // Each step freezes the preceding handout and lists only the additions
+  // that followed it. Their order also selects the earliest affected catalog.
+  function snapshotBefore(count,label,additions) {
+    priorCatalogs.set('linjiang-'+count+'/1',{label,skills:released,added:Object.keys(additions)});
+    released={...released,...additions};
+  }
+  snapshotBefore(11,'「沉拳掀潮」等 8 招',{
+    reed:'8998-8e6bbf88', kiln:'275-d3ee29', fault:'5193-3c800854', stormorb:'403-1ad73890',
+    'skill.wake':'7766-c7056edf', 'skill.thorn':'17252-cdffaaae',
+    'skill.pulse':'476-6515550b', 'skill.crag':'10914-e859bcca'
+  });
+  snapshotBefore(19,'「掠地棘篱」',{'skill.rootrun':'3821-fa9a568a'});
+  snapshotBefore(20,'「错步连环击」「掠水卷潮」等 5 招',{
+    lance:'222-e655a544', 'skill.vault':'13469-1a379026', edgecall:'16108-41674ef2',
+    geyser:'10330-367bece9', 'skill.breaker':'20185-1a2d5a15'
+  });
+  snapshotBefore(25,'「双焰凌空」',{'skill.updraft':'29287-65a2124e'});
+  // The standalone grant introduces no ambiguous input path. Exclude it
+  // from pre-library takes without requesting a migration for existing kits.
+  released.emberstock='401-1a17c33c';
+  const admissionLabel=marker=>priorCatalogs.get(marker)?.label;
+  // V6, v9 and v12 shipped the seven families in the fixed practice
+  // catalog. Keep separately registered studies subject to their own
+  // exact signatures, including independent physical-only recipes.
+  function legacyLibrary() {
+    const select=(rows,prefix)=>rows.filter(row=>A.practice.find(row.ownerId) || !Object.hasOwn(released,prefix+row.id))
+      .map(row=>[row.id,row]);
+    return A.skillProjection.project(select(A.skillLibrary.abilities,''),select(A.skillLibrary.combos,'skill.'),[]);
+  }
+  function verifyCatalog(admission) {
+    for (const [key,expected] of Object.entries(priorCatalogs.get(admission).skills))
+      verify(A.practice.skillSignature(key)===expected);
+  }
+  function priorLibrary(admission) {
+    const singles=new Map(), combos=new Map();
+    for (const key of Object.keys(priorCatalogs.get(admission).skills)) {
+      const combo=key.startsWith('skill.'), id=combo ? key.slice(6) : key;
+      const row=combo ? A.skillLibrary.combo(id) : A.skillLibrary.ability(id);
+      if (row) (combo ? combos : singles).set(id,row);
+    }
+    return A.skillProjection.project(singles,combos,[]);
+  }
+  // Reuse the private library binding on normalized settings. A historical
+  // take has ordinary street controls and never acquires a trial identity.
+  function settings(current,edit,projection) {
+    const next=A.settings(current,edit,projection);
+    if (projection && !projection.id) delete next.trialId;
+    return next;
+  }
+  function readConfig(raw,modern,learned,projection) {
+    const clean = settings(null,raw,projection);
+    // Old tapes have no learned switches. Sparse learned switches default
+    // on only for members of this recording's catalog.
     if (clean.learnedRoutes) {
       if (!learned) verify(!clean.slots.some(id=>A.skillLibrary.ability(id)));
       delete clean.learnedRoutes;
       if (learned && Object.hasOwn(raw || {},'learnedRoutes'))
-        clean.learnedRoutes=readLearned(raw.learnedRoutes);
+        clean.learnedRoutes=readLearned(raw.learnedRoutes,A.libraryFor(clean));
     }
     if (!modern) {
       verify(clean.guided === false && clean.focus === true);
@@ -136,23 +221,23 @@
   }
   // Check just the supplied keys. Expanding a large catalog for every edit
   // during import would undo the memory savings of sparse recordings.
-  function readLearned(raw) {
+  function readLearned(raw,library) {
     verify(raw && typeof raw==='object' && !Array.isArray(raw) && Object.keys(raw).length);
     const clean={};
     for (const [id,value] of Object.entries(raw)) {
-      verify(A.skillLibrary.combo(id) && typeof value==='boolean');
+      verify(library.combo(id) && typeof value==='boolean');
       clean[id]=value;
     }
     return clean;
   }
-  function readPatch(raw,baseline,learned) {
+  function readPatch(raw,baseline,library) {
     const record = v => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length;
     verify(record(raw));
     const patch = {};
     for (const [key,value] of Object.entries(raw)) {
       if (key==='learnedRoutes') {
-        verify(learned);
-        patch[key]=readLearned(value);
+        verify(library);
+        patch[key]=readLearned(value,library);
         continue;
       }
       verify(Object.hasOwn(baseline,key));
@@ -170,7 +255,7 @@
         verify(Array.isArray(value) && value.length === 3);
         const slots = Array.from(value);
         verify(slots.every(id => id === null || C.abilities.some(a => a.id === id) ||
-          learned && A.skillLibrary.ability(id)));
+          library?.ability(id)));
         const used = slots.filter(Boolean);
         verify(new Set(used).size === used.length);
         patch.slots = slots;
@@ -198,17 +283,37 @@
     }
     return result;
   }
-  function addSkills(signatures,access,legacy) {
-    const add = id => {
-      if (!Object.hasOwn(signatures,id)) signatures[id]=A.practice.skillSignature(id,legacy);
-    };
-    for (const id of access.slots) if (A.skillLibrary.ability(id)) add(id);
-    if (access.guided && access.mode==='free')
-      for (const row of A.skillLibrary.matches(access.slots,access.tier)) add('skill.'+row.id);
+  function updateAccess(access,settings) {
+    for (const key of ['mode','tier','guided','slots']) if (Object.hasOwn(settings,key)) access[key]=settings[key];
   }
-  function validateTape(raw) {
+  // Match the recorded slot set even if weights temporarily prevent a cast.
+  const matches = (access,library) => access.guided && access.mode==='free' ?
+    library.matches(access.slots,access.tier) : [];
+  function noteMissing(missing,access,skills) {
+    for (const row of matches(access,A.skillLibrary)) {
+      const key='skill.'+row.id;
+      if (!skills || !Object.hasOwn(skills,key)) missing.add(key);
+    }
+  }
+  function admissionFor(missing) {
+    for (const [marker,{added}] of priorCatalogs)
+      if (added.some(key=>missing.has(key))) return marker;
+  }
+  function addSkills(signatures,access,protocol,library) {
+    const add = id => {
+      if (!Object.hasOwn(signatures,id)) signatures[id]=A.practice.skillSignature(id,protocol<10,protocol<13);
+    };
+    for (const id of access.slots) if (library.ability(id)) add(id);
+    for (const row of matches(access,library)) add('skill.'+row.id);
+  }
+  function readTape(raw) {
     const fields = ['schema','rules','seed','duration','map','config','commands'];
     const learned=slotRules(raw?.rules), skills={};
+    const historical=raw && Object.hasOwn(raw,'admission');
+    if (historical) {
+      verify(priorCatalogs.has(raw.admission) && [13,14].includes(version(raw.rules)));
+      fields.push('admission');
+    }
     if (learned) fields.push('skills');
     if (raw && Object.hasOwn(raw,'setup')) fields.push('setup');
     if (raw?.revertedSetup === true) fields.push('revertedSetup');
@@ -218,11 +323,19 @@
       integer(raw.duration) && raw.duration >= 0 &&
       Array.isArray(raw.commands) && raw.commands.length <= 200000);
     const map = A.validateMap(raw.map);
-    const modern = modernRules(raw.rules), config = readConfig(raw.config,modern,learned);
+    if (historical) verifyCatalog(raw.admission);
+    // V4/v5 and v7/v8 can promote to v6 and v9 on continuation.
+    const protocol=version(raw.rules), legacy=protocol>=4 && protocol<=9 || protocol===12;
+    let projection=historical ? {admission:raw.admission,library:priorLibrary(raw.admission)} :
+      legacy && A.skillLibrary && A.practice ? {library:legacyLibrary()} : null;
+    const native=[10,11].includes(protocol) && A.skillLibrary ? new Set() : null;
+    const modern = modernRules(raw.rules), config = readConfig(raw.config,modern,learned,projection);
+    const library=learned ? A.libraryFor(config) : null;
     const practiceKeys = new Map(), access = {};
     function trackAccess(settings) {
-      for (const key of ['mode','tier','guided','slots']) if (Object.hasOwn(settings,key)) access[key]=settings[key];
-      if (learned) addSkills(skills,access,version(raw.rules)<10);
+      updateAccess(access,settings);
+      if (learned) addSkills(skills,access,protocol,library);
+      else if (native) noteMissing(native,access);
       return settings;
     }
     trackAccess(config);
@@ -261,16 +374,23 @@
           return {at,type};
         case 'configure':
           if (shape('patch')) {
-            const patch = readPatch(row.patch,config,learned);
+            const patch = readPatch(row.patch,config,library);
             verify(modern || (!Object.hasOwn(patch,'guided') && !Object.hasOwn(patch,'focus')));
             return {at,type,patch:trackAccess(patch)};
           }
           verify(shape('config'));
-          return {at,type,config:trackAccess(readConfig(row.config,modern,learned))};
+          return {at,type,config:trackAccess(readConfig(row.config,modern,learned,projection))};
         default: verify(false);
       }
     });
     const tape = {schema,rules:raw.rules,seed:raw.seed,duration:raw.duration,map,config,commands};
+    // V10/v11 have no learned inputs. Keep physical openings physical
+    // after stopReplay(). Verify the catalog only on learned enrollment.
+    if (native?.size) {
+      const admission=admissionFor(native);
+      if (admission) projection={admission,library:priorLibrary(admission)};
+    }
+    if (historical) tape.admission=projection.admission;
     if (learned) {
       verify(exact(raw.skills,Object.keys(skills)) && Object.keys(skills).every(id=>
         typeof skills[id]==='string' && raw.skills[id]===skills[id]));
@@ -281,7 +401,27 @@
       verify(!tape.setup);
       tape.revertedSetup = true;
     }
-    return tape;
+    return {tape,projection};
+  }
+  const validateTape = raw => readTape(raw).tape;
+  function migratePreAdmissionTape(raw) {
+    verify(raw && typeof raw==='object' && !Array.isArray(raw) && !Object.hasOwn(raw,'admission') &&
+      [13,14].includes(version(raw.rules)) && A.skillLibrary && raw.skills &&
+      Array.isArray(raw.commands) && raw.commands.length<=200000);
+    // Find the earliest admission that added a missing eligible route,
+    // across all loadouts. This selects exactly one catalog for full
+    // validation. Never retry failed validation with a smaller catalog.
+    const missing=new Set(), access={};
+    function inspect(edit) {
+      verify(edit && typeof edit==='object');
+      updateAccess(access,edit);
+      noteMissing(missing,access,raw.skills);
+    }
+    inspect(raw.config);
+    for (const row of raw.commands) if (row?.type==='configure') inspect(row.patch || row.config);
+    const admission=admissionFor(missing);
+    verify(admission);
+    return validateTape({...raw,admission});
   }
 
   // An edited layout belongs to this practice session. Recoil, flash and the
@@ -370,14 +510,17 @@
       a.phase -= window.total;
     }
     s.tick++;
-    if (s.practiceCast?.transfer) A.practice.transfer(s);
+    if (s.practiceCast?.transfer) A.practice.transfer(s,cast);
     if (s.practiceCast && !s.practiceCast.transfer) {
-      if (s.trialId && s.practiceCast.delivery==='trial') {
+      if (s.practiceCast.delivery==='trial') {
         A.street.stepScene(s);
         A.trialDelivery.advance(s,config);
-      } else A.practice.advance(s,config);
+      } else A.practice.advance(s,config,advanceBody);
       return;
     }
+    advanceBody(s,config);
+  }
+  function advanceBody(s,config) {
     nextAction(s,config);
     const previousZ = s.player.z;
     A.advance(s,config);
@@ -390,27 +533,34 @@
     if (a && ++a.age >= a.duration) {
       emit(s,'finish',outcome(a.outcomeId).name + ' · 收招',
         {cast_id:a.castId,outcomeId:a.outcomeId,routeId:a.routeId});
-      s.action = null;
+      // A physical attack can finish while the original jump still carries it.
+      s.action = a.carry && s.player.flight ? {...a.carry,age:s.player.flight.age} : null;
     }
   }
 
   function create(options={},trial=null) {
     let config = A.settings(null,options.config,trial), s, recording, defaults, playback, cursor, disposed=false;
+    // A full configuration replacement or stopReplay() keeps this binding.
+    let projection=trial;
     function recordSkills() {
       if (trial || !A.skillLibrary || !A.practice || s.archivedInput) return;
-      if (!slotRules(recording.rules) && !config.slots.some(id=>A.skillLibrary.ability(id)) &&
-          !A.learnedCombos(config).length &&
+      const library=A.libraryFor(config);
+      if (!slotRules(recording.rules) && !config.slots.some(id=>library.ability(id)) &&
+          !matches(config,library).length &&
           !Object.values(config.learnedRoutes).includes(false) && !recording.commands.at(-1)?.patch?.learnedRoutes) return;
       if (!modernRules(recording.rules)) {
         const legacy={guided:false,focus:true};
         Object.assign(recording.config,legacy);
         for (const row of recording.commands) if (row.config) Object.assign(row.config,legacy);
       }
-      recording.rules=withVersion(recording.rules,s.legacyFocus ? 6 : s.legacyMotion ? 9 : 12);
-      addSkills(recording.skills ??= {},config,s.legacyMotion);
+      const protocol=s.legacyFocus ? 6 : s.legacyMotion ? 9 : s.legacySkills ? 12 :
+        version(recording.rules)>=18 ? 20 : version(recording.rules)>=15 ? 17 : version(recording.rules)===14 ? 14 : 13;
+      recording.rules=withVersion(recording.rules,protocol);
+      if (projection?.admission) recording.admission=projection.admission;
+      addSkills(recording.skills ??= {},config,protocol,library);
     }
     function start(map,seed,settings,setup,reverted=false,source=null) {
-      if (trial && s) A.trialDelivery?.reset?.(s);
+      if (s) A.trialDelivery?.reset?.(s);
       s = initial(map,seed,setup);
       if (trial) s.trialId=trial.id;
       config = settings;
@@ -434,10 +584,19 @@
       }
       recording = {schema,rules:protocol,seed,duration:0,map:clone(map),config:clone(snapshot),commands:[]};
       if (trial) recording.schema='arena-trial/1';
+      if (source && version(protocol)<15)
+        Object.defineProperty(s,'legacyMelee',{value:true});
+      if (source && version(protocol)>=15 && version(protocol)<18)
+        Object.defineProperty(s,'stepInOnly',{value:true});
       if (source && version(protocol)>=4 && version(protocol)<=9)
         Object.defineProperty(s,'legacyMotion',{value:true});
       if (source && version(protocol)>=4 && version(protocol)<=6)
         Object.defineProperty(s,'legacyFocus',{value:true});
+      // A continued v4/5 or v7/8 take can add learned slots later. It
+      // will be saved as v6 or v9 and must use that same skill behavior.
+      if (source && (s.legacyMotion || version(protocol)===12))
+        Object.defineProperty(s,'legacySkills',{value:true});
+      if (!trial) controlPolicy.set(s,source && (s.legacySkills || version(protocol)===13) ? false : recording);
       // Earlier formats predate learned paths. Even an all-body approval
       // must leave historical button edges and focus windows unchanged.
       if (source && !slotRules(protocol)) Object.defineProperty(s,'archivedInput',{value:true,configurable:true});
@@ -458,9 +617,22 @@
         try { setup = retrySetup(map,s); }
         catch { reverted = true; }
       }
-      start(A.validateMap(map),integer(seed) ? seed >>> 0 : C.policy.seed,A.settings(null,config),setup,reverted);
+      projection=trial;
+      start(A.validateMap(map),integer(seed) ? seed >>> 0 : C.policy.seed,settings(null,config,projection),setup,reverted);
       if (preset) practice(preset);
       return s;
+    }
+    // The event log keeps the originally pressed keys. Live references
+    // follow the equipped abilities, including a queued physical opener.
+    function rebind(slots) {
+      const opener=s.action ?? s.queue[0];
+      if (s.practiceId || !(s.practiceCast?.learned || s.vines || opener?.learnedPaths?.length ||
+          A.airStepWindow(s,config)) || !preserveMotion(s)) return false;
+      for (const e of [s.action,...s.queue]) if (e?.abilityId && slots.includes(e.abilityId))
+        e.slot=slots.indexOf(e.abilityId);
+      for (const source of [s.practiceCast,...(s.vines || []).map(v=>v.source)])
+        for (const edge of source?.used || []) edge.slot=slots.indexOf(edge.id);
+      return true;
     }
     function apply(row,prepared) {
       switch (row.type) {
@@ -476,23 +648,26 @@
         case 'practice':
           return A.practice.equip(s,config,row.id);
         case 'configure': {
-          const next = prepared || (row.patch ? A.settings(config,row.patch) : A.settings(null,row.config));
+          const next = prepared || settings(row.patch ? config : null,row.patch || row.config,projection);
           // Changing the eligible set cannot revive a partly played prefix.
           // Focus and the cooldown for future commitments leave it intact.
           const toggled=row.patch?.learnedRoutes;
           const revised = config.guided && (!row.patch ||
             Object.keys(row.patch).some(key => !['focus','cooldown','learnedRoutes'].includes(key)));
+          const swapped = row.patch?.slots && config.guided && next.guided && config.mode===next.mode &&
+            next.slots.every(id=>config.slots.includes(id)) && config.slots.every(id=>next.slots.includes(id)) &&
+            rebind(next.slots);
           if (toggled) for (const a of [s.action,...s.queue]) {
             if (a?.learnedPaths) a.learnedPaths=a.learnedPaths.filter(id=>toggled[id]!==false);
           }
-          if (config.mode !== next.mode || config.slots.some((v,i) => next.slots[i] !== v) ||
-              config.guided !== next.guided || revised)
+          if (!swapped && (config.mode !== next.mode || config.slots.some((v,i) => next.slots[i] !== v) ||
+              config.guided !== next.guided || revised))
             s.history.length = 0;
           config = next;
           s.guided = config.guided;
           if (s.practiceId && revised) A.practice.equip(s,config,null);
           if (revised || toggled) {
-            if (s.trialId) A.trialDelivery?.revise?.(s,config);
+            A.trialDelivery?.revise?.(s,config);
             if (s.vines || s.practiceCast?.learned && s.practiceCast.delivery!=='trial')
               A.practice.revise(s,config);
           }
@@ -505,7 +680,7 @@
             return null;
           }
           const id = 'target-' + (++s.targetSeq);
-          const target = A.entity(id,row.x,row.y,10,'target',row.tags);
+          const target = A.entity(id,row.x,row.y,A.targetRadius,'target',row.tags);
           s.targets.push({...target,enemyId:'training-dummy',placementId:null});
           emit(s,'place','已放置人偶',{targetId:id});
           return id;
@@ -574,7 +749,12 @@
     }
     function configure(patch) {
       if (playback) return config;
-      const next = A.settings(config,patch), delta = changes(config,next);
+      const next = settings(config,patch,projection), delta = changes(config,next);
+      // A continued native take keeps its original wire format until it
+      // first acquires learned controls. Verify before appending that edit.
+      if (projection?.admission && !recording.admission &&
+          (delta.learnedRoutes || delta.slots?.some(id=>projection.library.ability(id))))
+        verifyCatalog(projection.admission);
       if (!modernRules(recording.rules) && (next.guided || !next.focus)) {
         // A UI can opt in after spawn, even after resuming an old recording.
         // Mark its earlier inputs explicitly as legacy before appending edits.
@@ -588,7 +768,8 @@
     function practice(id) {
       if (trial || playback || !A.practice || (id !== null && !A.practice.canEquip(config,id))) return false;
       if ((s.practiceId ?? null) === id) return true;
-      if (!slotRules(recording.rules)) recording.rules=withVersion(recording.rules,s.legacyFocus ? 5 : s.legacyMotion ? 8 : 11);
+      if (!slotRules(recording.rules)) recording.rules=withVersion(recording.rules,
+        s.legacyFocus ? 5 : s.legacyMotion ? 8 : version(recording.rules)>=18 ? 19 : version(recording.rules)>=15 ? 16 : 11);
       return command('practice',id===null ? {id} : {id,signature:A.practice.signature(A.practice.find(id))});
     }
     if (trial) start(A.validateMap(options.map),options.seed,config,options.setup);
@@ -655,8 +836,9 @@
       },
       replay(raw) {
         verify(!trial);
-        const tape = validateTape(raw);
-        start(tape.map,tape.seed,A.settings(null,tape.config),tape.setup,tape.revertedSetup,tape);
+        const {tape,projection:scope} = readTape(raw);
+        projection=scope;
+        start(tape.map,tape.seed,settings(null,tape.config,projection),tape.setup,tape.revertedSetup,tape);
         playback = tape;
         s.replaying = true;
         playDue();
@@ -686,5 +868,6 @@
     return create({map,seed,setup,config:{guided:true,mode:'free',tier:plan.tier,slots:plan.slots,
       focus,window,cooldown,weights}}, {id:plan.id,library:plan.library});
   }
-  Object.assign(A,{create:options=>create(options),createTrial,validateTape,emit,Hz:C.policy.Hz});
+  Object.assign(A,{create:options=>create(options),createTrial,validateTape,migratePreAdmissionTape,admissionLabel,
+    emit,preserveMotion,recordApproach,Hz:C.policy.Hz});
 })();

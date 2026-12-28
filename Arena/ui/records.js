@@ -121,7 +121,7 @@
       if(capturing) {finish();return;}
       ui.reset();
       capturing=true;
-      ui.close();ui.refresh();ui.notify(ui.game.state.resetWarning || '开始录制 · F8 结束');
+      ui.focusStage();ui.refresh();ui.notify(ui.game.state.resetWarning || '开始录制 · F8 结束');
     }
     function mark() {
       if(ui.watching || !finish()) return;
@@ -129,9 +129,10 @@
       ui.open('records');
       document.getElementById('recordNote')?.focus();
     }
-    function watch(tape) {
+    const incompatible='此记录与当前动作库或版本不兼容', invalidFile='请选择有效的本版回放文件，最大 32 MB';
+    function watch(tape,issue=incompatible) {
       try {ui.play(tape);}
-      catch {ui.notify('此记录与当前动作库或版本不兼容');}
+      catch {ui.notify(issue);}
     }
     function download(take) {
       const link=document.createElement('a');
@@ -140,15 +141,6 @@
       link.href=URL.createObjectURL(blob);
       link.download='arena-'+take.tape.seed+'.json';
       link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
-    }
-    async function read(file) {
-      if(!file) return;
-      try {
-        if(file.size>maxBytes) throw Error();
-        const raw=JSON.parse(await file.text());
-        const tape=window.Arena.validateTape(raw.tape || raw);
-        ui.play(tape);
-      } catch {ui.notify('请选择有效的本版回放文件，最大 32 MB');}
     }
     function list(host) {
       if(ui.trial) {
@@ -169,6 +161,7 @@
         '<section class="section"><div class="row spread rec-top"><b class="label">本机记录 · '+takes.length+
         '</b><button class="minor" id="readReplay">从文件回放</button></div>'+
         '<input type="file" id="importTape" accept=".json,application/json" hidden>'+
+        '<div id="previousReplay" role="status"></div>'+
         (warning?'<p class="hint">'+warning+'</p>':'')+
         (take?'<select id="savedTake" class="rec-full" aria-label="选择记录">'+takes.map((v,i)=>
           '<option value="'+i+'" '+(i===current?'selected':'')+'>'+esc(v.label || v.when)+'</option>').join('')+
@@ -178,20 +171,71 @@
           '<div class="rec-actions"><button id="watchSaved" class="minor"><span class="icon">'+ui.icon('play')+'</span>回放</button><button id="exportTape" class="minor">导出</button></div>'+
           '<button class="minor rec-danger" id="removeTape">删除这条记录</button>':
           '<p class="hint">按 F9 保留本轮动作，可写备注再回看。</p>')+'</section>'+
-        '<section class="section"><details id="events"><summary>最近动作</summary><ol class="rec-events" id="eventList"></ol></details>'+
-        '<details><summary>按键说明</summary><p class="hint">W A S D 移动，也可按住街面拖动。数字键 1、2、3 或方向键 ←、↓、→ 出招。空格暂停，R 重试。Q / E 切换面板，Esc 收起或再打开。</p></details></section>';
+        '<section class="section"><details id="events" data-panel-fold="events"><summary>最近动作</summary><ol class="rec-events" id="eventList"></ol></details>'+
+        '<details data-panel-fold="keys"><summary>按键说明</summary><p class="hint">W A S D 移动，也可按住街面拖动。数字键 1、2、3 或方向键 ←、↓、→ 出招。空格暂停，R 重试。Q / E 切换面板，Esc 收起或再打开。H 切换沉浸模式，再按一次恢复面板。</p></details></section>';
+      // Keep the alternative local to this selection. A later attempt or
+      // drawer refresh also retires any file read still in flight.
+      const offer=get('previousReplay');
+      let attempt=0;
+      function clearOffer() {
+        offer.innerHTML='';
+        return ++attempt;
+      }
+      const currentAttempt=id=>id===attempt && get('previousReplay')===offer;
+      function replay(raw,fromFile=false) {
+        const issue=fromFile?invalidFile:incompatible;
+        let tape;
+        try {tape=window.Arena.validateTape(raw);}
+        catch {
+          // Several catalogs used v13/v14. Only offer the independently
+          // validated reading. The player chooses which catalog was used.
+          let previous;
+          try {previous=window.Arena.migratePreAdmissionTape?.(raw);}
+          catch {return ui.notify(issue);}
+          const additions=window.Arena.admissionLabel?.(previous?.admission);
+          if(previous?.schema!=='arena-tape/1' || !additions) return ui.notify(issue);
+          const id=attempt, source=fromFile?'这份文件':'这条本机记录';
+          offer.innerHTML='<p class="hint rec-meta" id="previousHint">若'+source+'录制于'+esc(additions)+'入库前，可用当时的招式回放。</p>'+
+            '<button type="button" class="minor rec-full" id="watchPrevious" aria-describedby="previousHint">按上一版回放</button>';
+          const button=get('watchPrevious');
+          button.onclick=()=>{
+            if(!currentAttempt(id)) return;
+            if(capturing) return ui.notify('请先结束录制，再按上一版回放');
+            clearOffer();
+            watch(previous,issue);
+          };
+          button.focus();
+          return;
+        }
+        watch(tape,issue);
+      }
       if(active) get('exitReplay').onclick=ui.leaveReplay;
       else {
         get('capture').onclick=capture;
         get('mark').onclick=mark;
         get('watchNow').onclick=()=>{
+          clearOffer();
           const tape=ui.game.tape();
           if(!tape.commands.length) ui.notify('本轮还没有动作');
           else watch(tape);
         };
       }
       get('readReplay').onclick=()=>get('importTape').click();
-      get('importTape').onchange=e=>read(e.target.files[0]);
+      get('importTape').onchange=async ({target})=>{
+        const file=target.files[0];
+        if(!file) return;
+        target.value='';
+        const id=clearOffer();
+        let raw;
+        try {
+          if(file.size>maxBytes) throw Error();
+          raw=JSON.parse(await file.text());
+        } catch {
+          if(currentAttempt(id)) ui.notify(invalidFile);
+          return;
+        }
+        if(currentAttempt(id)) replay(raw?.tape || raw,true);
+      };
       if(take) {
         get('savedTake').onchange=e=>{current=Number(e.target.value);draft=null;ui.refresh();};
         get('recordNote').oninput=e=>{draft=e.target.value;};
@@ -200,7 +244,7 @@
           take.label=get('recordNote').value.trim().slice(0,56);draft=null;
           ui.notify(save()?'备注已保存':'备注仅本页有效');ui.refresh();ui.focusStage();
         };
-        get('watchSaved').onclick=()=>watch(standalone(take).tape);
+        get('watchSaved').onclick=()=>{clearOffer();replay(standalone(take).tape);};
         get('exportTape').onclick=()=>download(take);
         get('removeTape').onclick=()=>ui.tune('删除本机记录',box=>{
           box.innerHTML='<p>'+esc(take.label || take.when)+'</p><div class="rec-actions">'+

@@ -30,6 +30,7 @@ core/game.js
 core/view.js
 content/library/approved.js
 content/art-library.js
+content/intent.js
 samples/windstep.js
 samples/strata.js
 samples/metal.js
@@ -38,14 +39,42 @@ samples/thunder.js
 samples/tide.js
 samples/fire.js
 samples/cinder.js
+samples/reed.js
+samples/lance.js
+samples/edgecall.js
+samples/wake.js
+samples/stormorb.js
+samples/pulse.js
+samples/thorn.js
+samples/kiln.js
+samples/fault.js
+samples/crag.js
+samples/vault.js
+samples/updraft.js
+samples/emberstock.js
+samples/emberwheel.js
+samples/geyser.js
+samples/rootrun.js
+samples/breaker.js
+samples/sunfall.js
+samples/seedwake.js
+samples/stormline.js
+samples/heelrift.js
+samples/forgepalm.js
+samples/backwash.js
+samples/giltfall.js
+samples/rime.js
+samples/spark.js
 samples/performance.js
 samples/wind.js
 core/direction.js
 core/sequence.js
+core/authoring.js
 content/skill-library.js
 core/practice.js
 core/trial-delivery.js
 core/trials.js
+core/revisions.js
 [UI]
 ```
 
@@ -65,23 +94,108 @@ The street renderer uses only offers with `rate < 1` for a player-centered vigne
 
 The first `game.press(slot)` starts the actor's track on the live map. Enter follow-ups in order before their authored cues or use `game.offer()` during the final 12 world ticks of each decision. Movement uses collision-checked root deltas along the opening heading. `state.practiceCast` tracks commitment and target evidence. `state.sequence.live` identifies the active pose and effects. A completed learned combination emits a `skill.`-prefixed route ID. Its `state.practiceCast.learned` flag distinguishes the ordinary slot path from historical preset recordings. Airborne openings can land without the strike. A gathered orb can leave the palm on its own. Standalone wind punch and ground shock borrow only their respective finishes. The throw and plant commit to one real target at release and recheck cover, height, range and immunity on contact. The plant can hold that target after the player recovers.
 
-In `arena-tape/1`, guided physical and extension takes use rules v10, the internal [practice](core/practice.js) adapter uses v11 and ordinary learned slots use v12 with skill signatures. Earlier v3–v9 recordings retain their original timing when replayed. Continuing the same historical take after `stopReplay()` keeps its original timing. Use `game.reset()` for a new take. The street UI keeps replay separate from live play. Unguided play still uses v3. Check normal controls with `node Arena/slot-test.cjs` and legacy presets with `node Arena/practice-test.cjs`.
+In `arena-tape/1`, guided native takes use rules v10 and preset-only [practice](core/practice.js) takes use v11. Learned-slot recordings start at v13 with skill signatures. At K3 or above in guided creative mode a purely physical kit can include the learned vault recipe. Match signatures to the eligible slots and tier even when weights prevent casting. Older v13/v14 takes that lack a newly eligible route can use explicit migration. The catalogs `linjiang-11/1`, `linjiang-19/1`, `linjiang-20/1` and `linjiang-25/1` preserve the sets before the eight approvals, rootrun, the next five approvals and updraft respectively. A take advances to v14 when it needs the new control policy during an active rebind, interrupted flight or duplicate air step. Reordering the equipped inputs preserves the movement in progress. Removing a required action in flight lets the actor descend from the current position. A repeated step leaves the optional kick available. V12 retains the previous learned deliveries. Older recordings retain their original timing when replayed. Continuing the same historical take after `stopReplay()` keeps its original timing. Use `game.reset()` for a new take. The street UI keeps replay separate from live play. Unguided play still uses v3. Check normal controls with `node Arena/slot-test.cjs` and legacy presets with `node Arena/practice-test.cjs`.
+
+### Ground melee and movement inheritance
+
+The [catalog](samples/catalog.js) gives the free grounded attack input one pursuit per press. `A.approachFor(key,branch)` resolves ownership. `A.approachRange(key,playerRadius,targetRadius)` derives a common first-press radius from the family's longest natural strike plus the target radius and one body spacing (the sum of both radii). Current street reach is 73 ground units. Acquisition uses a 48° half-angle with directional input or 52° at neutral. This is an assist envelope. A native sweep can still hit outside it.
+
+At action start, prefer an existing hit. Otherwise choose a visible, hittable opponent with a distance and lateral cost, breaking ties by stable target ID. Anticipate only the ordinary recoil remaining by full extension. The assisted direction belongs to the physical strike. The original input still determines a later authored move's axis. Ease the approach across windup and contact through the common movement solver. When two opponents flank the player's axis, keep the feet near that axis if the limb can cover the angle. Opposing movement, cover, immunity or target loss releases the approach. A new press may choose a new victim. Hit geometry, active ticks and the original recoil still decide contact.
+
+Use the actual resolved root on transfer. A legal second key during the opener's own hit stop is buffered through the ordinary handoff, both at natural reach and after a step. A committed combo segment, an airborne action and an elemental move borrowing a punch keep their own motion. [Planning and regression instructions](content/library/README.md#movement-inheritance) cover the distinction.
+
+Recordings that use pursuit or the melee input buffer use v18 for native actions, v19 for a preset and v20 for learned slots. V15–17 retain the shorter active-frame step. Older versions keep unassisted movement on playback and continuation. A reset starts a current take. Run `node Arena/approach-test.cjs` for geometry, repeated attacks, joins and replay checks.
+
+### Continuing movement and effects
+
+With 灼炎斩 equipped, `street.contact` passes every successful attack to the active reserve. Each distinct cast started after the grant spends one blade on its first confirmed victim. This includes dashes, linked attacks, learned skills and detached attacks. Reuse the original `castId` across a skill's pulses, groups and delivery handoffs. Misses, immune contacts, earlier casts and 灼炎斩 itself keep the reserve intact. Reactivating the skill commits the balance separately.
+
+`Arena.trialDelivery.emberFlight` sets the timing in world ticks from the trigger. The sword arrives at 55, the wake clears at 75 and the fire lasts 96 ticks from impact. The wake ends at the impact point while the newest burn on each victim follows its body. A missing, immune or shielded victim cannot transfer the shot. The six-tick nudge yields to existing control. The impact adds no hit count, mastery, damage over time, hit stop or input lock. The next attack and the return cut can overlap active entries in `s.emberSpends`. Each entry expires after `emberSpendTicks`.
+
+At each input, identify the last independently valid action. Keep its world position, movement and confirmed contacts when another action takes over. The next action may opt into a new movement phase. Only the component with an actual new commitment should change.
+
+- **Air step.** `A.airStepWindow(state,config)` checks the active jump and an equipped `airStep` ability. The second key may buffer before takeoff. In flight, sample the actual XYZ at the press, use that position for the foot plant and rebase the rise and landing. Releasing the direction at the press requests a stationary step. A held direction supports steering. The step works with two keys. The optional attack adds the kick and can buy a decision window only when the full route is eligible.
+- **Released water.** An independent 引潮 travels while the slide completes. Omitting the jump leaves this crest active. A jump converts the motion into a ride. Sample the active water, returning front and landing fan with `waterAt`, include crossing targets and preserve a single target ledger. Cover and the outer spray remain distinct from a valid hit. The [water suite](tide-test.cjs) exercises normal movement and replay compatibility.
+
+- **Independent contact after release.** A zoned strike can opt into `plan.contact.detached = true` with solid cover, zero hold, grounded settlement at release and `study.recoverAt === plan.release`. A planted single anchors every disc by release and first hits afterward. An E-03 dash into a water single uses one group of carry lanes anchored at commit, with first contact by release and a later active lane. The remaining strike samples its own world positions, shapes and existing hit groups while the next action owns the player. Check the last live tick, cover, a new target, repeat casts and cleanup in [zones](zones-test.cjs).
+
+- **Takeoff aim.** For the jump into a held jet, `study.hover.aimLock = 'takeoff'` copies the first accepted jump heading into both the short burst and full flight. Backward movement can change travel immediately. The palms, floor mark and contact continue to use the takeoff heading.
+
+- **Held jet.** A jump followed by the palm burst uses the real jump trajectory and an abbreviated `study.airFallback` if the third cue expires. Accepting movement commits the steerable `study.hover` phase. Releasing the stick stops horizontal travel without cancelling the jets. Each active tick has one disc anchored on that tick with zero lateral offset. The default uses one shared hit group. With `study.hover.pulseEvery`, use `group = 1 + Math.floor((at - hover.from) / hover.pulseEvery)`. The engine spaces real contacts per recipient across group boundaries. A late entrant waits the full period before another push. The short burst always ends during group 1. Positive `along` places the disc ahead. For an unobstructed forward mark, the matching `q.corrections` entry stores absolute `strikeX, strikeY` for residue that stays on the ground through turns. See [hover and landing](hover-test.cjs).
+- **Physical follow-ups.** For an all-physical E-08 strike with `study.strides` and multiple hit groups, [错步连环击](samples/vault.js) uses `study.pursuit = {gap:24,cap:15}`. At contact, project the target's displacement from the current player root onto the heading (`d`). Skip targets behind the root. Let `step` be the selected stride's travel from this tick to the next distinct group's first tick. Requested push is `max(0, step + clamp(gap - d, -cap, cap))`. The validator accepts a positive finite `gap` up to the longest map diagonal (24 px for this study) and a finite nonnegative `cap`. Terrain can shorten the push. The last group keeps its authored launch.
+- **Crowded lanes.** When one lane strikes two vulnerable bodies on the same tick and their lateral spans overlap, [pursuit](core/practice.js) can reserve one extra body depth for the next blow. For forward separation `a > 0` and lateral separation `b`, set `inner = min(gap, player.r + near.r)` and `outer = inner + min(a, sqrt((near.r + far.r)² - b²))`. Use these gaps in the capped push only when `gap < outer <= reach + far.r`. Extra ranks never accumulate. After the first confirmed pursuit hit, [target reactions](core/world.js) step from farthest to nearest along the heading. The roster keeps its order. Bodies still block each other, props and bounds clip travel, and targets behind the hips stay ineligible.
+- **Pure elemental continuation.** A three-element strike can combine three independently castable singles. A missed final input hands control to the second single at `study.handback.at`, before that single's contact. Keep the actual world position, heading and preceding pose. A zone anchored at tick zero retains the first press's origin. Record body corrections afresh on the single's clock. Test a last-tick second press with a wall behind the windup, a target in the step and cover ahead. The first single still completes when the second input is omitted. Validate the two-input result on a real target, including its recovery and the absence of a full-combo award.
+
+#### Map edges and scene cover
+
+The [field reader](content/field.js) supplies an absolute playable rectangle (`map.bounds`) and finite rectangular obstacles (`map.props`). All distances below are world pixels. Camera framing has no collision role.
+
+| [Street query](core/world.js) | Result |
+| --- | --- |
+| `A.street.trace(state, start, end, {cover:'solid'})` | First obstruction of the XY point segment, or `null`. Ignores bodies, radius and elevation. The default is `solid`. Touching a prop counts. The map edge itself is playable. Crossing it blocks, and starting outside reports distance zero. |
+| `A.street.blocked(state, start, end)` | Legacy boolean against all props only. A clear segment can end outside the map. |
+| `A.street.limit(state, start, {dx,dy}, reach, roundUp=false)` | Legacy delivery range along a unit heading. Samples through `floor(reach)` or, with `true`, `ceil(reach)`. Returns the pixel before the first blocked or out-of-bounds sample, otherwise the original reach. Preserve the caller's rounding for replay. |
+
+A trace hit gives `{kind,id,nx,ny,x,y,distance,remaining}`. A `boundary` has an inward normal and an ID of `left`, `right`, `top` or `bottom`. A `prop` has an outward normal and `propKind`. For a nonzero segment hitting a prop, `exitDistance` measures from the start to the far face along the ray, even beyond the endpoint. `thickness = exitDistance - distance` measures the remaining material along that line. Bounds have no traversable exit. Equal entry times favor the boundary, then prop order. Corner ties use X first.
+
+```js
+const A = globalThis.Arena
+const state = A.create({mapId:'open-lane'}).state
+const start = {x:340,y:147}, end = {x:365,y:147}
+const gate = A.street.trace(state,start,end)
+// north-gate at x=360, distance 20, remaining 5, exitDistance 100, thickness 80
+```
+
+**Dash and knockback.** `A.street.move(state, body, dx, dy, contacts)` resolves a circle in substeps. Read the actual displacement from `body.vx, body.vy`. An optional `contacts` array receives `{kind,id,nx,ny}` plus `propKind` for props, once per corrected surface per call. Merely touching a wall, separating bodies and searching for a landing produce no terrain reports. A player's feet at `z >= 19` clear barriers and posts. Crates and bounds hold at every height. Knocked-back targets remain subject to all props even when airborne. The learned cast's `sequence.corrections` separately records root offsets for [world anchors](core/direction.js).
+
+#### Cover for zoned strikes
+
+On `delivery:'strike'` with `plan.contact.zones`, one `plan.contact.cover` setting applies to all zones and alternative layouts. `solid` stops at all props, `clear-low` passes posts and barriers, and `through` passes all props. Each explicit policy enforces bounds. Omitting the field preserves the older props-only checks, including zones centered off the map that overlap its edge.
+
+[Strike resolution](core/practice.js) checks the corrected anchor root to the zone origin, then that origin to each candidate's center. A blocked first leg suppresses the zone. A blocked second leg shields only that candidate. Gathering uses both checks too. These tests govern the cast. Body travel, gathering displacement and recoil still use the movement solver. Whole-footprint clipping, general flight, material penetration, wall breaking and reflection remain outside this API.
+
+#### Ground splits and fixed impact points
+
+In [踏地起岩](samples/fault.js), `study.intercept = {group:2,from:18,width:2}` sends a split along one fixed heading. The front travels uniformly from the corrected root at `from` to the final disc's `along` at its scheduled `at`. Sampling starts at `from`, which can precede `study.contact`. The front must reach a target’s center ahead of the stamp. The target must be within `width + target.r` of the axis, at `z <= 32` and vulnerable. Check the path down the axis, the direct path to the body and the lateral segment to its feet. Choose the earliest crossing within a world tick, breaking ties by target ID. The side shock skips eligible bodies still ahead of the front.
+
+The live sequence records `q.intercept = {group,at,x,y,along,side,targetId}`. End the split at the person's current ground position. The final group erupts there immediately for its full duration. Near-side ripples can still reach bystanders. The pillar never chases the target, even after a turn or launch. Other bodies can enter its disc. Use `q.hits` for confirmed impacts. Without an interception the original endpoint and timing apply if the path is clear.
+
+Current learned-slot signatures include declared cover, interception and pursuit settings. Replays recompute the lock from inputs and the map. Changed signatures invalidate affected takes. Trials remain outside public replay. See [terrain](terrain-test.cjs), [policy validation](cover-policy-test.cjs) and the [authoring example](content/library/README.md#ground-split-example).
 
 ### Live candidate sessions
 
+Inspect a ready main study with `node tools/guide.cjs plan --example geyser | node tools/guide.cjs plan -`. This uses the same per-submission catalog as the street. Plain `Arena.authoring.template(id)` reads the ordinary catalog. Both prefer the move's own targeting declaration. Read `Arena.authoring.studyFeatures` for the names of study-level controls, such as gathering, pursuit or takeoff lock under `hover`. The manual batch runs each unfinished prefix independently.
+
 [trials.js](core/trials.js) builds the **待审核** list from ready families, linked actions and selected revisions. `Arena.trials.list()` returns groups with the main path first. Inspect `branch.errors` for missing dependencies. Prepare the selected branch again at click time. Each projection has a private library keyed by action ID. An approved record with the same ID keeps its existing behavior in other games.
 
+Use `Arena.trials.batch({order,page})` for the review queue. The result provides `items`, `total`, zero-based `page` and `pages`. A supplied order is an exact selection of branch IDs, with first occurrence winning. The default uses `Arena.reviewOrder` if set, otherwise all submissions in ready order. Missing and invalid selections keep their positions. Use `familyId` and `branchId` for preparation. Read `plan.targetId ?? plan.branchId` for the stable street ID. The lower-level family API also exposes related performances.
+
 ```js
-const plan = Arena.trials.prepare('briar', 'briar')
-if (!plan.ok) throw Error(plan.errors.join('，'))
-const session = Arena.createTrial(liveGame, plan)
-const street = session.game
-// Use street.move, street.press, street.step and street.configure as usual.
-// On exit, release this instance and return the UI to liveGame.
-session.dispose()
+const first = Arena.trials.list()[0]
+if (first) {
+  const plan = Arena.trials.prepare(first.id, first.branches[0].id)
+  if (!plan.ok) throw Error(plan.errors.join('，'))
+  const session = Arena.createTrial(liveGame, plan)
+  const street = session.game
+  // Use street.move, street.press, street.step and street.configure as usual.
+  // On exit, release this instance and return the UI to liveGame.
+  session.dispose()
+}
 ```
 
-The trial copies valid placements, focus settings and weights. The host keeps the original game for restoration. `arena-trial/1` stays outside public replay. The [delivery module](core/trial-delivery.js) owns the new families' contact, fallback and persistent equipment. A held weapon or timed coat can occupy a guard layer while normal movement continues. Use `q.trial` for candidate-only sampling and `art.trialPoses(helpers)` for a pose override. `helpers.original(id)` returns an independent track.
+The trial copies valid placements, focus settings and weights. The host keeps the original game for restoration. `arena-trial/1` stays outside public replay. The [delivery module](core/trial-delivery.js) handles contact, fallback and persistent equipment in both ordinary and trial sessions. The current session's catalog determines admission. The internal `q.trial` flag also selects pose and effect variants for accepted revisions. Use `art.trialPoses(helpers)` for an override. `helpers.original(id)` returns an independent track.
+
+For one isolated [performance revision](core/revisions.js), register a unique review ID in a trusted source script. Use a fixed positive completion time in milliseconds when the draft is ready. For example, a contributor with a new renderer can use the following shape.
+
+```js
+Arena.revisions ??= []
+Arena.revisions.push({
+  id: 'tide-foam', revises: 'tide', ready: completedAt,
+  change(base) { return { draw: drawNewFoam, drawLive: drawNewFoam } }
+})
+```
+
+Supply synchronous hooks and keep mutable state within the trial. A submission may update visual hooks, supported pose tracks, the study's root motion or response and the matching plan. Preserve layers, binding order, contact timing, state and delivery. A different mechanism needs a new draft or engine work. The trial snapshots that submission and restores the ordinary art table after each call. This is a trusted local authoring API. Review contributed scripts before execution. Legacy performances without an independent art registration need the family workflow. See the [interleaved session tests](revisions-test.cjs).
 
 Treat each committed projectile or field as an independent effect. The current body reads `state.sequence`. Released effects read `state.tails` with their frozen player and `sequence.detached`. A detached pass may draw its own effect and real contacts. Keep body lighting and sockets on the active actor. Stable world anchors come from `Arena.direction.space(player, sequence)` and confirmed impacts. The renderer projects those positions onto the street. Resolve hits once in simulation, even if several layers sample the same tick.
 
@@ -96,6 +210,8 @@ The [motion timing archive](content/motion-curves.json) preserves two reusable c
 Each new classic script registers `Arena.arts[id]` before [performance.js](samples/performance.js). Set `ready:0` while drafting. After validating the work, record the completion time as a literal Unix timestamp in milliseconds. Keep that value stable across reloads. Filter out drafts, children with a `parent` and library IDs when assembling the main review list. Keep the current selection by ID as work arrives. A creator decision places a performance in the library.
 
 Each record provides `title`, `tier`, `element`, `kind` (`combo` or `single`), `idea`, `scale`, `poseNote`, `study`, `poses(helpers)`, `layers` and `draw(c,p,state,front,on)`. Motion keys span the initial stance through recovery. Root tracks `study.x` and `study.z` use `[frame,value,optionalTangent]` keys. The first X key sets the actual starting mark with zero initial velocity. The first impact drives the isolated dummy response. Leave the street action null.
+
+An authored `study.strike` borrows the catalog attack's timing and contact geometry. Use the study's own layers for the material, direction, release and hit response in both rehearsal and street play. For example, borrowing a bolt footprint for metal leaves the color and silhouette to the metal artist. The physical opener and developer collision guides remain independent.
 
 #### Input sources and linked studies
 
@@ -122,18 +238,25 @@ The K4 fire rehearsal shares a full-body ignition across all five cuts. `cinderc
 
 #### State branches in the street
 
-The pending trial handler exposes `Arena.trialDelivery.stateFor(setupId)` for the grant beat, state field, title, optional lifetime and spending route. The drawer draws **状态派生** from the declared paths sharing that opener. It always equips a fresh complete trial. The idle hint uses the current slots and remaining world time. Combat eligibility and slowed time come from the engine.
+The shared handler exposes `Arena.trialDelivery.stateFor(setupId)` for the grant beat, state field, title, optional lifetime and spending route. Follow-ups use the current slots and remaining world time. When two held states share a button, `heldOpener` selects the most recently granted eligible state for that action. The same decision supplies the input hint and the actual cast.
 
 | Setup | After its cast yields | Ends when |
 | --- | --- | --- |
-| K3 凝刃 (`metalform`) | A single attack cycles three cuts. Jump then attack uses K3 孤锋凝刃. With the dash path equipped, dash then attack uses K4 横冲长斩. A hit, whiff or dropped follow-up keeps the blade. | Removing the setup, losing access or resetting clears the weapon. There is no timer in this trial. |
+| K3 凝刃 (`metalform`) | A single attack cycles three cuts. Jump then attack uses K3 孤锋凝刃. With the dash path equipped, dash then attack uses K4 横冲长斩. Hits, misses and dropped attacks retain the remaining time. | Grants at local t40 for 1200 world ticks (10 seconds at normal speed). Press the same binding again when grounded and free to perform 碎刃. Removal, loss of access and reset clear the weapon. |
 | K4 火焰附身 (`cindercoat`) | Coated attacks, jumps and dashes preserve the original expiry. After setup, jump then attack releases the bird. Letting the jump finish preserves the remaining coat. | Expires after 720 world ticks at 120 Hz or is consumed on release at t148, even on a miss. Expiry blocks an uncommitted finish. An accepted finish can resolve after expiry. Removal and reset clear the state. |
+| K3 灼炎斩 (`emberstock`) | The opening sweep grants three stored blades at t47. Each subsequent attack other than 灼炎斩 spends one on its first valid hit, including a dash or linked action. Both cuts read the same authored arc from `art.plan.contact`. | The second press commits all remaining blades, including the zero-stock return. The reserve expires after 600 world ticks. Verify dismissal and kit changes with [the trial and ordinary replay test](emberstock-test.cjs). |
 
 `skip` advances the recipe past an existing setup. Only the new input edges belong to `used`. A stored state never extends the previous input window. Keep the setup duration, character commitment, flight and per-target burn on their own clocks. See [live inputs](trial-delivery-test.cjs) and [drawer tests](trial-ui-test.cjs).
 
+**Equipped saber.** Use the same four records at the selected character tier. The draw and the two K3 attack routes can be tried from K3 through K5. The grounded rush starts at K4. Use the same provisional lifetime at all three tiers. Keep the appearance tier with the cast, blade and break event until each ends. No cooldown is assigned to drawing or dismissing the blade.
+
+- **Draw.** Keep the caster planted through the overhead hold and return even with a movement key held. The grant can nudge nearby grounded targets without scoring a weapon hit. Accept an eligible next action as soon as the hand returns at t60. A queued attack shares this opening.
+- **Return control.** A second draw input during the opening cannot dismiss the weapon. Once free, the same binding starts a planted stab. At t28 the weapon leaves the hand and a short light effect stays at the world impact point. At t38 movement and the next action are free. Natural expiry keeps control available. A committed slash can finish, while an unfinished jump or rush continues as physical movement without a new weapon attack.
+- **Travel.** Compare the K4 sweep with its own dropped prefix on an unobstructed lane. Measure from the planted player to the first free body tick. The completed cut aims for two M-0004 rushes, the dropped one for a single rush. Repeat from an already armed stance. Retain normal collision against walls and measure target contact separately from painted light.
+
 #### Next systems review
 
-**Three-way review of skill authoring decisions · requested, open.** Use the [current authoring choices](content/library/README.md#reuse-or-create-a-base) as a starting point. The creator wants a new contributor to have room to invent and to build on admitted singles. Bring the following to the next joint review.
+**Authoring review · 28 December 2026.** The gameplay and BODY-001 reviewers compared ten mixed actions. The production rules now cover [reuse and new foundations](content/library/README.md#reuse-or-create-a-base), [early planning](core/authoring.js), handler compatibility, [individual revisions](core/revisions.js) and manual review by action ID. A generic strike cannot borrow a held state or a second jump unless its handler supports that transition. A shared input keeps its independent behavior. Keep these questions for new mechanics and an independent contributor pass.
 
 | Reviewer | Question to resolve |
 | --- | --- |
@@ -145,9 +268,9 @@ Compare three small cases at the same tier and controls. Recombine approved sing
 
 **Creator agenda · 27 December 2026.** Review the whole sequence from summoning through movement, attacks, expiry and the return to normal movement. The table above describes the current trial. The following requests await the next joint review.
 
-- **Summoning while moving.** The creator saw the feet slide when drawing the blade, particularly while walking. Compare a planted weight shift or a visibly supported step at rest with a walking summon that preserves the player's stride. Check starting, stopping, turning, reversing and reaching a wall during the draw. Track the planted foot against the ground and distinguish intentional travel from unintended drift. Compare the same inputs on 火焰附身.
+- **Summoning while moving.** The creator chose a planted draw for the current saber trial. Compare it with 火焰附身 before generalizing the rule. Check starting, stopping, turning, reversing and reaching a wall during setup. Track foot contact against the ground and the first accepted input after the pose.
 - **Movement after summoning.** Define what a held state changes across idle, walk, turn, dash, jump, landing and attack. Compare shared BODY-001 steps with state-specific upper-body motion against a dedicated full pose where the weight or grip requires it. Use a recognizable armed stance and coherent weapon handoffs for 凝刃. Consider individual K4 elemental possession actions as an option. Identify what can be shared, which new motion slots or transition drawings each choice would cost, and which differences can be expressed through effects alone.
-- **Temporary K3 blade.** Keep the weapon through ordinary cuts and combos while it lasts. The creator wants a distinct shatter and dissipation when its lifetime ends. Start the discussion with roughly **10 seconds of combat**. Decide when the clock starts, whether it runs outside combat, how pause and bullet time affect it, and what happens on recast or expiry mid-swing. Distinguish the actual break from a normal slash's fading light. Check the remaining-time hint, final eligible hit, hand release and next free action together.
+- **Temporary weapons and tier changes.** Use the ten-second blade above as a trial case. Compare what each tier changes in silhouette, emission and movement with what can remain shared. Review whether lifetime should differ by tier and whether expiry and deliberate dismissal should start a cooldown. Keep these balance choices open. Check the remaining-time hint, final eligible hit, hand release and next free action together.
 
 **Reproduction.** Linjiang trial `c1d33dd0533d6364`, `city-07`, clear lane, default slots, press the standalone setup once. Compare standing still with holding right from before the press. At local pose ticks 44–59, the moving body advanced 22.5 px. Both projected ankle positions advanced 21.5 px for 凝刃 and 24.5 / 20.5 px for 火焰附身, with unchanged projected height at every sample to 0.01 px. At rest the blade setup had zero net ankle travel over the same interval. These are [joint positions](samples/performance.js) from the simulation. Inspect [setup movement](core/trial-delivery.js), [blade keys](samples/metal.js) and [coat keys](samples/cinder.js) together. Compare foot contact at play speed before choosing a fix.
 

@@ -55,6 +55,65 @@ for (const [id,clock] of Object.entries(recovery)) {
   }
 }
 
+// The shared authored handler gives each body back at its own marker.
+// Equipment and detached effects may still be present on that frame.
+for(const row of [...L.abilities,...L.combos].filter(r=>r.delivery==='authored')){
+  const g=fresh(row.id,{tier:row.tier}),s=g.state;
+  cast(g,row.id);
+  const release=A.trialDelivery.releaseFrame(row.studyId),start=s.practiceCast.t;
+  assert(Number.isInteger(release) && start<release);
+  g.step(release-start-1);
+  assert.equal(s.sequence.t,release-1,row.id);
+  assert(!press(g,pathOf(row.id)[0]));
+  g.step();
+  assert(!s.practiceCast && !s.sequence && !s.player.z,row.id);
+  assert(press(g,pathOf(row.id)[0]),row.id+' on first free frame');
+  g.step(10);replay(g);
+  g.reset();assert(!g.state.saber && !g.state.coat && !g.state.tails && !g.state.practiceCast);
+}
+
+// Both delivery handlers must keep the actual flight on a key swap.
+// Losing a required move instead hands the current height to gravity.
+// Include the original t86 wind and t98 tide reproductions.
+for(const [id,t] of Object.entries({windstep:86,tide:98,windstepbase:50,metal:108,cinder:103,
+  cinderjump:108,strata:96,rising:119,falling:44,thunder:460,thunderfall:24})){
+  const start=()=>{
+    const g=fresh(id);cast(g,id);
+    for(let n=0;n<550 && g.state.sequence?.t!==t;n++)g.step();
+    assert(g.state.sequence?.t===t && g.state.player.z>0,id);
+    return g;
+  };
+  const base=start(),g=start(),s=g.state,castId=s.practiceCast.castId;
+  const [a,b,c]=g.config.slots;
+  g.pause(true);g.configure({slots:[c,a,b]});g.step(80);
+  assert.equal(s.practiceCast.castId,castId);
+  assert.deepEqual(s.player,base.state.player);
+  g.pause(false);
+  for(let n=0;n<300 && base.state.practiceCast;n++){
+    base.step();g.step();
+    assert.deepEqual(s.player,base.state.player,id+' at '+s.tick);
+    assert.equal(s.sequence?.t,base.state.sequence?.t);
+  }
+  assert(!s.practiceCast && !s.player.z);
+  assert(base.tape().rules.startsWith('[13,') && g.tape().rules.startsWith('[14,'));
+  replay(g);
+
+  const removed=start(),r=removed.state,p=r.player,origin={...p},clock=r.clock;
+  const landed=()=>r.events.filter(e=>e.type==='land').length,prior=landed();
+  removed.pause(true);removed.configure({slots:[null,b,c]});removed.step(90);
+  assert.equal(r.clock,clock);
+  for(const field of ['x','y','z','vx','vy','vz'])near(p[field],origin[field]);
+  assert(p.flight && !r.practiceCast && !removed.offer() && !r.sequence);
+  removed.pause(false);removed.move(0,1);
+  for(let n=0;n<95 && p.z;n++){
+    const previous=p.z;removed.step();
+    assert(p.z<=previous && previous-p.z<6,id+' discontinuity at '+r.tick);
+  }
+  assert(!p.flight && !p.z && p.y>origin.y,id+' free landing');
+  assert.equal(landed(),prior+1);
+  replay(removed);
+}
+
 // Buffer during the native dash and during hit stop. Native and learned
 // stages can each hit once. Neither the user's press clock nor the slot
 // order can skip original travel, duplicate a stage or shorten delivery.
@@ -95,7 +154,10 @@ for (const slots of [['dash','attack','jump'],['quake','dash','jump']]) {
   g.step(45);assert.equal(s.player.z,0);assert.equal(s.events.find(e=>e.type==='land').clock,95);
   replay(g);
   const old=g.tape(), r=A.create();
-  old.rules=old.rules.replace(/^\[10,/, '[7,').replace(/^\[12,/, '[9,');
+  if(slots.includes('attack')){
+    old.rules=old.rules.replace(/^\[13,/, '[7,');
+    delete old.skills;
+  }else old.rules=old.rules.replace(/^\[13,/, '[9,');
   for (const key of Object.keys(old.skills || {})) old.skills[key]=A.practice.skillSignature(key,true);
   r.replay(old);r.step(old.duration);
   near(r.state.player.x,462);near(r.state.player.y,232);
@@ -139,65 +201,90 @@ for (const removed of [true,false]) {
 for (const [id,end,extra] of [['rising',85,60],['falling',84,60],['thunder',92,60],['tide',88,62]]) {
   for (const focus of [false,true]) {
     const g=fresh(id,{focus}), s=g.state;
-    assert(g.place(506,232));
+    // Place the wave's target beyond the slide, so its two stop ticks
+    // start only after the next physical input has already been accepted.
+    assert(g.place(id==='tide'?580:506,232));
     cast(g,id,2);g.step(end+(focus?extra:0));
     assert.equal(s.tick,end);assert(!s.practiceCast && !g.offer());near(s.player.z,0);
     g.move(0,1);assert(press(g,'dash'));g.step(160);
-    assert.deepEqual(hits(g).map(e=>e.outcomeId),id==='rising'?['orb']:[]);
+    assert.deepEqual(hits(g).map(e=>e.outcomeId),id==='rising'?['orb']:id==='tide'?['tidecall']:[]);
+    if(id==='tide')assert.equal(hits(g)[0].tick,110);
     replay(g);
   }
 }
 
-// Trial plans and ordinary records can coexist. Remapping and retrying the
-// isolated game must not mutate the saved kit, controls or public registry.
-function trial(live,id,branch=id) {
-  const plan=A.trials.prepare(id,branch);
-  assert(plan.ok,plan.errors.join(' / '));
-  const session=A.createTrial(live,plan),{game}=session;
-  assert.equal(game.library,plan.library);
-  assert.equal(A.libraryFor(game.config),plan.library);
-  assert.deepEqual(game.config.slots,plan.slots);
-  assert.equal(game.config.trialId,id);
-  assert.throws(()=>A.validateTape(game.tape()));
-  assert.throws(()=>game.replay(live.tape()));
-  return session;
-}
+// Stage a future comparison in a private script context. Nothing in
+// the shipped registry has to stay pending to exercise trial isolation.
 {
-  const live=fresh('rising',{weights:{rush:0,slide:0}}), original=live.tape();
+  const vm=require('node:vm'),ctx=vm.createContext({structuredClone});
+  ctx.window=ctx;
+  for(const [,src] of html.matchAll(/<script src="([^"]+)"/g)){
+    if(src.startsWith('ui/'))break;
+    if(src==='content/art-library.js')ctx.Arena.approvedSkills.find(row=>row.id==='rising').pendingRevision=true;
+    vm.runInContext(fs.readFileSync(path.join(__dirname,src),'utf8'),ctx,{filename:src,timeout:3000});
+  }
+  const B=ctx.Arena,plan=B.trials.prepare('rising');
+  assert(plan.ok,plan.errors.join(' / '));
+  const live=B.create({config:{guided:true,tier:5,slots:plan.slots,weights:{rush:0,slide:0}}});
+  for(const t of live.state.targets.slice())assert(live.remove(t.id));
   assert(live.place(480,232));
-  const before=live.tape(), session=trial(live,'rising'), g=session.game;
+  const before=live.tape(),session=B.createTrial(live,plan),g=session.game;
+  assert.equal(g.library,plan.library);
+  assert.equal(B.libraryFor(g.config),plan.library);
+  assert.deepEqual(g.config.slots,plan.slots);
+  assert.throws(()=>B.validateTape(g.tape()));
+  assert.throws(()=>g.replay(live.tape()));
   assert(g.gate('skill.rising').ok);
   assert(!live.gate('skill.rising').ok);
   assert.equal(g.state.targets[0].x,480);
   g.configure({slots:['jump','orb','dash'],focus:true});
   g.reset({keepTargets:true});
   assert.equal(g.config.trialId,'rising');
-  assert.deepEqual(g.config.slots,['jump','orb','dash']);
+  assert.deepEqual([...g.config.slots],['jump','orb','dash']);
   cast(g,'rising');g.step(70);assert(g.state.sequence.trial);
   session.dispose();session.dispose();
   assert(!g.state.sequence && !g.state.tails && !g.press(0));
   assert.deepEqual(live.tape(),before);
-  assert.equal(live.library,L);
-  assert(!original.config.trialId);
+  assert.equal(live.library,B.skillLibrary);
+  assert(!before.config.trialId);
+}
+// These are the installed v12 signatures. Continue a take at its last
+// frame to compare old behavior and today's slots on identical inputs.
+function archived(live){
+  const signatures={'skill.rising':'394-14b606b9',orb:'268-85bf60fc',
+    'skill.briar':'6768-8b3375c8',briarbind:'5020-198c7dc7'};
+  const tape=live.tape(),old=A.create();
+  assert(tape.rules.startsWith('[13,'));
+  tape.rules=tape.rules.replace(/^\[13,/, '[12,');
+  for(const key of Object.keys(tape.skills)){
+    assert(signatures[key] && signatures[key]!==tape.skills[key]);
+    tape.skills[key]=signatures[key];
+  }
+  old.replay(tape);old.step(tape.duration);
+  assert.deepEqual(old.tape(),tape);
+  return old;
 }
 {
-  const live=fresh('rising');
-  for (const [x,y] of [[470,254],[470,281],[496,161]]) assert(live.place(x,y));
-  const {game:g}=trial(live,'rising');
-  for (const game of [g,live]) cast(game,'rising');
-  g.step(27);live.step(27);
+  const g=fresh('rising');
+  for (const [x,y] of [[470,254],[470,281],[496,161]]) assert(g.place(x,y));
+  const old=archived(g);
+  for (const game of [g,old]) cast(game,'rising');
+  g.step(27);old.step(27);
   const strengths=g.state.sequence.pull.targets.map(t=>t.strength);
   assert(strengths.length===3 && strengths[0]>strengths[1] && strengths[1]>strengths[2] && strengths[2]>0);
-  assert(!live.state.sequence.pull);
-  g.step(145);live.step(145);
-  assert.equal(hits(g).length,3);assert.equal(hits(live).length,1);
-  assert(g.state.player.x>live.state.player.x);
-  replay(live);
+  assert(!old.state.sequence.pull);
+  g.step(145);old.step(145);
+  assert.equal(hits(g).length,3);assert.equal(hits(old).length,1);
+  assert(g.state.player.x>old.state.player.x);
+  replay(g);replay(old);
+  old.reset();assert(old.tape().rules.startsWith('[13,'));
+  for(const t of old.state.targets.slice())assert(old.remove(t.id));
+  cast(old,'rising');old.step(27);assert(old.state.sequence.pull);
 }
 for (const [id,range,duration] of [['briarbind',90,162],['briar',193,213]]) {
-  const live=fresh(id);assert(live.place(360+range,232));
-  const {game:g}=trial(live,'briar',id);
-  for (const game of [g,live]) cast(game,id);
+  const g=fresh(id);assert(g.place(360+range,232));
+  const old=archived(g);
+  for (const game of [g,old]) cast(game,id);
   const s=g.state,t=s.targets[0];
   for (let i=0;i<100 && !t.control;i++)g.step();
   assert.equal(t.control,'bound');const hit=s.tick;
@@ -205,7 +292,8 @@ for (const [id,range,duration] of [['briarbind',90,162],['briar',193,213]]) {
   assert(s.vines[0].detached);g.step();
   assert.equal(s.tick-hit,duration);assert(!t.control && !t.stun);
   g.step(100);assert(!s.vines);
-  live.step(300);assert.equal(live.state.hits,0);
+  old.step(300);assert.equal(old.state.hits,0);
+  replay(old);replay(g);
 }
 {
   const g=fresh('briarbind',{slots:['briarbind','attack','dash']});
@@ -216,17 +304,18 @@ for (const [id,range,duration] of [['briarbind',90,162],['briar',193,213]]) {
   g.step(140);assert(!g.state.vines);replay(g);
 }
 {
-  const live=fresh('orb'), {game:g}=trial(live,'rising','orb');
-  cast(live,'orb');cast(g,'orb');g.step(128);live.step(128);
-  const q=g.state.tails[0].sequence,base=live.state.tails[0].sequence;
+  const g=fresh('orb'),old=archived(g);
+  cast(old,'orb');cast(g,'orb');g.step(128);old.step(128);
+  const q=g.state.tails[0].sequence,base=old.state.tails[0].sequence;
   assert(q.projectile.miss && q.projectile.phase==='flight');
   assert.equal(q.projectile.arrival,132);
   assert.equal(base.projectile.phase,'spent');
   assert(q.projectile.x>base.projectile.x+45);
   assert.equal(g.state.hits,0);
+  replay(old);replay(g);
 }
 for (const remove of [true,false]) {
-  const {game:g}=trial(fresh('orb'),'rising','orb');
+  const g=fresh('orb');
   const target=g.place(458,232);
   assert(target && g.place(501,232));
   cast(g,'orb');g.step(97);
@@ -248,11 +337,12 @@ for (const remove of [true,false]) {
     art.study.beats[1][0]++;
     A.validateTape(tape);
   } finally { art.study.beats[1][0]=original; }
-  for (const field of ['frontAt','react']) {
+  for (const field of ['frontAt','react','waterAt']) {
     const fn=art[field];
     try {
       art[field]=(...args)=>{
         const result=fn(...args);
+        if(field==='waterAt')return result.map(part=>({...part,width:part.width+1}));
         return field==='frontAt' ? (result || 0)+1 : {...result,x:result.x+1};
       };
       assert.throws(()=>A.validateTape(tape));

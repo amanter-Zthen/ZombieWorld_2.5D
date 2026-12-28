@@ -6,8 +6,9 @@ const source='samples/guest-arc.js',registry='content/library/approved.js';
 const row={id:'guest-arc-47',title:'试演弧步',tier:2,element:'E-03',kind:'combo',
   source:'guest-arc',extras:['catalog','tide'],path:['dash','tidecall'],street:['tidecall','rush','start']};
 const {id}=row;
-const scripts=Array.from(read('index.html').matchAll(/<script src="([^"]+)"/g),m=>m[1]);
-assert(!scripts.includes(source));
+const fixture=require('./fixture-catalog.cjs');
+assert(!fixture.page.includes(source));
+const scripts=fixture.scripts.slice();
 scripts.splice(scripts.indexOf('samples/performance.js'),0,source);
 const projection='content/skill-library.js';
 assert(scripts.indexOf('core/sequence.js')<scripts.indexOf(projection) &&
@@ -40,7 +41,7 @@ function physical(api){
   art.inputSources[1]={key:1,branch:'jump',detail:'跃起落地'};
   art.study.inputs[1]=[1,'跳跃',16];
 }
-function load(ready,approval,damage,author) {
+function boot(ready,{approval,damage,author,edit}={}) {
   const ctx=vm.createContext({structuredClone});
   ctx.window=ctx;
   for(const file of scripts) {
@@ -51,9 +52,20 @@ function load(ready,approval,damage,author) {
     if(file===source && author)author(ctx.Arena);
     // Reuse the fixture with a purely physical second key for tape migration.
     if(file===source && approval?.element==='E-08')physical(ctx.Arena);
-    if(file===registry && approval)ctx.Arena.approvedSkills.push(approval);
-    if(file===projection && damage)return ctx.Arena.skillLibrary;
+    if(file===registry){
+      // Replay the guest's original dash → tidecall proposal before the
+      // competing breaker decision. Check today's winner separately below.
+      ctx.Arena.approvedSkills=ctx.Arena.approvedSkills.filter(r=>r.id!=='breaker');
+      if(approval)ctx.Arena.approvedSkills.push(approval);
+      if(edit)edit(ctx.Arena.approvedSkills);
+    }
+    if(file==='core/trials.js' && damage)break;
   }
+  return ctx;
+}
+function load(ready,approval,damage,author) {
+  const ctx=boot(ready,{approval,damage,author});
+  if(damage)return ctx.Arena.skillLibrary;
   assert(!ctx.Arena.libraryError,ctx.Arena.libraryError);
   assert.deepEqual([...ctx.Arena.skillLibrary.errors],[]);
   const entries=tier=>ctx.ArenaRecipes({mode:'free',guided:true,tier}).learned.byId;
@@ -125,13 +137,19 @@ assert(cut.frames[cut.contact].targets[0].flash>0);
 assert.deepEqual([...library.combo(id).path],row.path);
 assert.equal(library.combo(id).delivery,'strike');
 assert(Object.isFrozen(library) && Object.isFrozen(library.abilities) && Object.isFrozen(library.combos));
+const shipped=fixture.loadLive(),admitted=new Set(shipped.artLibrary.flatMap(r=>[r.id,...(r.linked||[])]));
+assert.deepEqual([...shipped.skillLibrary.errors],[]);
 const expected={
   orb:[3,'E-06','orb'],quake:[3,'E-05','falling'],windpunch:[3,'E-06','drive'],
   briarbind:[2,'E-02','briarbind'],thunderseed:[3,'E-07','thunderseed'],
-  thunderfall:[4,'E-07','thunderfall'],tidecall:[2,'E-03','tidecall']
+  thunderfall:[4,'E-07','thunderfall'],tidecall:[2,'E-03','tidecall'],
+  stratalift:[3,'E-05','stratalift'],stratabreak:[3,'E-05','stratabreak'],
+  metalform:[3,'E-01','metalform'],cindercoat:[4,'E-04','cindercoat'],windstepbase:[3,'E-06','windstepbase'],
+  reed:[2,'E-02','reed'],kiln:[2,'E-04','kiln'],fault:[2,'E-05','fault'],stormorb:[3,'E-07','stormorb'],
+  lance:[2,'E-01','lance'],edgecall:[3,'E-01','edgecall'],geyser:[3,'E-04','geyser']
 };
 for(const [key,values] of Object.entries(expected)){
-  const b=library.ability(key);
+  const b=shipped.skillLibrary.ability(key);
   assert.deepEqual([b.tier,b.storyId,b.studyId],values,key);
   assert(Object.isFrozen(b) && b.name && b.description && b.source && b.kind==='element');
 }
@@ -139,21 +157,71 @@ for(const [key,tier,...path] of [
   ['rising',4,'dash','orb','jump'],['falling',3,'jump','dash','quake'],
   ['drive',3,'dash','windpunch'],['briar',2,'dash','briarbind'],
   ['thunder',5,'thunderseed','dash','thunderfall'],['tide',3,'tidecall','dash','jump'],
+  ['strata',4,'stratalift','jump','stratabreak'],['metal',3,'metalform','jump','attack'],
+  ['metalstrike',3,'metalform','attack'],['metalcut',4,'metalform','dash','attack'],
+  ['cinder',4,'cindercoat','jump','attack'],['cinderjump',4,'cindercoat','jump'],
+  ['cinderstrike',4,'cindercoat','attack'],['cinderdash',4,'cindercoat','dash'],
+  ['windstep',3,'jump','windstepbase','attack'],
+  ['wake',2,'attack','tidecall'],['thorn',2,'attack','briarbind'],
+  ['pulse',4,'thunderseed','dash','stormorb'],['crag',4,'dash','attack','quake'],
+  ['rootrun',3,'dash','reed'],['vault',3,'dash','attack','jump'],['breaker',3,'dash','tidecall'],
+  ['updraft',3,'jump','kiln','dash'],
   [id,2,'dash','tidecall']
 ]){
-  const c=library.combo(key),slots=path.slice().reverse();
+  const book=key===id?library:shipped.skillLibrary;
+  const c=book.combo(key),slots=path.slice().reverse();
   if(slots.length===2)slots.splice(1,0,null);
   assert(Object.isFrozen(c) && Object.isFrozen(c.path) && c.name && c.source && c.description);
   assert.deepEqual([c.tier,...c.path],[tier,...path]);
-  assert(library.matches(slots,tier).includes(c));
-  assert(!library.matches(slots,tier-1).includes(c));
-  assert(!library.matches(slots.slice(1),5).includes(c));
+  assert(book.matches(slots,tier).includes(c));
+  assert(!book.matches(slots,tier-1).includes(c));
+  assert(!book.matches(slots.slice(1),5).includes(c));
 }
 assert.equal(library.matches(['dash','dash','orb'],5).length,0);
-for(const a of Object.values(A.arts))if(!a.parent && !list(A).includes(a.id))
-  assert(!library.combo(a.id) && !library.ability(a.id),a.id+' leaked from the review queue');
+assert.deepEqual(list(shipped).slice(11,19),['reed','wake','thorn','pulse','kiln','fault','crag','stormorb']);
+assert.equal(list(shipped)[19],'rootrun');
+assert.equal(shipped.skillLibrary.ability('reed').ownerId,'reed');
+assert(shipped.artLibrary[19].dependencies.includes(shipped.skillLibrary.ability('reed').source));
+assert(!shipped.trials.prepare('rootrun').ok);
+const wave=['lance','vault','edgecall','geyser','breaker'];
+assert.deepEqual(list(shipped).slice(20,25),wave);
+for(const key of wave)assert(!shipped.trials.prepare(key).ok,key);
+for(const [key,base] of [['edgecall','lance'],['geyser','fire'],['breaker','tide'],
+  ['updraft','catalog'],['updraft','fire'],['updraft','kiln']]){
+  const dependency='samples/'+base+'.js',index=fixture.scripts.indexOf(dependency);
+  assert(index>=0 && index<fixture.scripts.indexOf('samples/'+key+'.js'),key);
+  assert(shipped.artLibrary.find(r=>r.id===key).dependencies.includes('Arena/'+dependency),key);
+}
+{
+  const jet=shipped.skillLibrary.combo('updraft'),input=shipped.artInputs.inspect('updraft');
+  assert.equal(shipped.artLibrary[25].id,jet.id);
+  assert.deepEqual([jet.name,jet.element,jet.delivery],['双焰凌空','E-04','strike']);
+  assert.equal(input.status,'complete',input.issues.join(' / '));
+  assert.deepEqual(Array.from(input.rows,r=>[r.key,r.abilityId]),[[1,'jump'],[2,'kiln'],[3,'dash']]);
+  assert.equal(typeof shipped.fire.flame,'function');
+  for(const fn of ['sockets','feed','relight'])assert.equal(typeof shipped.arts.kiln.palmFire[fn],'function',fn);
+  // Loading the artwork alone cannot grant the required K2 fire single.
+  const missing=fixture.loadFixture(rows=>rows.splice(rows.findIndex(r=>r.id==='kiln'),1));
+  assert(missing.arts.kiln && !missing.skillLibrary.ability('kiln') && !missing.skillLibrary.combo(jet.id));
+  assert.match(missing.skillLibrary.errors.join(' / '),/updraft.*kiln/);
+  assert(missing.skillLibrary.ability('geyser') && missing.skillLibrary.combo('breaker'));
+}
+{
+  const collision=fixture.loadFixture(rows=>rows.push(row),null,api=>register(api,stamp));
+  assert.match(collision.libraryError,/连招按键顺序重复/);
+  assert(!collision.skillLibrary.combo(id) && collision.skillLibrary.combo('breaker'));
+  assert(collision.skillLibrary.ability('tidecall') && collision.skillLibrary.combo('tide'));
+}
+for(const a of Object.values(shipped.arts))if(!admitted.has(a.id))
+  assert(!shipped.skillLibrary.combo(a.id)&&!shipped.skillLibrary.ability(a.id),a.id+' leaked from the review queue');
 
 // A bad declaration or missing study can invalidate its dependants only.
+{
+  const partial=load(stamp,row,api=>{delete api.arts.reed;});
+  assert(!partial.ability('reed') && !partial.combo('rootrun'));
+  assert(partial.errors.some(message=>message.includes('rootrun') && message.includes('reed')));
+  assert(partial.combo('briar') && partial.combo('thorn') && partial.ability('briarbind'));
+}
 for(const damage of [
   api=>{delete api.arts.thunderseed;},
   api=>{api.arts.thunderseed.tier=5;},
@@ -174,6 +242,198 @@ for(const [approval,damage] of [
   const partial=load(stamp,approval,damage);
   assert(partial.errors.length && !partial.combo(id));
   assert(partial.ability('thunderseed') && partial.combo('thunder'));
+}
+
+// A root single declares its own input. It can be tried, remapped and
+// admitted without a dummy parent, a physical alias or an engine patch.
+{
+  const solo={...row,kind:'single',path:[id],street:[id,'rush','jump'],extras:['catalog'],
+    abilities:[{id,name:row.title,tier:row.tier,description:row.title}]};
+  const author=api=>{
+    const a=api.arts[id];
+    a.kind='single';
+    a.inputSources=[{key:1,single:id,tier:a.tier,detail:'独立出拳'}];
+    a.study.inputs=[[1,a.title,0]];
+  };
+  // Isolate the projection clock from the separate authoring checks on
+  // detached zone geometry. Only a single strike may release at planting.
+  for(const single of [true,false]){
+    const api=boot(stamp,{author:single?author:undefined}).Arena,a=api.arts[id],s=a.study;
+    const cut=(delivery='strike')=>api.skillProjection.cut({element:a.element,delivery},id,a.kind,a.title,a.tier);
+    const timing=/命中、受击与收招时机/;
+    s.recoverAt=s.join;
+    assert.throws(()=>cut(),timing);
+    for(const detached of [false,1,'true',true]){
+      a.plan={contact:{detached}};
+      if(single && detached===true)assert.equal(cut().study,s);
+      else assert.throws(()=>cut(),timing);
+    }
+    assert.throws(()=>cut('authored'),timing);
+    for(const at of [s.join-1,s.join+.5,s.end+1]){
+      s.recoverAt=at;
+      assert.throws(()=>cut(),timing);
+    }
+    delete a.plan;
+    s.recoverAt=s.contact;
+    assert.equal(cut().study,s);
+  }
+  for(const approval of [null,solo]){
+    const api=boot(stamp,{approval,author}).Arena,plan=api.trials.prepare(id);
+    assert.deepEqual([...api.skillLibrary.errors],[]);
+    assert.deepEqual([...api.artInputs.children(id)],[]);
+    assert.equal(api.artInputs.inspect(id).rows[0].abilityId,id);
+    assert.equal(plan.ok,!approval);
+    assert.equal(!!api.skillLibrary.ability(id),!!approval);
+    assert(!api.skillLibrary.combo(id));
+    const live=api.create({mapId:'city-07',config:{mode:'free',guided:true,tier:2}});
+    const trial=approval?null:api.createTrial(live,plan),g=trial?.game || live;
+    g.configure({slots:['attack','dash',id]});
+    for(const t of g.state.targets.slice())g.remove(t.id);
+    const target=g.place(g.state.player.x+100,g.state.player.y);
+    assert(g.gate(id).ok && g.press(2));
+    g.step(33);
+    assert.equal(g.state.sequence.id,id);
+    assert.deepEqual([...g.state.action.confirmedTargets],[target]);
+    g.step(75);
+    assert(!g.state.sequence && !g.state.practiceCast && !g.state.practiceId);
+    if(trial)trial.dispose();
+    else {
+      const tape=g.tape(),replay=api.create();
+      assert(tape.skills[id]);
+      replay.replay(tape);replay.step(tape.duration);
+      assert.deepEqual(replay.state,g.state);
+    }
+  }
+  for(const source of [{single:'another',tier:2},{single:id,tier:1},{branch:'rush'},{ability:'tidecall'}]){
+    const api=boot(stamp,{author:a=>{
+      author(a);a.arts[id].inputSources=[{key:1,detail:'独立出拳',...source}];
+    }}).Arena;
+    assert(!api.trials.prepare(id).ok && api.artInputs.inspect(id).status==='invalid');
+  }
+}
+
+// The gate used to admit a route whose first and second inputs were
+// consumed by different handlers. Verify both directions and both slots.
+function borrowedCut(key,first,delivery='strike'){
+  const basic=library.ability(key),{tier,element}=basic;
+  const path=first ? [key,'dash'] : ['dash',key];
+  if(first && key==='cindercoat')path.splice(1,0,'attack'); // avoid the existing dash recipe
+  const approval={...row,element,tier,path,delivery,street:[key,'rush','jump']};
+  const author=api=>{
+    const a=api.arts[id];
+    a.element=element;a.tier=tier;
+    if(delivery==='authored')delete a.study.strike;
+    a.inputSources=path.map((k,i)=>({key:i+1,detail:'试演',
+      ...(k===key ? {ability:key} : {branch:k==='attack'?'punch':'rush'})}));
+    a.study.inputs=path.map((k,i)=>[i+1,k===key?basic.name:k==='attack'?'攻击':'位移',i*8]);
+  };
+  return {author,approval};
+}
+for(const key of ['metalform','stratalift','stratabreak','cindercoat','windstepbase']){
+  for(const first of [true,false]){
+    const {author,approval}=borrowedCut(key,first);
+    const api=boot(stamp,{author}).Arena,plan=api.trials.prepare(id);
+    assert(!plan.ok && plan.errors.some(e=>e.includes(key) && e.includes('处理器')),key);
+    const approved=boot(stamp,{author,approval}).Arena.skillLibrary;
+    assert(!approved.combo(id) && approved.ability(key) && approved.combo('tide'));
+    assert(approved.errors.some(e=>e.includes(key) && e.includes('处理器')),key);
+  }
+}
+for(const key of ['orb','tidecall']){
+  const special=borrowedCut(key,true,'authored'),lib=boot(stamp,special).Arena.skillLibrary;
+  assert(!lib.combo(id) && lib.errors.some(e=>e.includes(key) && e.includes('处理器')));
+  const {author,approval}=borrowedCut(key,true);
+  const api=boot(stamp,{author,approval}).Arena;
+  const game=api.create({config:{mode:'free',guided:true,tier:approval.tier,slots:['dash',null,key]}});
+  assert(game.gate('skill.'+id).ok && game.press(2) && game.press(0));
+  game.step(25);
+  assert.equal(game.state.sequence.id,id);
+}
+for(const key of ['windpunch','quake']){
+  const {author,approval}=borrowedCut(key,true);
+  assert.match(boot(stamp,{author}).Arena.trials.prepare(id).errors.join(' '),/第二键时机过早/);
+  assert(!boot(stamp,{author,approval}).Arena.skillLibrary.combo(id));
+}
+{
+  const {author,approval}=borrowedCut('windpunch',true);
+  const api=boot(stamp,{approval,author:a=>{
+    author(a);
+    a.arts[id].study.inputs[1][2]=32; // exactly the finish entry tick
+  }}).Arena;
+  const g=api.create({config:{mode:'free',guided:true,tier:3,slots:['windpunch','dash',null]}});
+  assert(g.gate('skill.'+id).ok && g.press(0) && g.press(1));
+  g.step();
+  assert.equal(g.state.sequence.id,id);
+}
+
+// The same handoff check runs before a study exists. An attached plan
+// additionally binds its declared stops and timing to the loaded study.
+{
+  const plan={id,element:row.element,tier:2,delivery:'strike',path:row.path,stops:[['dash']],
+    aim:'forward',contact:{strike:'punch',at:32},release:52};
+  const idea={...plan,id:'guest-proposal'};
+  assert(draft.authoring.inspect(idea).ok);
+  for(const key of ['metalform','stratalift','stratabreak','cindercoat','windstepbase']){
+    const {element,tier}=library.ability(key);
+    const result=draft.authoring.inspect({...idea,element,tier,path:['dash',key]});
+    assert(!result.ok && result.needsEngine && result.errors.some(e=>e.includes(key)),key);
+  }
+  for(const candidate of [plan,{...plan,release:51},{...plan,stops:[]},null]){
+    const author=api=>{api.arts[id].plan=candidate;};
+    const draft=boot(stamp,{author}).Arena,approved=boot(stamp,{approval:row,author}).Arena;
+    const ok=candidate===plan;
+    assert.equal(draft.trials.prepare(id).ok,ok);
+    assert.equal(!!approved.skillLibrary.combo(id),ok);
+    // A new admission plays through equipped slots. Only historical kits
+    // can enter the fixed-key preset adapter.
+    const g=approved.create({config:{mode:'free',guided:true,tier:2,slots:['dash','tidecall',null]}});
+    assert(!g.practice(id));
+    assert.equal(g.gate('skill.'+id).ok,ok);
+    assert(g.press(0));
+    g.press(1);
+    assert.equal(g.state.practiceCast?.routeId==='skill.'+id,ok);
+    assert.equal(approved.skillLibrary.errors.length,ok?0:1);
+    assert(approved.skillLibrary.combo('tide') && approved.skillLibrary.ability('tidecall'));
+  }
+}
+
+// Correct only one branch of a family. Every other learned signature,
+// including the parent's, remains valid. Explicit zero overrides a parent.
+{
+  const initial=boot(0).Arena;
+  const change=(family,branch,revision)=>boot(0,{edit:rows=>{
+    const owner=rows.find(r=>r.id===family);
+    [...owner.abilities,...(owner.combos || [])].find(r=>r.id===branch).acceptedRevision=revision;
+  }}).Arena;
+  const keys=[...initial.skillLibrary.abilities.map(s=>s.id),...initial.skillLibrary.combos.map(c=>'skill.'+c.id)];
+  const changed=api=>keys.filter(key=>initial.practice.skillSignature(key)!==api.practice.skillSignature(key));
+  const single=change('tide','tidecall',0),combo=change('metal','metalcut',1);
+  assert.deepEqual([...changed(single)],['tidecall']);
+  assert.deepEqual([...changed(combo)],['skill.metalcut']);
+  assert.equal(single.skillLibrary.combo('tide').acceptedRevision,1);
+  assert.equal(single.skillLibrary.ability('tidecall').acceptedRevision,0);
+  for(const api of [initial,single]){
+    const g=api.create({config:{mode:'free',guided:true,tier:3,slots:['tidecall','dash','jump']}});
+    assert(g.press(0));g.step();
+    assert.equal(g.state.sequence.trial,api===initial);
+  }
+  for(const second of ['jump','dash']){
+    const g=initial.create({config:{mode:'free',guided:true,tier:4,slots:['metalform',second,'attack']}});
+    assert(g.press(0) && g.press(1) && g.press(2));
+    g.step(180);
+    const tape=JSON.parse(JSON.stringify(g.tape()));
+    if(second==='dash')assert.throws(()=>combo.validateTape(tape));
+    else {
+      const replay=combo.create();
+      replay.replay(tape);replay.step(tape.duration);
+      assert.equal(JSON.stringify(replay.state),JSON.stringify(g.state));
+    }
+  }
+  const invalid=change('metal','metalcut',-1).skillLibrary;
+  assert(!invalid.combo('metalcut') && invalid.combo('metal') && invalid.combo('metalstrike'));
+  assert(invalid.errors.some(e=>e.includes('metalcut')));
+  const failed=change('thunder','thunderseed','2').skillLibrary;
+  assert(!failed.ability('thunderseed') && !failed.combo('thunder') && failed.ability('thunderfall'));
 }
 
 // Exercise the actual body and layer draw paths, including a private review
@@ -250,7 +510,7 @@ for(const mode of ['hit','miss','drop']){
   assert(!g.gate(route).ok);
   assert.equal(events('mastery_contribution').length,0);
   const replay=A.create(),tape=JSON.parse(JSON.stringify(g.tape()));
-  assert(tape.rules.startsWith('[12,') && tape.skills[route] && tape.skills.tidecall && !tape.commands.some(c=>c.type==='practice'));
+  assert(tape.rules.startsWith('[13,') && tape.skills[route] && tape.skills.tidecall && !tape.commands.some(c=>c.type==='practice'));
   replay.replay(tape);replay.step(tape.duration);
   assert.deepEqual(replay.state,s);
   assert.throws(()=>pending.validateTape(tape));
@@ -279,7 +539,7 @@ for(const mode of ['hit','miss','drop']){
   }
   const current=body.create({config}), tape=play(current);
   assert(current.gate(key).ok && current.state.events.some(e=>e.type==='route' && e.routeId===key));
-  assert(tape.rules.startsWith('[12,') && tape.skills[key],'physical-only learned path must be signed');
+  assert(tape.rules.startsWith('[13,') && tape.skills[key],'physical-only learned path must be signed');
   assert.throws(()=>pending.validateTape(tape),'missing physical-only route');
   assert.throws(()=>A.validateTape(tape),'same ID with a different path');
   const same=body.create();
@@ -288,7 +548,7 @@ for(const mode of ['hit','miss','drop']){
   // The earlier learned format signed this same study before the native
   // dash handoff. Pin the old checksum independently of the current writer.
   for(const version of [6,9]){
-    const old={...tape,rules:tape.rules.replace(/^\[12,/, '['+version+','),skills:{[key]:'284-adac8712'}};
+    const old={...tape,rules:tape.rules.replace(/^\[13,/, '['+version+','),skills:{[key]:'284-adac8712'}};
     const replay=body.create();
     replay.replay(old);replay.step(17);
     assert.equal(replay.state.sequence?.t,16);
@@ -298,6 +558,11 @@ for(const mode of ['hit','miss','drop']){
     assert(replay.state.events.some(e=>e.type==='route' && e.routeId===key));
     assert.throws(()=>pending.validateTape(old));
   }
+  const v12={...tape,rules:tape.rules.replace(/^\[13,/, '[12,'),skills:{[key]:'259-f75e83a'}};
+  const prior=body.create();
+  prior.replay(v12);prior.step(v12.duration);
+  assert.deepEqual(prior.state,current.state);
+  assert.throws(()=>pending.validateTape(v12));
   for(const version of [3,4,5,7,8,10,11]){
     const original=pending.create({config:{...config,guided:version!==3}});
     if([5,8,11].includes(version))assert(original.practice('briar') && original.practice(null));
@@ -319,6 +584,8 @@ for(const mode of ['hit','miss','drop']){
 // The syntax reader can run before any sample script. Source and link
 // checks resolve the actual loaded records, even after a prior good result.
 for(const patch of [{id:'../escape'},{source:'x.js'},{linked:[id]},{street:['start','jump']},
+  {acceptedRevision:-1},{acceptedRevision:'1'},{pendingRevision:1},
+  {abilities:[{id:'guest',name:'测试',tier:2,description:'测试',airStep:true}]},
   {path:['dash','dash']},{path:['dash','jump','attack','orb']},{path:['dash','../escape']},
   {abilities:[{id:'guest',tier:6,name:'测试',description:'测试'}]}]){
   assert.throws(()=>A.compileLibrary([{...row,...patch}]));
@@ -344,14 +611,18 @@ for(const inputSources of [undefined,[],[null,basic],[dash,dash],[basic,dash],
   invalid(id);
   assert(!pending.trials.prepare(id).ok);
 }
-// A proposed combo cannot capture an existing approved sequence. Even a
-// partial projection must retain the ordinary winner and its signature.
+// A proposed combo cannot capture an existing approved sequence. The
+// blocked draft has no projected library and the ordinary winner survives.
+const originalBriar=pending.skillLibrary.combo('briar');
 arts[id]={...main,element:'E-02',inputSources:[dash,{...basic,ability:'briarbind'}],
   study:{...main.study,inputs:[[3,'位移',0],[1,'缠藤',16]]}};
 assert.equal(artInputs.inspect(id).status,'complete');
 assert.match(pending.trials.prepare(id).errors.join(' '),/重复 briar/);
-assert.equal(pending.trials.library(id).combo('briar'),pending.skillLibrary.combo('briar'));
-assert(!pending.trials.library(id).combo(id));
+assert.equal(pending.trials.library(id),undefined);
+assert.equal(pending.skillLibrary.combo('briar'),originalBriar);
+assert(!pending.skillLibrary.combo(id));
+const standard=pending.create({config:{guided:true,mode:'free',tier:2,slots:['dash','briarbind',null]}});
+assert(pending.learnedCombos(standard.config).includes(originalBriar));
 arts[id]={...main,study:{...main.study,strike:'jump'}};
 assert.match(pending.trials.prepare(id).errors.join(' '),/命中动作/);
 arts[id]={...main,study:{...main.study,strike:undefined}};
@@ -405,4 +676,4 @@ const briar=arts.briar;
 arts.briar={...briar,inputSources:main.inputSources,study:{...briar.study,inputs:main.study.inputs}};
 invalid('briar'); // Self-description cannot replace a pinned contract.
 arts.briar=briar;
-console.log('Arena library OK · isolated trial and promotion, shared single, hit, miss, dropped cue, physical-only v12 and v3–11 replay.');
+console.log('Arena library OK · standalone singles, handler and timing checks, isolated branch revisions, hit/miss/drop and v3–13 replay.');

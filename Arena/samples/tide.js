@@ -25,8 +25,8 @@
 //      late, bends twice (as the water arrives, before the strike) and is
 //      fastest downwards at contact. The crest passes the rider afterwards.
 //
-// A street trial (sequence.trial) draws a candidate ride: `risen` and
-// `trialPoses`. Crest position, front, root and contact are the approved ones.
+// The revised street ride uses risen, trialPoses and the moving water below.
+// Keep frontAt and the original study intact for earlier recordings.
 (() => {
   'use strict';
   const A=globalThis.Arena;
@@ -582,18 +582,21 @@
         vm[n]=run[i];vs[n]=i/M;vd[n]=d;
       }
     }
+    const fine=.06+.16*ramp(h,10,40),lanes=16*(1+.088*h),shift=seed*41,base=road+dy-Y;
+    const x0=max(lo,floor(q.x+dx-b-2-X)),x1=min(hi,ceil(q.x+dx+max(l,r)+4-X));
+    const y0=max(0,floor(base-h*1.15-4)),y1=min(H-1,ceil(base+3));
+    if(x0>x1)return;
+    // Triangles can extend past the sampled lip. Clear this slice's read
+    // span before rasterizing so a paused redraw cannot inherit those tags.
+    for(let y=y0;y<=y1;y++)tag.fill(0,y*W+x0,y*W+x1+1);
     // Tail first. The falling lip covers its own body.
     for(let i=0;i<M;i++)for(let j=0;j<D;j++){
       const n=i*(D+1)+j;
       tri(n,n+1,n+D+2);tri(n,n+D+2,n+D+1);
     }
-    const fine=.06+.16*ramp(h,10,40),lanes=16*(1+.088*h),shift=seed*41,base=road+dy-Y;
-    const x0=max(lo,floor(q.x+dx-b-2-X)),x1=min(hi,ceil(q.x+dx+max(l,r)+4-X));
-    const y0=max(0,floor(base-h*1.15-4)),y1=min(H-1,ceil(base+3));
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const n=y*W+x;
       if(!tag[n])continue;
-      tag[n]=0;
       if(live?.split && !live.wall(x+X))continue;
       const s=us[n],d=ud[n],m=um[n],th=thick[floor(s*M+.5)],high=clamp((base-y)/h);
       const edge=d*th,inner=(1-d)*th;
@@ -780,9 +783,14 @@
   }
   // Water thrown flat by a crash. The back edge stays where it landed and the
   // front edge runs on in tongues. It opens into patches from the thin places.
+  function washFront(age,rear,fore,ry,life){
+    const open=1-(1-clamp(age/(46*life)))**2;
+    return {b:ry*(.4+.6*open),fore1:max(2,fore*open),rear1:max(2,rear*open)};
+  }
+  const landingWash=[458,34,102,23,1];
   function wash(age,w,x0,rear,fore,ry,life,front,t=0){
     if(age<=0)return;
-    const open=1-(1-clamp(age/(46*life)))**2,b=ry*(.4+.6*open),fore1=max(2,fore*open),rear1=max(2,rear*open);
+    const {b,fore1,rear1}=washFront(age,rear,fore,ry,life);
     const soak=1.5*ramp(age,20*life,78*life),dry=1.6*ramp(age,54*life,116*life);
     if(dry>=1.6)return;
     const young=1-ramp(age,5,44);
@@ -824,6 +832,30 @@
   }
   arts.tidecall.frontAt=t=>t>46?frontReach(runner(t)):0;
   arts.tide.frontAt=t=>t>46?max(frontReach(swell(t)),t>contact?frontReach(rebound(t)):0):0;
+
+  // Ground-space supports of the moving water. The rear follows the wet
+  // shoulder (as in the road tracks), never the stationary stain or drops.
+  function waterBody(q,ride,part='crest'){
+    const to=frontReach(q);
+    if(!to)return;
+    const from=max(0,q.x-gatherX[0][1]-q.back*(ride ? .42 : .4));
+    // Apply the same transverse growth as wave() to each street lane.
+    const width=ride ? 19*q.wide/1.15 : 12*q.wide/.85;
+    return {part,from,to,width,height:min(ride?36:12,q.h)};
+  }
+  arts.tidecall.waterAt=t=>t>=soloStudy.join?[waterBody(runner(t),false)].filter(Boolean):[];
+  arts.tide.waterAt=t=>{
+    if(t<soloStudy.join)return [];
+    const parts=[waterBody(risen(t),true)],age=t-contact;
+    if(age>0)parts.push(waterBody(rebound(t),false,'rebound'));
+    // Only the young, expanding sheet has momentum. Its leading and trailing
+    // halves have different lengths. The later rings, jets and film are ink.
+    if(age>=0 && age<44){
+      const [x,...spread]=landingWash,{b,fore1,rear1}=washFront(age,...spread);
+      parts.push({part:'wash',stamp:x-gatherX[0][1],back:rear1,ahead:fore1,width:b,height:12});
+    }
+    return parts.filter(Boolean);
+  };
 
   // Where the wet nose and the trailing edge are, per study.
   const soloTrack=()=>track(soloStudy,t=>min(474,along(alone,t)+19),t=>along(alone,t)-.4*runner(t).back,hit+26);
@@ -884,7 +916,7 @@
   function streetSpace(p,seq,s,front,split,ride){
     const {dx,dy,originX,originY,corrections=[]}=seq,start=s.x[0][1],d=along(s.x,seq.t)-start;
     const sign=dx<0?-1:1,turn=sign*dy,shear=turn/(1+abs(dx)),edge=p.y+.5;
-    const height=along(s.z,seq.t),shed=corrections.at(-1),loosed=seq.detached===true && originX!=null;
+    const height=along(s.z,seq.t),shed=corrections.at(-1),loosed=(seq.detached || seq.tideSlide) && originX!=null;
     const raised=loosed?A.projected({y:originY+(shed?.y??0)+d*dy,z:height}).z:p.z;
     // The north curb squeezes a high ride. A candidate stance stands above its root,
     // so its water is squeezed by the same amount.
@@ -1012,7 +1044,7 @@
       if(on('tide-scoop'))pools(t,w,front);
       if(on('tide-splash') && (!live || seq.impactX!=null)){
         live?.impact();
-        wash(w-world(seq.impactAt??contact),w,458,34,102,23,1,front,t);
+        wash(w-world(seq.impactAt??contact),w,...landingWash,front,t);
       }
       live?.follow();
       if((water||froth) && t>46)wave(flow(t),w,front,{water,froth,phase:phased(t,flow)});

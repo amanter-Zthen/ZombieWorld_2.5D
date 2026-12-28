@@ -137,6 +137,11 @@ function checkArena(){
   }
   assert.equal(declared.size,0,'Missing from Arena/index.html: '+[...declared].join(', '));
   assert.deepEqual(scripts,order,'Arena script order differs from engine and play requirements');
+  // The first code block lists the shared runtime. [UI] stands for the
+  // browser-specific panel list, already checked against the play role.
+  const documented=read('Arena/INTERFACE.md').split('```')[1].split(/\r?\n/).filter(s=>s.endsWith('.js'));
+  const documentedPaths=scripts.filter(f=>!f.startsWith('Arena/ui/'));
+  assert.deepEqual(documented.map(s=>path.posix.join('Arena',s)),documentedPaths,'Check the load order in Arena/INTERFACE.md');
   assert.equal(scripts.at(-1),'Arena/ui/arena.js','Load the shell after its panels');
   // Register the real panels in page order. Only the final shell needs a DOM.
   ctx.window=ctx;
@@ -154,6 +159,12 @@ function checkArena(){
   for(const row of api.catalog.routes)assert.equal(menu.byId.get(row.id)?.route,row,row.id+' menu binding');
   checkSamples(api,routes,sources);
   audit('Contributor move lookup',()=>{
+    const board=guide.intent(api);
+    assert(board?.length&&guide.intent(api,['common']).length===1,'Missing shared creator impressions');
+    for(const row of board){
+      const d=api.tierGuide.disciplines.find(d=>d.id===row.id);
+      if(d)assert(guide.intent(api,[d.storyId]).includes(row),'Missing element notes for '+row.id);
+    }
     const basics=guide.bases(api);
     assert.equal(basics.map(b=>b.id).join(','),[...api.catalog.abilities.filter(a=>a.kind==='body'),
       ...api.skillLibrary.abilities].map(a=>a.id).join(','),'Expected physical and admitted elemental bases');
@@ -171,6 +182,18 @@ function checkArena(){
     for(const row of rows){
       if(!row.errors?.length)checkFile(row.source,'guide '+row.id);
       if(row.status==='proposal')assert(!row.path,'Proposals cannot supply playable paths');
+      if(row.status==='approved'||(row.status==='candidate' && row.group===row.id &&
+          !row.errors?.length && api.arts[row.id]?.plan)){
+        const ref=guide.example(api,row.id);
+        assert(ref,'Missing example for '+row.id);
+        const report=guide.checkPlan(api,ref);
+        assert(report.ok,row.id+' example · '+report.errors.join(' / '));
+        assert.equal(report.reference?.origin,row.status,'Wrong catalog for '+row.id);
+        const source=api.arts[row.id]?.plan;
+        if(source?.aim)assert.equal(ref.aim,source.aim,'Wrong aim for '+row.id);
+        if(row.source.startsWith('Arena/samples/'))
+          assert(manifest.tasks.effect.requires.includes(row.source),'Add '+row.source+' to the effect role');
+      }
     }
     for(const item of [...api.skillLibrary.abilities,...api.skillLibrary.combos])
       assert(keys.includes('approved//'+item.id),'Missing ordinary move '+item.id);
@@ -201,7 +224,20 @@ function checkArena(){
     'Arena/focus-test.cjs','Arena/input-test.cjs','Arena/practice-test.cjs','Arena/seven-test.cjs',
     'Arena/library-test.cjs','Arena/slot-test.cjs','Arena/slot-ui-test.cjs','Arena/live-vfx-test.cjs','Arena/camera-test.cjs',
     'Arena/trials-test.cjs','Arena/recovery-test.cjs','Arena/trial-ui-test.cjs','Arena/tail-view-test.cjs',
-    'Arena/trial-delivery-test.cjs',
+    'Arena/trial-delivery-test.cjs','Arena/tide-test.cjs',
+    'Arena/authoring-test.cjs','Arena/revisions-test.cjs','tools/production-test.cjs',
+    'Arena/prefix-test.cjs','Arena/approach-test.cjs',
+    'Arena/zones-test.cjs',
+    'Arena/hover-test.cjs',
+    'Arena/terrain-test.cjs',
+    'Arena/cover-policy-test.cjs',
+    'Arena/intercept-test.cjs',
+    'Arena/handback-test.cjs',
+    'Arena/handback-data-test.cjs',
+    'Arena/trial-bases-test.cjs',
+    'Arena/admission-parity-test.cjs',
+    'Arena/admission-replay-test.cjs',
+    'Arena/emberstock-test.cjs',
     'Arena/shelf-test.cjs','Arena/tiers-test.cjs','Arena/absorption-test.cjs',
     'Arena/builds-test.cjs','Arena/capacity-test.cjs','Arena/recording-test.cjs','Arena/desktop-test.cjs']){
     audit(file,()=>execFileSync(process.execPath,[file],{cwd:root,stdio:'inherit',windowsHide:true,timeout:60000}));

@@ -153,13 +153,15 @@
   }
   for (const track of Object.values(tracks)) compile(track);
 
-  // Wind registers after this script. Resolve the optional candidate only
-  // inside a trial, with separate keys and tangents for each cut variant.
+  // Trial-only replacements stay isolated. Authored strikes may also use
+  // their own cast-selected pose after admission, with no revision required.
   const candidates=new Map();
   function trackFor(id,trial,variant) {
-    if (trial!==true) return tracks[id];
+    if (trial!==true && !Number.isInteger(variant)) return tracks[id];
     const art=A.arts?.[id], variants=art?.variantPoses;
     const cut=Array.isArray(variants) && Number.isInteger(variant) ? variants[variant] : null;
+    if (trial!==true && (typeof cut!=='function' ||
+        (typeof art?.variantFor!=='function' && !art?.study?.strides && !(variant===0 && art?.study?.airFallback)))) return tracks[id];
     const build=cut ?? art?.trialPoses ?? A.wind?.trialPoses?.[id];
     if (!build) return tracks[id];
     const name=cut ? id+':'+variant : id;

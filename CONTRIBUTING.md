@@ -8,20 +8,28 @@ Agents should do the technical work on behalf of the contributor. Begin with a p
 
 ## Find a task or move
 
+Start a skill, motion or VFX assignment with **招式 → 元素印象** or the [shared element board](Arena/content/intent.js). Read the common and relevant element notes even for a small effect. [Claim a direction or record new feedback](Arena/samples/README.md#routing-creator-feedback) separately from proposing a playable move.
+
 The [role table](AGENTS.md#route-by-the-contributors-goal) and [manifest](workspaces.json) work directly on GitHub. From a trusted checkout use Node 24. These commands read the current tree and write no files.
 
 ```sh
 node tools/guide.cjs
 node tools/guide.cjs action
 node tools/guide.cjs effect --json
-node tools/guide.cjs bases E-06 K4
+node tools/guide.cjs intent common
+node tools/guide.cjs intent E-03
+node tools/guide.cjs bases E-03 K4
 node tools/guide.cjs bases 雷 K3 --json
 node tools/guide.cjs moves orb
 node tools/guide.cjs moves E-06 K3
 node tools/guide.cjs moves M-0005 --json
+node tools/guide.cjs plan --example
+node tools/guide.cjs plan --example updraft | node tools/guide.cjs plan -
+node tools/guide.cjs batch --check
+node tools/guide.cjs batch --approved --check
 ```
 
-The first command lists task IDs. Select one to see its entry, handoff, files missing from this checkout, references and checks. Expand a sparse checkout only as needed. Both lookup commands execute Arena's built-in scripts in page order.
+The first command lists task IDs. Select one to see its entry, handoff, files missing from this checkout, references and checks. Expand a sparse checkout only as needed. The lookup commands execute Arena's built-in scripts in page order. Use [the plan check](Arena/content/library/README.md#before-authoring) before coding a new branch. Use [the review queue](Arena/content/library/README.md#hands-on-review) after registration. The agent runs these steps for the contributor.
 
 - `bases` shows the three physical families, their branches and motion IDs, plus approved elemental singles up to a chosen tier. Omit filters for the whole pool. Each `usedBy` list shows existing ordinary combos across tiers for impact review. [Choose what to reuse or create](Arena/content/library/README.md#reuse-or-create-a-base).
 - `moves` searches ordinary singles and combos, trial paths and discipline proposals. Multiple terms narrow results. Use `approved`, `candidate`, `revision` or `proposal` to limit status. Follow the group ID into **招式 → 待审核**. Ordered paths describe setup from neutral. Check [state branches](Arena/content/library/README.md#state-branches) for shorter paths from an active state.
@@ -119,6 +127,6 @@ git diff --cached
 git commit -m "Propose an optional rescue along B1-E07"
 ```
 
-After authorization, push the topic branch to the contributor's writable remote. Open [Compare](https://github.com/amanter-Zthen/ZombieWorld_2.5D/compare) with base `amanter-Zthen/ZombieWorld_2.5D:main` and the contributor's branch as head. Fill the applicable parts of the [PR template](.github/pull_request_template.md). Link related issues, list actual checks and identify open decisions. The creator reviews and merges.
+After authorization, push the topic branch to the contributor's writable remote. Open [Compare](https://github.com/amanter-Zthen/ZombieWorld_2.5D/compare) with base `amanter-Zthen/ZombieWorld_2.5D:main` and the contributor's branch as head. Fill the applicable parts of the [PR template](https://github.com/amanter-Zthen/ZombieWorld_2.5D/blob/main/.github/pull_request_template.md). Link related issues, list actual checks and identify open decisions. The creator reviews and merges.
 
 Return the PR URL and a short test or reading path in the contributor's language. With local Git but no write access, use `git format-patch -1 --stdout` after a focused commit, or `git diff --cached --binary` before committing, to provide the patch. With read-only web access, supply a proposed file and PR text. Keep local state, trial files and credentials out of submissions.

@@ -64,6 +64,54 @@ const A=ctx.Arena,D=A.direction;
 const decisions=['rising','falling','drive','orb','briar','thunder','tide'],approved=Array.from(A.artLibrary,r=>r.id);
 ok(Object.isFrozen(A.artLibrary));
 deepEqual(approved.slice(0,decisions.length),decisions);
+const authored=['strata','metal','cinder','windstep'];
+// The next eight decisions use the ordinary strike path. Their external
+// inputs keep their own owners, including stormorb later in this list.
+const admittedStrikes={
+  reed:['E-02',2,'reed'],
+  wake:['E-03',2,'attack','tidecall'],
+  thorn:['E-02',2,'attack','briarbind'],
+  pulse:['E-07',4,'thunderseed','dash','stormorb'],
+  kiln:['E-04',2,'kiln'],
+  fault:['E-05',2,'fault'],
+  crag:['E-05',4,'dash','attack','quake'],
+  stormorb:['E-07',3,'stormorb'],
+  rootrun:['E-02',3,'dash','reed'],
+  lance:['E-01',2,'lance'],
+  vault:['E-08',3,'dash','attack','jump'],
+  edgecall:['E-01',3,'edgecall'],
+  geyser:['E-04',3,'geyser'],
+  breaker:['E-03',3,'dash','tidecall'],
+  updraft:['E-04',3,'jump','kiln','dash']
+};
+if(!partial){
+  deepEqual(approved,[...decisions,...authored,...Object.keys(admittedStrikes),'emberstock']);
+  authored.push('emberstock');
+  deepEqual([...A.skillLibrary.errors],[]);
+  for(const row of A.artLibrary){
+    const id=row.id;
+    ok(!row.pendingRevision && !A.trials.prepare(id).ok,id+' still in comparison');
+    const linked=Object.keys(children).filter(key=>children[key].parent===id);
+    deepEqual([...(row.linked||[])].sort(),linked.sort(),id+' missing a child');
+    if(['rising','orb','briar','thunder','tide'].includes(id))ok(row.acceptedRevision>0,id+' missing revision');
+    const strike=admittedStrikes[id];
+    if(!strike && !authored.includes(id))continue;
+    const delivery=strike?'strike':'authored';
+    equal(row.delivery,delivery);
+    if(strike){
+      deepEqual([row.element,row.tier,...row.path],strike,id+' admitted path');
+      equal(row.kind,strike.length===3?'single':'combo',id+' admitted kind');
+      equal(A.arts[id].kind,row.kind,id+' study kind');
+    }
+    for(const key of [id,...linked]){
+      const art=A.arts[key],action=art.kind==='combo'?A.skillLibrary.combo(key):A.skillLibrary.ability(key);
+      ok(action,key+' missing from ordinary play');
+      deepEqual([action.ownerId,action.studyId,action.delivery,action.element,action.title,action.tier],
+        [id,key,delivery,strike?.[0]??(id==='emberstock'?'E-04':mains[id]),art.title,art.tier]);
+      deepEqual([...(action.path||[key])],Array.from(A.artInputs.inspect(key).rows,r=>r.abilityId),key);
+    }
+  }
+}
 const wood=A.artLibrary[4];
 deepEqual([wood.title,wood.tier,wood.element,wood.kind,wood.source],['游藤绞缚',2,'E-02','combo','Arena/samples/briar.js']);
 ok(Object.isFrozen(wood.linked));
@@ -96,8 +144,19 @@ for(const row of A.artLibrary){
 const installed=Object.keys(A.arts);
 const missing=[...new Set([...wanted,...installed])].filter(id=>!A.arts[id]?.ready);
 if(!partial)deepEqual(missing,[],'Unfinished performances. Use --available during authoring.');
-const queue=Object.values(A.arts).filter(a=>a.ready>0 && !a.parent && !approved.includes(a.id))
+const reviewQueue=library=>Object.values(A.arts).filter(a=>a.ready>0 && !a.parent && !library.includes(a.id))
   .sort((a,b)=>a.ready-b.ready).map(a=>a.id);
+const queue=reviewQueue(approved);
+if(!partial){
+  const groups=A.trials.list();
+  deepEqual(Array.from(groups.filter(g=>!g.revision),g=>g.id).sort(),[...queue].sort(),'missing or stale street studies');
+  deepEqual(Array.from(groups.filter(g=>g.revision),g=>g.id).sort(),
+    Array.from(A.revisions||[]).filter(r=>r.ready!==0).map(r=>r.id).sort(),'unregistered comparisons');
+  for(const group of groups)for(const branch of group.branches){
+    deepEqual([...branch.errors],[],branch.id+' · '+branch.errors.join(' / '));
+    ok(!A.skillLibrary.ability(branch.id)&&!A.skillLibrary.combo(branch.id),branch.id+' appears in ordinary play');
+  }
+}
 for(const id of Object.keys(mains))equal(queue.includes(id),A.arts[id]?.ready>0 && !approved.includes(id),id);
 for(const id of Object.keys(children))ok(!queue.includes(id),id+' appeared as a main card');
 const incomplete=new Set(missing.map(id=>children[id]?.parent||A.arts[id]?.parent||id));
@@ -130,7 +189,15 @@ function checkInputs(id){
     equal(row.key,a.study.inputs[i][0]);
     ok(row.detail && row.label && row.source);
     if(ability){
-      const basic=A.skillLibrary.ability(ability);
+      let basic=A.skillLibrary.ability(ability);
+      if (!basic) {
+        ok(a.plan?.trialBases?.includes(ability),id+' has an undeclared draft input '+ability);
+        const trial=A.trials.prepare(parent,id);
+        ok(trial.ok,id+' unavailable draft projection: '+trial.errors.join(' / '));
+        basic=trial.library.ability(ability);
+        ok(basic?.trial && basic.id===ability,id+' lost its draft input '+ability);
+        ok(row.source.includes('待审核单招'),id+' missing draft provenance');
+      }
       equal(row.kind,'element');
       equal(row.label,basic.name);
       ok(row.source.includes(ability) && row.source.includes(basic.source));
@@ -213,7 +280,7 @@ invalidFixtures();
 
 // Stop at the first sheet assignment. This exercises the real review picker
 // including the uncapped list, independent library and linked buttons.
-function picker(id){
+function picker(id,library=approved,pending=queue){
   let nav,sheet;
   const done={},badge={};
   const element={set innerHTML(html){sheet=html;throw done;}};
@@ -232,14 +299,15 @@ function picker(id){
   equal(sheet.includes('data-focus-toggle'),count===3,id+' focus control');
   ok(sheet.includes('data-play') && sheet.includes('data-speed'),id+' playback controls');
   equal(Array.from(sheet.matchAll(/data-input="/g)).length,count,id+' manual cues');
-  if(approved.includes(id))equal(badge.textContent,'已入库');
-  if(queue.includes(id))equal(badge.textContent,'待监制');
-  if(A.arts[id]?.kind==='single' && approved.includes(A.arts[id].parent) && !approved.includes(id)){
-    equal(badge.textContent,'关联单招');
+  if(library.includes(id))equal(badge.textContent,'已入库');
+  if(pending.includes(A.arts[id]?.parent || id))equal(badge.textContent,'待监制');
+  if(library.includes(A.arts[id]?.parent) && !library.includes(id)){
+    equal(badge.textContent,A.arts[id].kind==='single'?'关联单招':'关联连招');
     ok(sheet.includes('data-parent="'+A.arts[id].parent+'"'),'missing return to the approved parent');
   }
-  deepEqual(Array.from(nav.matchAll(/data-study="([^"]+)"/g),m=>m[1]),queue);
-  deepEqual(Array.from(nav.matchAll(/data-library="([^"]+)"/g),m=>m[1]),approved);
+  equal(nav.includes('class="rv-pending"'),pending.length>0);
+  deepEqual(Array.from(nav.matchAll(/data-study="([^"]+)"/g),m=>m[1]),pending);
+  deepEqual(Array.from(nav.matchAll(/data-library="([^"]+)"/g),m=>m[1]),library);
   if(A.arts[id]){
     const report=inspect(id);
     ok(sheet.includes('data-input-status="'+report.status+'"'),id+' source visibility');
@@ -259,6 +327,18 @@ function checkLinks(parent){
 }
 for(const id of ['rising','falling','drive','orb'])checkLinks(id);
 for(const id of installed)if(A.arts[id].ready && !A.arts[id].parent)checkLinks(id);
+// Reopen the actual picker against a smaller decision list in this VM.
+// A first future submission and its linked buttons must remain reachable.
+if(!partial){
+  const saved=A.artLibrary;
+  try{
+    A.artLibrary=saved.filter(row=>row.id!=='metal');
+    const library=approved.filter(id=>id!=='metal');
+    for(const id of ['metal','metalform','metalcut'])
+      deepEqual(picker(id,library,reviewQueue(library)).sort(),['metalcut','metalform','metalstrike']);
+  }finally{A.artLibrary=saved;}
+  picker('metal');
+}
 
 // Record paint calls and geometry only when comparing frames. The exhaustive
 // pass still rejects bad coordinates, unbalanced state and invisible solos.
@@ -403,8 +483,8 @@ function checkWind(){
 }
 if(!incomplete.has('windstep'))checkWind();
 
-// A held saber is a safe branch point. Keep the overhead timing archive
-// independent from the replacement grounded choreography.
+// The shared draw is planted. Compare archived aerial travel relative to
+// its handoff, independently of where the rehearsal puts the first mark.
 function checkMetal(){
   const air=A.sequence.cut('metal'),ground=A.sequence.cut('metalcut');
   const form=A.sequence.cut('metalform'),attack=A.sequence.cut('metalstrike');
@@ -418,19 +498,33 @@ function checkMetal(){
   deepEqual(Array.from(air.inputs,i=>i.at),oldAir.inputTicks);
   const study=A.arts.metal.study;
   for(const k of ['join','contact','hold','peak','end'])equal(study[k],oldAir.markers[k]);
-  deepEqual(Array.from(study.x,([t,x,...rest])=>[t,x-study.x[0][1],...rest]),oldAir.x);
+  equal(follow.at,60);
+  for(const cut of [air,form,attack,ground]){
+    const mark=cut.frames[0].player;
+    for(const f of cut.frames.slice(0,follow.at+1)){
+      deepEqual([f.player.x,f.player.y,f.player.z],[mark.x,mark.y,0],cut.frames[0].sequence.id+' planted draw '+f.tick);
+    }
+  }
+  const afterDraw=(rows,at)=>Array.from(rows).filter(([t])=>t>follow.at)
+    .map(([t,x,...rest])=>[t,x-at,...rest]);
+  deepEqual(afterDraw(study.x,air.frames[follow.at].player.x),
+    afterDraw(oldAir.x,oldAir.x.find(([t])=>t===follow.at)[1]));
   deepEqual(Array.from(study.z,row=>[...row]),oldAir.z);
   ok(air.frames[air.contact].player.z>0);
-  // Key 3 joins the rush while the actor is still accelerating. Measure
-  // the physical drive from the rear-foot push through the collection.
-  const [push,carry]=A.arts.metalcut.study.advance;
+  // The two-input prefix keeps the existing load and approach. The
+  // completed cut adds travel only from the third action onward.
+  const push=84,carry=119;
   const rush=A.motionById('motion.rush'),x=t=>ground.frames[t].player.x;
   equal(rush.code,'M-0004');
   ok(ground.inputs[1].at<push && push<ground.join && ground.contact<carry);
-  equal(x(carry)-x(push),rush.distance,'full shoulder-led rush');
+  equal(ground.join,94);
+  for(const [t,offset] of [[71,-7],[80,-14],[84,-14],[88,-11],[91,-3],[93,6.488888889]]){
+    ok(Math.abs(x(t)-x(follow.at)-offset)<1e-6,'pre-commit stride '+t);
+  }
+  equal(x(carry)-x(follow.at),2*rush.distance,'double rush measured from the planted root');
   ok(x(ground.contact)-x(ground.inputs[1].at)>30,'advance before blade contact');
   ok(x(ground.join)>x(push)+20 && x(ground.contact)>x(ground.join)+30);
-  ok(ground.frames.slice(push+1,carry+7).every(f=>f.player.vx>0),'drive continues through follow-through');
+  ok(ground.frames.slice(push+1,carry+1).every(f=>f.player.vx>0),'drive continues through follow-through');
   ok(ground.contact>ground.join && attack.contact<ground.contact);
   const hand=t=>A.performance.hand(ground.frames[t].player,ground.frames[t].sequence);
   const level=ground.frames.slice(ground.join,ground.peak+1).map(f=>hand(f.tick).y);
@@ -439,13 +533,14 @@ function checkMetal(){
   ok(attack.frames[71].player.x<attack.frames[attack.join].player.x &&
     attack.frames[attack.contact].player.x-attack.frames[71].player.x>=20 &&
     attack.frames[attack.contact+9].player.x>attack.frames[attack.contact].player.x,'load, step and carry');
-  function weapon(f){
+  function weapon(f,tier=4){
+    f={...f,sequence:{...f.sequence,metalTier:tier}};
     return record(()=>{
       A.performance.draw(c,f.player,f.sequence);
       for(const front of [false,true])A.arts[f.sequence.id].draw(c,f.player,f,front,()=>true);
     });
   }
-  for(const t of [0,14,26,32,44,47,54,follow.at]){
+  for(const t of [0,14,26,32,40,44,49,54,follow.at]){
     const expected=weapon(form.frames[t]);
     for(const cut of [ground,attack])deepEqual(weapon(cut.frames[t]),expected,'one-handed formation '+t);
   }
@@ -455,6 +550,43 @@ function checkMetal(){
     deepEqual(held.player,start.player);
     deepEqual(weapon(held),weapon({...start,sequence:{...start.sequence,lightTick:t}}),'held saber '+t);
   }
+
+  // Exercise live tier selection on an ordinary loadout. Compare the blade
+  // alone so a change in the player's pose or the HUD cannot pass this test.
+  const art=A.arts.metalform,profiles=new Set();
+  const painted=calls=>calls.some(([op,alpha])=>paint.has(op) && alpha>0);
+  for(const tier of [3,4,5]){
+    const game=A.create({mapId:'open-lane',config:{guided:true,mode:'free',tier,focus:false,slots:['metalform','attack','dash']}});
+    const s=game.state,p=A.projected(s.player);
+    equal(game.library,A.skillLibrary);ok(!s.trialId);
+    for(const e of [...s.targets])ok(game.remove(e.id));
+    const blade=()=>record(()=>{
+      for(const front of [false,true])art.drawLive(c,p,s,front,key=>key==='metal-blade');
+    });
+    const fragments=event=>record(()=>{
+      for(const front of [false,true])art.drawBreak(c,A.projected(event),event,s.tick-event.at,front);
+    });
+    D.apply('metalform',{effects:[]});
+    try{
+      ok(game.press(0));game.step(50);
+      const raised=blade();
+      ok(painted(raised),'missing raised K'+tier+' blade');
+      profiles.add(JSON.stringify(raised));
+      game.step(11);ok(game.press(0));game.step(28);
+      ok(painted(blade()),'blade must reach the stab');
+      game.step();
+      const q=s.sequence,event=s.saberBreak;
+      ok(q.dismiss && q.t===28 && event.manual);
+      notDeepEqual(A.performance.frame(p,q).q,A.performance.frame(p,{...q,variant:0}).q,
+        'dismissal must have its own pose');
+      ok(!painted(blade()),'dismissal still paints a second blade after the break');
+      game.step(6);ok(painted(fragments(event)),'missing stab fragments');
+      game.step(4);ok(game.press(0));game.step(61);
+      game.step(s.saber.until-s.tick+6);
+      ok(!s.saber && !s.saberBreak.manual && painted(fragments(s.saberBreak)),'missing expiry fragments');
+    }finally{D.apply('metalform',null);}
+  }
+  equal(profiles.size,3,'K3, K4 and K5 must draw distinct blade profiles');
 }
 if(!incomplete.has('metal'))checkMetal();
 
@@ -540,6 +672,18 @@ function check(art){
   ok(s.inputs.every(([k,label,t],i)=>[1,2,3].includes(k) && label && Number.isInteger(t) &&
     t<=end && (i?t>s.inputs[i-1][2]:t===0)),id+' inputs');
   const cut=A.sequence.cut(id),off=A.sequence.cut(id,{focus:false}),{frames,timeline,config}=cut;
+  // Flank hits can precede the centre dummy, even on a cut with hitstop.
+  // Test the anchored footprints in time order, independently of art.react.
+  const zones=art.plan?.contact?.zones, mark=frames[0].targets[0];
+  let centreContact=contact;
+  if(zones?.length){
+    const overlap=[...zones].sort((a,b)=>a.at-b.at).find(z=>{
+      const p=frames[z.anchor].player;
+      return A.street.touches({...z,x:p.x+z.along,y:p.y+z.side,dx:1,dy:0},mark);
+    });
+    ok(overlap,id+' sweep never reaches the rehearsal dummy');
+    centreContact=overlap.at;
+  }
   const clean=JSON.stringify(cut);
   if(!partial || art.ready>0){
     const review=A.rehearsal(id,{focus:false});
@@ -566,7 +710,12 @@ function check(art){
   }
   if(id==='metalform')deepEqual(pose(art.followUp.at),pose(end),'single holds its armed guard');
   else deepEqual(pose(0),pose(end),id+' guard recovery');
-  notDeepEqual(pose(0),pose(peak),id+' static pose');
+  // In a planted cast the body is already free at the effect peak.
+  // Check the actual throw and make sure it never calls for a second pose.
+  if(art.plan?.contact?.detached && s.recoverAt<contact){
+    notDeepEqual(pose(0),pose(s.recoverAt),id+' static throw');
+    deepEqual(pose(0),pose(peak),id+' forced gesture after releasing the throw');
+  }else notDeepEqual(pose(0),pose(peak),id+' static pose');
   if(id==='briar' || id==='briarbind')checkBriar(id,cut,off,pose);
   const rate=Math.min(...frames.map(f=>f.sequence.worldRate));
   ok(rate>0 && rate<=1);
@@ -587,12 +736,16 @@ function check(art){
       equal(q.worldTick,t);
       equal(q.worldRate,t>=from && t<to ? (to-from)/(to-from+extra) : 1);
     }else ok(Math.abs(q.worldTick-(t?frames[t-1].sequence.worldTick+q.worldRate:0))<1e-8);
-    ok(q.worldRate>0 && q.worldRate<=1 && p.z>=0 && p.x>=290 && p.x<580);
+    const bounds=D.reviewFrame(id);
+    ok(q.worldRate>0 && q.worldRate<=1 && p.z>=0);
+    ok(p.x>=bounds.x && p.x<bounds.x+bounds.width,id+' outside its rehearsal crop at '+t);
+    if(id==='vault')ok(target.x-target.r>=bounds.x && target.x+target.r<=bounds.x+bounds.width,
+      'vault target outside its rehearsal crop at '+t);
     const hand=A.performance.hand(p,q);
     ok(Number.isFinite(hand.x) && Number.isFinite(hand.y),id+' palm '+t);
-    if(contact<0 || t<contact)deepEqual([target.x,target.y,target.z,target.flash],[458,232,0,0]);
+    if(contact<0 || t<centreContact)deepEqual([target.x,target.y,target.z,target.flash],[458,232,0,0]);
     if(contact<0)deepEqual(target,frames[0].targets[0],id+' setup moved the dummy');
-    if(t===contact)ok(target.flash>0,id+' missing contact');
+    if(t===centreContact)ok(target.flash>0,id+' missing contact');
     // Check the mantle alone in stage coordinates. The peak of the flame
     // can occur after the body starts descending, on either jump branch.
     if((id==='cinderjump' || id==='cinder') && p.z>0){
@@ -643,6 +796,6 @@ for(const id of installed){equal(id,A.arts[id].id);check(A.arts[id]);}
 ok(catalog===JSON.stringify(A.catalog),'street catalog changed');
 ok(baseline===snapshot(),'street state, configuration or recording changed');
 deepEqual(writes,[]);
-console.log('Arena visual studies:',frameCount,'frames,',layerCount,'solos. Validated mains:',
+console.log('Arena visual studies:',frameCount,'frames,',layerCount,'solos,',approved.length,'approved. Pending mains:',
   queue.filter(id=>!incomplete.has(id) && inspect(id).status==='complete').join(', ')||'none');
 if(missing.length)console.log('Draft or absent:',missing.join(', '));

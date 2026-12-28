@@ -20,6 +20,24 @@
   const learnedDefaults = config => Object.fromEntries(A.libraryFor(config).combos.map(r=>[r.id,true]));
   A.motionById = lookup(A.catalog.motions);
   A.outcomeById = lookup(A.catalog.outcomes);
+  // A plan may ask about its first input before the weighted outcome is
+  // drawn. A live step must belong to the same native family and branch.
+  A.approachFor = (key,branch) => {
+    const family=ability(key);
+    if (family?.kind==='body' && (branch===undefined || family.outcomes.includes(branch)))
+      return family.approach;
+  };
+  // The longest natural strike sets a common first-press boundary. The
+  // chosen branch closes the gap with movement, never a larger hitbox.
+  A.approachRange = (key,playerRadius,targetRadius) => {
+    const policy=A.approachFor(key);
+    if (!policy) return 0;
+    const extension=Math.max(...ability(key).outcomes.map(id=>{
+      const o=A.outcomeById(id);
+      return A.motionById(o.motionId).distance+o.hit.reach;
+    }));
+    return extension+targetRadius+policy.extraBodies*(playerRadius+targetRadius);
+  };
   const isElement = id => ability(id)?.kind === 'element';
   const elementIds = A.catalog.abilities.filter(a => a.kind === 'element').map(a => a.id);
   const singles = new Map(elementIds.map(id => [id,new Set([id])]));
@@ -318,8 +336,11 @@
     return family ? pool(config,family).sum : learned(id,config) ? 1 : 0;
   };
 
+  const authored = item => item?.delivery==='authored' || item?.delivery==='trial';
+  const missingHandler = item => '缺少街区判定处理 · '+item.studyId;
   function learnedGate(config,item,combo) {
     const reasons=[];
+    if (authored(item) && !A.trialDelivery?.has?.(item.studyId)) reasons.push(missingHandler(item));
     if (!config.guided || config.mode!=='free') reasons.push('当前仅供创造模式试招');
     if (config.tier<item.tier) reasons.push('需要达到 K'+item.tier);
     if (combo) {
@@ -564,6 +585,27 @@
   // Finish contact and displacement before handing off. Jump's authored
   // takeoff join transfers the ongoing arc to the next action independently.
   A.handoff = m => m.role === 'jump' ? m.cancel : Math.max(m.cancel,m.wind + m.active);
+  // A step belongs to the actual native jump. The optional finishing
+  // route, its cooldown and the third slot have no bearing on this edge.
+  // The queued jump and its wind-up can buffer the step before takeoff.
+  A.airStepWindow = (state,config) => {
+    if (!config.guided || state.stop || state.practiceCast || state.practiceId ||
+        state.archivedInput || state.legacySkills) return null;
+    const edge=state.action ?? state.queue[0];
+    if (edge?.abilityId!=='jump' || edge.outcomeId!=='jump' || edge.routeId ||
+        state.queue.length>(state.action?0:1) || state.history.at(-1)?.inputId!==edge.inputId) return null;
+    const motion=A.motionById(edge.motionId),age=edge.age ?? 0;
+    const total=motion.wind+motion.active,airborne=state.player.z>0;
+    if (age>=total || age>motion.wind && !airborne ||
+        state.action && (state.jumpId!==edge.inputId || state.player.flight?.cast_id!==edge.castId)) return null;
+    const slot=config.slots.findIndex(id=>{
+      const item=learned(id,config);
+      return item?.airStep===true && authored(item) && learnedGate(config,item,false).ok;
+    });
+    if (slot<0) return null;
+    return {edge,slot,abilityId:config.slots[slot],age,airborne,keys:[slot],
+      span:total,total,left:total-age,rate:1};
+  };
   const joinTicks = 12; // Up to 100 ms of recovery or the ascending jump.
   // Both the live input offer and rehearsals use this ratio. The live clock
   // still advances by its exact integer numerator and denominator in game.js.
@@ -596,17 +638,15 @@
   // A single read-only decision feeds the HUD, clock and keydown handler.
   // Never infer a final press from a queue entry when it eventually plays.
   A.guidedWindow = (state,config) => {
-    if (state.trialId) {
-      const decision=A.trialDelivery?.offer?.(state,config);
-      if (decision!==undefined) return decision;
-    }
+    if (state.practiceCast?.delivery==='trial') return A.trialDelivery.offer(state,config);
     if (state.practiceId || state.practiceCast) return A.practice.offer(state,config);
     const a = state.action;
     if (!config.guided || !a || a.routeId || state.stop || state.queue.length ||
         state.history.at(-1)?.inputId !== a.inputId) return null;
     const m = A.motionById(a.motionId), join = A.handoff(m), elapsed = a.age - join;
     const span = Math.min(joinTicks,m.duration - join,config.window);
-    if (elapsed < 0 || elapsed >= span) return null;
+    const step=a.abilityId==='jump' && A.airStepWindow(state,config);
+    if (elapsed < 0 || elapsed >= span) return step || null;
 
     const keys = [], routes = [];
     let length=0, accepted=1;
@@ -635,11 +675,15 @@
     if (a.learnedPaths && !state.archivedInput) {
       for (const row of A.learnedCombos(config)) {
         if (!a.learnedPaths.includes(row.id) || state.clock<(state.cooldowns['skill.'+row.id] || 0)) continue;
+        if (a.abilityId==='jump' && learned(row.path[1],config)?.airStep) continue;
+        if (!A.practice.canOpen(state,row)) continue;
         const slot=config.slots.indexOf(row.path[1]);
         if (!keys.includes(slot)) keys.push(slot);
         if (!length) length=row.path.length; // Still waiting for input two.
       }
     }
+    if (step && !keys.length) return step;
+    if (step && !keys.includes(step.slot)) keys.push(step.slot);
     if (!keys.length) return null;
     // If this cue is near landing, even its last offered frame must still
     // be airborne. Both clocks cover the same physical frames.
@@ -676,11 +720,19 @@
 
   A.input = (state, config, slot) => {
     if (state.paused || !Number.isInteger(slot) || slot < 0 || slot > 2) return false;
-    if (state.trialId) {
-      const result=A.trialDelivery?.input?.(state,config,slot);
-      if (result!==undefined) return result;
-    }
     if (A.skillLibrary && A.practice && !state.practiceId && !state.archivedInput) {
+      const abilityId=config.slots[slot], item=learned(abilityId,config);
+      // An active cast owns its next edge. At rest a carried state can
+      // claim a native follow-up only when that route is actually equipped.
+      if (state.practiceCast?.delivery==='trial' ||
+          !state.practiceCast && (authored(item) || state.saber || state.coat)) {
+        const accepted=A.trialDelivery?.input?.(state,config,slot);
+        if (accepted!==undefined) return accepted;
+        if (authored(item)) {
+          A.emit(state,'rejected',missingHandler(item),{slot,abilityId});
+          return false;
+        }
+      }
       const result = A.practice.input(state,config,slot);
       if (result!==undefined) return result;
     }

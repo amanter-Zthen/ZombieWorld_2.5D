@@ -229,7 +229,7 @@
     return {player, targets};
   }
 
-  Object.assign(A, {loadField, validateMap, entity, spawn, canPlace});
+  Object.assign(A, {loadField, validateMap, entity, spawn, canPlace, targetRadius});
   if (globalThis.ARENA_FIELD === undefined) loadField(fallback);
   else {
     try { loadField(globalThis.ARENA_FIELD); }

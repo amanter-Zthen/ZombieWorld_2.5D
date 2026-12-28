@@ -4,14 +4,24 @@ Start a new study with [classification and worked examples](../content/library/R
 
 Open **样板** in [Arena](../README.md). Filter by category or search a name, ID or source filename. **详情** shows the defining file, upstream references and direct dependencies. Follow a dependency to inspect it, then use **返回上项**. A preview, a passed test or selection in **规则模式** confers no approval.
 
+## Routing creator feedback
+
+Use **招式 → 元素印象** or `node tools/guide.cjs intent common` followed by `node tools/guide.cjs intent water`. Use `intent state` for a held weapon or active enhancement. The [shared board](../content/intent.js) supplies the game and the CLI. Read it for art, motion and contact work even when nobody is claiming a wish.
+
+When the creator speaks in passing, the coordinator files the idea once, where another author would look for it. Split mixed feedback by meaning. Preserve a short exact excerpt in `quote` when it helps. Keep summaries and tentative wishes distinct from quotes. A later clarification replaces a superseded reading.
+
+| Scope | Destination | Example |
+| --- | --- | --- |
+| Cross-element feel | `common` | The leading mass of an effect should reach the same people as the hit. |
+| Element or shared technique | The matching row’s `lead`, `feel` or `compare` | Sword light carries momentum past small wrist vibrations. Most wood actions show living growth. |
+| An image for a future challenge | A short `wishes` entry on that row | Flood the map and send sharks through the current. Keep the scene intact and let its author propose the tier and inputs. |
+| One cut, a specific distance or a bug | Current assignment, test or PR | Adjust a single recovery tick. Keep the general lesson above only if it transfers. |
+
+**Claiming a wish.** Check [Dispatch](../../Coordination/Dispatch.md) and the latest shared board before taking an open entry. Agree on the assignment, set its `state` to `claimed` with the public `owner` handle and link the work in the PR. A local edit is a proposed claim until shared. A paused row or reserved idea waits for the creator. Claims leave the original description and all gear, unlocks and admission decisions intact.
+
 ## Creator skill candidates
 
-These are future choices for contributors and agents. A candidate is a planning entry. To take one up in a future skill round, name the candidate and check its current assignment in [Dispatch](../../Coordination/Dispatch.md). A proposal can describe the intended interaction before there is a playable build. Keep candidate names out of loadouts, the review queue and the approval library until implemented and reviewed for the appropriate stage.
-
-| Candidate | Eligibility | Direction from the creator | Still open |
-| --- | --- | --- | --- |
-| 主动强化 · active enhancement family | **K4 and above**. The current scope is K4–K5. | Pair a passive enhancement with a deliberately activated primary skill that keeps its enhanced state for a limited time. Candidate names include 紫雷灌体, 青雷灌体 and 烈焰焚身. | Each pairing, its trigger, duration, expiration behavior and which actions it changes. |
-| 万磁王之戏 · metal variant | E-01 金. Tier undecided. Reserved for a later challenge. | Explore a distinctive metal variant with a possible interaction between active and passive skills. The creator may want to direct it personally. | Mechanic, active/passive split, inputs, tier and ownership. Keep it independent of the saber studies and the K4+ family unless the creator links them. |
+Look up future directions with `node tools/guide.cjs intent`. The board includes the reserved metal challenge 万磁王之戏, the active enhancement family, the water and wood environments and a local stone transformation passive. The passive entry also appears under 被动 as a read-only idea. A wish carries no slot, numeric effect or automatic approval.
 
 For an active enhancement pitch, describe what the passive contributes, what pressing the active changes, what persists over the next actions and what ends when the state expires. The K4 minimum applies to this family. It does not alter the availability of existing elemental actions. Keep the proposed 烈焰焚身 distinct from the current 火焰附身 rehearsal.
 
@@ -29,9 +39,13 @@ See the [approved visual library](../README.md#approved-visual-library) for inpu
 | B · 坠地震击 | **1 跳跃 → 2 前扑 → 3 震地**. Follow one arc from the crouch through the tucked apex. Do muted rock planes lift only once the body hits the ground? | [Dive](dive.js) | [Gaming](https://www.youtube.com/watch?v=QQpPDeqUxrg) · [Supercell artist on cloud separation](https://realtimevfx.com/t/very-cartoonic-vfx-for-brawl-stars-made-with-flash/11032) |
 | C · 位移接直拳 | **1 位移 → 2 风拳**. Can you see the foot plant and shoulder coil before the short horizontal punch? Watch air curl off the fist through the follow-through. | [Punch](punch.js) · [Wind](wind.js) | [Final Fantasy XVI combat](https://www.youtube.com/watch?v=g1hzHVPHjog) · [DFO Neo Striker](https://www.youtube.com/watch?v=r-orcnMjDWw) |
 
-**掌中孕风** (`orb`) is an approved single available from K3. Equip it on any key or as the middle action in K4 上勾气冲. In rehearsal the sphere leaves the palm at frame 86 and strikes the dummy at frame 108. In the street the shot can miss or finish after another command. Compare the longer trial flight under **待审核 → 上勾气冲 → 掌中孕风**.
+**掌中孕风** (`orb`) is an approved single available from K3. Equip it on any key or as the middle action in K4 上勾气冲. In rehearsal the sphere leaves the palm at frame 86 and strikes the dummy at frame 108. In the street the shot can miss or finish after another command. Test the longer flight under **按阶选招 → 风 → 掌中孕风**.
 
 ### Choosing element references
+
+For **water**, start with [引潮 and 踏浪翻踢](tide.js). Follow `pools` into `wave`, then check the moving edge, the partially visible ground in `wet` and the later `wash`. Compare a hit with a miss. A faster branch can trade reach for width while retaining the same source, clarity and staggered front.
+
+For **lightning**, study [贯星雷梭, 凌霄引雷 and 紫霄雷庭](thunder.js) at charge, discharge and one fixed strike after the caster moves. Keep the bright core, uneven branches, reflected contrast and stable body. Reduce the number or spread of strikes before reducing material detail.
 
 The creator chooses the reference for each element after playing it. An approved move can supply a particular beat without setting the style for every tier. Record the chosen move, the moment to preserve and what can be simplified at a lower tier in the existing [decision notes](../../Coordination/Dispatch.md).
 
@@ -95,13 +109,15 @@ Run `node Arena/live-vfx-test.cjs`, `node Arena/trial-delivery-test.cjs` and `no
 
 ## Effect production order
 
+Before accepting a large finisher, follow [classification](../content/library/README.md#classify-the-move) and check [creator reservations](../../Coordination/Dispatch.md). Show the playable foundations and what the final input adds. Inspect an existing reference with `node tools/guide.cjs plan --example updraft | node tools/guide.cjs plan -`. Match the heading, moment of release and contact geometry to the move's own study. Use the [shared registration checklist](../content/library/README.md#build-a-playable-draft) for a new script.
+
 **Applies to every tier, including single actions.** The coordinator names the approved anchor and the intended change. The author traces the sources, builds the effect and supplies a playable cut. The creator decides which visual enters the library. Keep evidence beside the existing study or in its handoff, with one current entry per technique.
 
 1. **Define the action.** Start with the [input and timing checklist](../content/library/README.md#before-authoring). Decide which actions stand alone, which branches end at two inputs and where a real third input can still be accepted. Only that final decision may slow play. Name the element, tier, actual button sources and the separate outcome of each standalone skill. Describe what moves, in which direction and why. Identify the action, timing or artwork the creator already likes. Preserve those parts across revisions. A slot change belongs in the input sources, rehearsal and matching checks. Decide [when control returns](../content/library/README.md#recovery-and-control) separately from when an effect disappears.
 2. **Examine an approved example first.** Play or inspect the closest entry in the [library](../content/library/approved.js). Identify the exact layer, function or beat responsible for its effect. If this element has no approved sample, use a related motion and name the material question still open. Treat other studies as proposals.
 3. **Find a stronger source for that question.** Use the references below, then follow an original artist demonstration and a technical breakdown or studio account. Record a useful timestamp, named step or source function and the motion it explains. Label what was actually seen, read or run. A search hit, title or video description supports discovery only. When a clip cannot be viewed, use accessible breakdowns or another source. Keep original assets and new runtime dependencies out of a reference-only pass.
 4. **Design the full effect before reducing it.** Map the origin on the body, how energy gathers, the release, moving front, target response and exit. Sketch the richest useful version as beats and separable layers in the same study. Use the actual viewing angle. Show how the leading edge changes direction, what follows late and where mass goes after contact. An individual skill needs a complete action of its own.
-5. **Build the continuous main movement first.** In the native 290 × 188 rehearsal, follow one identifiable current, edge or mass from source through release and decay. At a handoff preserve position, direction and momentum. Keep the performer visible. Then add material-specific secondary motion, rim light, environmental response and optional accents. Let nearby motion reveal the shared slow-time choice. Keep target reaction aligned with the arriving front.
+5. **Build the continuous main movement first.** In the rehearsal crop returned by `Arena.direction.reviewFrame(id)` (290 × 188 by default), follow one identifiable current, edge or mass from source through release and decay. At a handoff preserve position, direction and momentum. Keep the performer visible. Then add material-specific secondary motion, rim light, environmental response and optional accents. Let nearby motion reveal the shared slow-time choice. Keep target reaction aligned with the arriving front.
 6. **Reduce by tier and purpose.** Preserve the decisive silhouette, elemental behavior, directional changes and readable ending. Test removing duplicate trails, peripheral bursts, repeated waves, extra light and lingering coverage in that order as appropriate. For a low tier, narrow the reach or shorten the persistence while retaining a complete life cycle. For higher tiers, add a meaningful interaction or sustained control when the design calls for it. Compare the single and the combo at play speed. If both read as the same burst or a cropped excerpt, revise the buildup or release.
 7. **Stage the playable result.** Check the main layer alone, the bare body and the complete action at normal speed, including its transitions. Use [hands-on review](../content/library/README.md#hands-on-review) in the local Linjiang sandbox. Tell the creator which move is ready and how its keys are bound. Reserve inline animations for explicit requests. Technical success and creator approval are separate. Record accepted techniques in the registry or [motion archive](../content/motion-curves.json) as appropriate. Live play, balance and campaign review have their own checks below.
 
@@ -119,7 +135,7 @@ Run `node Arena/live-vfx-test.cjs`, `node Arena/trial-delivery-test.cjs` and `no
 
 ### Wind tier study
 
-**Provisional, awaiting the creator's comparison.** The K3 踏风 and 踏风折返 pass is a candidate reference. Capture the actual technique when the creator selects the result. Use the [approved uppercut](wind.js) to compare how a front gathers, carries smaller fragments and lets its tails escape. Treat the following as a reduction exercise, separate from progression and hit rules.
+**Production paused by the creator.** Existing wind actions stay playable. When the creator reopens this line, first compare [上勾气冲](wind.js) with its physical origin and with the straight punch. Isolate movement, pull, depth, fragments, tails and hue. Identify which combinations still feel like wind before selecting a benchmark. The exercise below is a hypothesis for that later review.
 
 * **Keep across tiers.** A readable source and travel direction, an uneven mix of small facets and finer filaments, staggered tip and tail movement, clear air between groups, and an exit that continues the incoming motion. Keep the figure readable through gaps. At the native viewing size, follow a fragment from pickup through the turn and release.
 * **K3 comparison.** Show a local foot-driven wash in the single. In the combo, follow the second lift, diagonal redirection and traveling breakup. The observer should be able to distinguish the two even with peripheral accents hidden.
@@ -129,6 +145,10 @@ Run `node Arena/live-vfx-test.cjs`, `node Arena/trial-delivery-test.cjs` and `no
 For each comparison record the retained cue, what was removed, and whether direction and material still read at play speed. Reuse the existing layer controls and one current study source. See the [conditional follow-up](../../Coordination/Dispatch.md) before revising earlier library entries.
 
 ## Designing a move family
+
+Write one sentence in the proposal that names the source, the indispensable trait, the input that changes it, and the new use and cost. Check both directions through the tree. Strip a higher-tier action to its smallest useful mechanism, then branch forward. A single pillar can isolate one uplift from 撼地. A wider sequence can use that ground response again. Conjured piercing metal can become a row of detached points without borrowing the held sword.
+
+State whether a higher tier keeps, forks or replaces the foundation, or whether an on-attack trait belongs in the passive list. The palm jet feeds an airborne branch before a possible K4 handoff to 火焰附身. Progression and creative availability remain separate. A proposal alone changes neither.
 
 **What would make a player choose A over C, and can a viewer spot that reason with the sparks off?**
 

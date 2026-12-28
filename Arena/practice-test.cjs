@@ -8,8 +8,15 @@ for (const [,src] of index.matchAll(/<script src="([^"]+)"/g)) {
   require(path.join(__dirname,src));
 }
 const A = globalThis.Arena;
-const ids = A.artLibrary.map(row=>row.id);
+const ids = ['rising','falling','drive','orb','briar','thunder','tide'];
 assert.deepEqual(A.practice.list.map(row=>row.id),ids);
+for(const row of A.artLibrary.filter(row=>!ids.includes(row.id))){
+  assert(!A.practice.find(row.id));
+  const game=A.create({config:{guided:true,tier:5}});
+  const before=game.tape();
+  assert(!game.practice(row.id));
+  assert.deepEqual(game.tape(),before);
+}
 // The old preset commands remain readable in v5 tapes. Ordinary browser
 // input, loadouts and automatic recognition are exercised by slot-test.cjs.
 const near = (actual,expected) => assert(Math.abs(actual-expected)<1e-6,actual+' vs '+expected);
@@ -70,9 +77,8 @@ const paint=g=>{ A.draw(canvas,g); assert.equal(stack.length,0); };
 const watched = {rising:'front',drive:'accents',falling:'floor',orb:'front',briar:'studyPass',briarbind:'studyPass'};
 const contacts={rising:100,falling:82,drive:69,orb:108,briar:62,briarbind:28};
 const offsets={rising:95,falling:83,drive:82,orb:0,briar:17,briarbind:-16};
-// All registered rows must equip and reach a live cast through their own
-// input contract. The original six visual fixtures below have tighter exact
-// motion expectations that do not apply to future approvals.
+// Every archived kit must still equip, run and round-trip at its own tier.
+// The six visual fixtures below also pin exact historical motion samples.
 for (const preset of A.practice.list) {
   assert(!preset.error,preset.error);
   const {id,keys,minimum}=preset;
@@ -151,7 +157,12 @@ for (const id of Object.keys(contacts)) {
   if (id==='rising' || id==='falling') assert(maxHeight>=45);
   if (study.response.push) assert(t.x<x-110);
   assert.equal(s.targets[0].reaction,undefined);
-  assert(g.tape().rules.startsWith('[11,'));
+  // Below K3 only the preset is enrolled. At K3+ the same body slots sign vault.
+  if(row.minimum<3)assert(g.tape().rules.startsWith('[11,'));
+  else{
+    assert(g.tape().rules.startsWith('[13,'));
+    assert.deepEqual(Object.keys(g.tape().skills),['skill.vault']);
+  }
   replay(g);
 }
 
