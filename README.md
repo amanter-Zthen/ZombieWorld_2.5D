@@ -1,6 +1,6 @@
 # 2.5D 僵尸世界
 
-这里同时维护 **Story v4.1.1** 和 **临江街区 · 素体试炼（Arena）**。剧情、地图、系统设定、动作、特效和引擎都在这个仓库。完整工程含后续剧情与作者用地图，请留意剧透。
+这里同时维护 **Story v5.0** 和 **临江街区 · 素体试炼（Arena）**。剧情、地图、系统设定、动作、特效和引擎都在这个仓库。完整工程含后续剧情与作者用地图，请留意剧透。
 
 [下载公开主分支](https://github.com/amanter-Zthen/ZombieWorld_2.5D/archive/refs/heads/main.zip)　·　[故事总入口](Story/00_导航与协作规范.md)　·　[技能开发区](Arena/README.md)　·　[依赖与分区](CONTRIBUTING.md#dependencies)　·　[查看待合并内容](https://github.com/amanter-Zthen/ZombieWorld_2.5D/pulls)
 
