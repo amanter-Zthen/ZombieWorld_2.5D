@@ -5,8 +5,6 @@
   const A = globalThis.Arena;
   const clamp = x => Math.min(1, Math.max(0, x));
   const add = (a,b,k=1) => [a[0]+k*b[0], a[1]+k*b[1], a[2]+k*b[2]];
-  const dot = (a,b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
-  const unit = a => { const n = Math.hypot(...a) || 1; return a.map(x => x/n); };
 
   // Values are [across, forward, height]. Turns are spine pitch, roll, shoulder
   // and pelvis yaw in radians, then two offsets for independent head tracking.
@@ -184,6 +182,9 @@
   // There is only one rig, including during a turn or an interrupted recovery.
   // Guard effects can borrow the visible body's pose without drawing it again.
   function frame(p,s) {
+    // Identity matters. An echo sampled at another time and a released
+    // tail must never inherit the current actor's contact or hand socket.
+    if (s && p?.bodyFrame?.sequence===s) return p.bodyFrame.pose;
     if (s.guardPose) return s.guardPose;
     const {dx=1,dy=0,bridge,settle}=s;
     const q=sample(s), u=clamp(settle ?? bridge?.weight ?? 0);
@@ -202,42 +203,8 @@
     return {q,dx:dx*a-dy*b,dy:dy*a+dx*b,native:prev.native*k};
   }
 
-  // MannequinPoses exposes clip playback, but has no pelvis/roll override.
-  // Use the same two-bone reach, tilt frame and right-facing projection here.
-  // Solve the end cap before projecting it, including the rig's reach limit.
-  function limb(root, target, length, pole) {
-    const delta = add(target,root,-1), dir = unit(delta);
-    const d = Math.max(2, Math.min(length*2.4, Math.hypot(...delta)));
-    const bend = pole(dir), normal = unit(add(bend,dir,-dot(bend,dir)));
-    const mid = add(add(root,dir,d/2),normal,Math.sqrt(Math.max(0,length*length-d*d/4)));
-    return {root,mid,end:add(root,dir,d)};
-  }
   function body({q,native}) {
-    const pelvis = q.slice(0,3);
-    const angle = Math.hypot(q[3],q[4]), k = angle ? Math.sin(angle)/angle : 1;
-    const up = [q[4]*k,q[3]*k,Math.cos(angle)], chest = add(pelvis,up,10);
-    const tilt = v => add(v,add([0,0,1],up),-dot(v,up)/(1+up[2]));
-    const right = tilt([Math.cos(q[5]),-Math.sin(q[5]),0]);
-    const front = tilt([Math.sin(q[5]),Math.cos(q[5]),0]);
-    const across = [Math.cos(q[6]),-Math.sin(q[6]),0];
-    const forward = [Math.sin(q[6]),Math.cos(q[6]),0];
-    const head = add(add(add(chest,unit(add(up,[0,0,.5])),9),front),[0,q[7],q[8]]);
-    function arm(side,i) {
-      const target = q.slice(i,i+3);
-      const shrug = clamp((target[2]-chest[2]-4)/10)*(1-native);
-      const shoulder = add(add(chest,right,side*6),up,shrug*1.8);
-      return limb(shoulder,target,7.4,d => add(add(add([0,-.25,-.3],front,d[2]),[0,0,1],-dot(d,front)),right,side*(.65-.15*native)));
-    }
-    function leg(side,i) {
-      const hip = add(pelvis,across,side*3.1);
-      const bend=.25+2*clamp((14-pelvis[2])/7);
-      const leg = limb(hip,q.slice(i,i+3),9.2,d => add(add([0,0,dot(d,forward)],forward,-d[2]),across,side*(bend+(.18-bend)*native)));
-      const shin = unit(add(leg.end,leg.mid,-1)), raised = clamp((leg.end[2]-1.5)/5);
-      const toe = add([0,0,raised*dot(shin,forward)],forward,1-raised*(1+shin[2]));
-      leg.toe = add(leg.end,unit(toe),3.4);
-      return leg;
-    }
-    return {pelvis,chest,head,right,front,yaw:q[5],rh:arm(1,9),lh:arm(-1,12),rf:leg(1,15),lf:leg(-1,18)};
+    return globalThis.MannequinPoses.solveBody(q,native);
   }
 
   // Turn in the ground plane before projecting height. The review defaults
@@ -308,8 +275,9 @@
       put(mid,end,() => {
         bone(b,e,toe?4.3:4.2,tone);
         if (toe) {
-          line(e,project(toe),5.8,ink); line(e,project(toe),3.1,tone[1],0,-.4);
-          oval(b,2.5,2.2,ink);
+          const heel=project(segment.heel);
+          line(heel,project(toe),5.8,ink); line(heel,project(toe),3.1,tone[1],0,-.4);
+          oval(b,2.2,2.1,tone[0]);
         } else {
           oval(e,3.4,3.5,ink); oval(e,2.1,2.2,ivory,-.4,-.5);
         }

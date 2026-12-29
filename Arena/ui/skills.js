@@ -119,11 +119,13 @@
   // not add decisions or change the order of the street's next/prev buttons.
   function related(row,ui) {
     const esc=ui.escape;
+    const reference=window.ArenaReferences?
+      `<button type="button" class="minor" data-references="${esc(row.targetId||row.branchId)}">入库对照</button>`:'';
     // Scoped revisions can share a title. Identify the actual submission
     // without offering an approved sibling as another review decision.
     if(row.targetId) {
       const path=row.path.map(id=>window.ArenaRecipes.label(id,ui.game.config));
-      return `<div class="sk-family"><p class="hint">修订 ${esc(row.branchId)} · ${esc(path.join(' → '))}</p></div>`;
+      return `<div class="sk-family"><p class="hint">修订 ${esc(row.branchId)} · ${esc(path.join(' → '))}</p>${reference}</div>`;
     }
     const group=A.trials.list().find(g=>g.id===row.familyId);
     if(!group) return '';
@@ -135,7 +137,7 @@
     });
     return `<div class="sk-family" role="group" aria-label="${esc(group.title)}">
       <p class="hint">${esc([group.title,row.path.map(label).join(' → ')].filter(Boolean).join(' · '))}</p>
-      ${parts.join('')}${stateBranches(group,ui,true)}
+      ${reference}${parts.join('')}${stateBranches(group,ui,true)}
     </div>`;
   }
   // Category notes are independent of the equipped kit and the trial queue.
@@ -153,9 +155,12 @@
         ${row.quote?`<blockquote>「${esc(row.quote)}」</blockquote>`:''}
         ${row.feel.map(text=>`<p>${esc(text)}</p>`).join('')}
         ${row.compare?`<p class="hint">${esc(row.compare)}</p>`:''}
+        ${window.ArenaReferences&&row.picks?.length&&!row.paused?`<button type="button" class="minor" data-sources="${esc(row.id)}">查看优先参考与出处</button>`:''}
         ${row.wishes?.length && !row.paused?`<h3>悬赏 · 往后想试</h3>${row.wishes.map(card).join('')}`:''}
       </details>`).join('')}
     </section>`;
+    if(window.ArenaReferences)for(const button of host.querySelectorAll('button[data-sources]'))
+      button.onclick=()=>window.ArenaReferences.open(ui,button.dataset.sources);
   }
 
   function pending(ui,batch) {
@@ -167,12 +172,14 @@
       const reason=row.errors[0] || (!A.createTrial ? '缺少街区试招模块' : '');
       const keys=esc(ui.trialKeys(row)), number=offset+index+1;
       const title=esc(row.title || row.branchId), id=esc(row.familyId), cut=esc(row.branchId);
+      const idea=A.arts?.[row.targetId || row.branchId]?.idea;
       const meta=(row.revision?'修订 · ':'')+(row.tier?'K'+esc(row.tier):'');
       const show=relatedCut===row.branchId;
-      const more=id && row.tier && (row.targetId || row.path.length!==1 || row.branchId!==row.familyId);
+      const more=id && row.tier && (window.ArenaReferences || row.targetId || row.path.length!==1 || row.branchId!==row.familyId);
       return `<div class="sk-cut">
         <button type="button" class="choice" data-trial="${id}" data-branch="${cut}" ${focus('trial-'+cut)}
           aria-pressed="${chosen}" aria-label="第 ${number} 项 · 试招 ${title} · ${meta} · ${keys}"
+          ${idea?'title="'+esc(idea)+'"':''}
           ${reason ? `disabled aria-describedby="trial-error-${number}"` : ''}>
           <small>${number}</small><span>${title}</span><small>${meta}</small><em>${keys}</em>
         </button>
@@ -190,7 +197,7 @@
           aria-pressed="${batch.group===id}">${esc(label)}</button>`).join('')}
     </div>` : '';
     return `<details class="sk-pending" data-fold="pending" ${queueOpen?'open':''}>
-      <summary ${focus('pending')}>待审核 · ${total} 项 <small>点选后手动试招</small></summary>
+      <summary ${focus('pending')}>待审核 · ${total} 项 <small>点选后手动试招${total>1?' · [ ] 切招':''}</small></summary>
       ${selector}
       ${pages>1?`<div class="row spread sk-pager">${turn(-1,'上一页')}<span class="hint" role="status">${page+1} / ${pages}</span>${turn(1,'下一页')}</div>`:''}
       ${items.map(entry).join('')}
@@ -373,7 +380,8 @@
         (book.learned.future.length ? '点键位换招。入库单招从 K'+book.learned.future[0].tier+' 起可选，可在左侧更改阶位。' :
           '点下方键位换单招，按顺序输入连招。')) :
       '内置三键仅供创造模式试招。K3 起，规则模式可用达标的三键扩展。';
-    const board=A.intent?.length?`<button type="button" class="minor sk-intent-open" data-intent="board" ${focus('intent')} aria-haspopup="dialog">元素印象</button>`:'';
+    const references=window.ArenaReferences?`<button type="button" class="minor sk-intent-open" data-references ${focus('refs')} aria-haspopup="dialog">制作资料</button>`:'';
+    const board=(A.intent?.length?`<button type="button" class="minor sk-intent-open" data-intent="board" ${focus('intent')} aria-haspopup="dialog">元素印象</button>`:'')+references;
     host.innerHTML = trial ? `<div class="sk-panel sk-guided">
       <div class="sk-summary" role="status">
         <strong>试招 · ${esc(trial.title)}</strong>
@@ -391,6 +399,7 @@
         ${board}
       </div>` : ''}
       <div class="sk-kits" role="group" aria-label="整套预设与选招">
+        ${guided?'':references}
         ${kits.map(preset).join('')}
         ${guided ? `<button type="button" class="minor sk-review" data-review ${focus('review')} aria-haspopup="dialog"
           title="查看排练与特效分层。街区试招请用「按阶选招」。">招式监制</button>` : ''}
@@ -442,6 +451,7 @@
       const button = event.target.closest('button');
       if (!button || button.disabled || panel.parentNode !== host || game!==ui.game || game.config !== config || ui.watching) return;
       const d = button.dataset;
+      if ('references' in d) return window.ArenaReferences.open(ui,d.references||trial?.branchId);
       if ('intent' in d) return ui.tune('元素印象', intentBoard);
       if ('reviewGroup' in d || 'reviewPage' in d || 'reviewMore' in d) {
         queueOpen=true;

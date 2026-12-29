@@ -1,5 +1,9 @@
 # Contributing to ZombieWorld 2.5D
 
+Every role uses the [current workflow](Coordination/References/README.md). Carry useful findings with the change, including the original source, the lesson and its exact destination. The agent records this during normal work and traces reported defects back to that record. Ordinary use can be documented without asking the creator for a verdict.
+
+For skills, actions and effects, start with the [reference and redraw guide](Arena/content/references/README.md). Check the current preferred examples before authoring and include the changed sources, affected moves and reference refresh with your submission.
+
 [Project overview](README.md) · [Agent entry](AGENTS.md) · [Workspace manifest](workspaces.json) · [Story navigation](Story/00_导航与协作规范.md) · [Arena playtest and authoring](Arena/README.md)
 
 Agents should do the technical work on behalf of the contributor. Begin with a plain-language description of what will change and how the contributor can judge it. A request for advice or a story idea can go straight to [Issues](https://github.com/amanter-Zthen/ZombieWorld_2.5D/issues/new/choose). An issue is optional for a PR.

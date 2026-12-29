@@ -4,7 +4,7 @@
   const sources = { borrowed: '暂借', adapted: '改编', new: '新增' };
   const views = new Map();
   function previewState(mode) {
-    if (!views.has(mode)) views.set(mode, { id: null, playing: true, speed: 0.5, phase: 0, flip: false });
+    if (!views.has(mode)) views.set(mode, { id: null, playing: true, speed: 1, phase: 0, flip: false, all:false, bare:false });
     return views.get(mode);
   }
   window.ArenaMotionTarget = (game, id) => {
@@ -138,6 +138,7 @@
     const { outcomes } = window.ArenaRecipes(ui.game.config);
     const esc = ui.escape;
     const visual = visuals.find(v => v.id === motion.visualId);
+    const duration = window.Arena.previewTicks?.(motion) ?? motion.duration;
     const joins = motion.bridges.map(id => bridges.find(b => b.id === id).name);
     const branches = outcomes.filter(o => o.motionId === motion.id).map(o => o.branchId);
     const changes = treatments.filter(([, test]) => test(motion)).map(([label]) => label);
@@ -149,12 +150,15 @@
         <dt>姿势来源</dt><dd>${esc(visual.file)} · ${esc(motion.poseId)}</dd>
         <dt>动作表现</dt><dd>${esc(visual.name)} · ${esc(motion.visualId)}</dd>
         ${changes.length ? `<dt>表现处理</dt><dd>${changes.join(' · ')}</dd>` : ''}
-        <dt>动作时长</dt><dd>${motion.duration} 步 · ${Math.round(motion.duration / window.Arena.Hz * 1000)} 毫秒</dd>
+        <dt>预览时长</dt><dd>${duration} 步 · ${Math.round(duration / window.Arena.Hz * 1000)} 毫秒</dd>
         <dt>衔接</dt><dd>${joins.map(esc).join(' · ') || '无'}</dd>
         <dt>镜像变体</dt><dd>${motion.mirrors} 种</dd>
         <dt>手绘张数</dt><dd>${pictureCount(motion.drawings)}</dd>
       </dl>
-      <p class="hint">${esc(motion.review)}</p>`;
+      <p class="hint">${esc(motion.review)}</p>
+      ${window.ArenaReferences?'<button type="button" class="minor" data-redraw aria-haspopup="dialog">动作原理与重绘出处</button>':''}
+      ${/^M-000[1-8]$/.test(motion.code) ? '<p class="hint">动作参考取自 <a href="https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data" target="_blank" rel="noopener noreferrer">ACCAD / The Ohio State University · Open Motion Project</a> 的 Male 2 武术动捕，按素体比例和出招时序重新编排。<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></p>' : ''}`;
+    if(window.ArenaReferences)host.querySelector('[data-redraw]').onclick=()=>window.ArenaReferences.open(ui,motion.code);
   }
 
   window.ArenaPanels ||= {};
@@ -163,13 +167,14 @@
     const config = game.config;
     const catalog = window.ArenaRecipes(config);
     const state = previewState(config.mode);
-    const used = new Set(catalog.outcomes.map(o => o.motionId));
+    const library=state.all ? window.Arena.catalog : catalog;
+    const used = new Set(library.outcomes.map(o => o.motionId));
     const sample = m => config.guided && catalog.singles.get(m.id)?.some(r => r.ability.kind === 'element');
-    const groups = [
-      ['基础', catalog.motions.filter(m => !used.has(m.id) && m.visualId !== 'city-target')],
-      ['招式', catalog.motions.filter(m => used.has(m.id) && !sample(m))],
-      ['元素单招样板', catalog.motions.filter(sample)],
-      ['人偶反应', catalog.motions.filter(m => !used.has(m.id) && m.visualId === 'city-target')]
+    const groups = state.all ? [['全库预览',library.motions]] : [
+      ['基础', library.motions.filter(m => !used.has(m.id) && m.visualId !== 'city-target')],
+      ['招式', library.motions.filter(m => used.has(m.id) && !sample(m))],
+      ['元素单招样板', library.motions.filter(sample)],
+      ['人偶反应', library.motions.filter(m => !used.has(m.id) && m.visualId === 'city-target')]
     ].filter(([,items]) => items.length);
     const motions = groups.flatMap(([, items]) => items);
     const motion = motions.find(m => m.id === state.id) || motions.find(m => used.has(m.id)) || motions[0];
@@ -177,6 +182,10 @@
     const uses = consumers(game, motion);
     const shared = motions.filter(m => m.id !== motion.id && m.poseId === motion.poseId);
     const body = game.state.player.bodyId.replace(/^BODY-/, '素体 ');
+    const canLink=window.Arena.hasHandoffPreview?.(motion);
+    const reaction=motion.visualId==='city-target';
+    const route=window.Arena.catalog.routes.find(r=>r.outcome===motion.role);
+    const sequence=route?.path.map(k=>window.Arena.catalog.abilities.find(b=>b.id===k)?.name).join(' → ');
     const icon = name => `<span class="icon">${ui.icon(name)}</span>`;
     const button = (id, name, glyph) =>
       `<button type="button" class="minor mo-key" id="mo-${id}" aria-label="${name}" title="${name}">${icon(glyph)}</button>`;
@@ -190,7 +199,8 @@
       <div class="mo-deck">
         <div class="row spread mo-heading">
           <strong class="label">${esc(body)}</strong>
-          <span class="mo-source" data-source="${esc(motion.source)}">${sources[motion.source]}姿势</span>
+          <button type="button" class="choice" id="mo-all" aria-pressed="${state.all}" title="跨阶浏览基础动作，不改变当前配置">全库 ${window.Arena.catalog.motions.length}</button>
+          <button type="button" class="choice" id="mo-bare" aria-pressed="${state.bare}">只看动作</button>
         </div>
         <div class="row mo-picker">
           ${button('prev', '上一个动作', 'left')}
@@ -212,6 +222,10 @@
           </select>
           <button type="button" class="choice" id="mo-flip" aria-pressed="${state.flip}" title="水平翻转预览">镜像</button>
         </div>
+        ${canLink ? `<div class="row mo-transport">
+          <button type="button" class="choice" id="mo-link" aria-pressed="${!!state.link}">衔接测试</button>
+          <span class="hint">${reaction?'命中 · 受力 · 复位':sequence?esc(sequence):'走步 · 转向 · '+(used.has(motion.id)?esc(motion.name)+' · ':'')+'折返急停'}</span>
+        </div>` : ''}
         <div class="section mo-use">
           ${uses.top.map(r => pathRow(r, motion, esc, uses.active.has(r))).join('')}
           ${uses.length > 2 ? `<button type="button" class="minor" id="mo-paths" aria-haspopup="dialog">全部用途（${uses.length}）</button>` : ''}
@@ -229,7 +243,20 @@
 
     const el = id => host.querySelector('#mo-' + id);
     const canvas = el('canvas'), seek = el('seek'), play = el('play'), time = el('time');
-    const duration = motion.duration;
+    const rehearsal=canLink && state.link && window.Arena.previewHandoff(motion.id);
+    const duration = rehearsal?.duration ?? window.Arena.previewTicks?.(motion) ?? motion.duration;
+    el('all').onclick=()=>{state.all=!state.all;ui.refresh();};
+    el('bare').onclick=()=>{
+      state.bare=!state.bare;
+      el('bare').setAttribute('aria-pressed',String(state.bare));
+      draw();
+    };
+    seek.max=duration;
+    if(canLink)el('link').onclick=()=>{
+      state.link=!state.link;
+      state.phase=0;
+      ui.refresh();
+    };
     let last = null;
     let viewportWidth, viewportHeight;
     function fit() {
@@ -243,7 +270,8 @@
       seek.value = tick;
       time.textContent = `${tick} / ${duration} 步`;
       seek.setAttribute('aria-valuetext', time.textContent);
-      window.Arena.preview(canvas, motion.id, state.phase);
+      if(rehearsal) rehearsal.draw(canvas,tick,state.bare);
+      else window.Arena.preview(canvas, motion.id, state.phase,state.bare);
     }
     function setPlaying(playing) {
       state.playing = playing;

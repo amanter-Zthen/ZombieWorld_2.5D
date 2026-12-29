@@ -1,6 +1,8 @@
 # 智能体实验样板 · Agent experiments
 
-Start a new study with [classification and worked examples](../content/library/README.md#classify-the-move). Find the current source with `node tools/guide.cjs moves <id>` from the project root. Use [hands-on review](../content/library/README.md#hands-on-review) for playable drafts and [the effect production order](#effect-production-order) for visuals.
+Start from the [source archive](../content/references/README.md). Run `node tools/guide.cjs refs fire` or substitute the intended element, skill or slot. Preserve the original URLs and clips, credit the work and file the transferable observation with the move.
+
+Before choosing a study, [watch the candidate inputs in play](../content/library/README.md#watch-the-components-before-choosing). Identify the strongest single and the visual payoff the combo will add. Find the source with `node tools/guide.cjs moves <id>` from the project root. Use [classification and worked examples](../content/library/README.md#classify-the-move), [hands-on review](../content/library/README.md#hands-on-review) and [the effect production order](#effect-production-order).
 
 Open **样板** in [Arena](../README.md). Filter by category or search a name, ID or source filename. **详情** shows the defining file, upstream references and direct dependencies. Follow a dependency to inspect it, then use **返回上项**. A preview, a passed test or selection in **规则模式** confers no approval.
 
@@ -26,6 +28,8 @@ Look up future directions with `node tools/guide.cjs intent`. The board includes
 For an active enhancement pitch, describe what the passive contributes, what pressing the active changes, what persists over the next actions and what ends when the state expires. The K4 minimum applies to this family. It does not alter the availability of existing elemental actions. Keep the proposed 烈焰焚身 distinct from the current 火焰附身 rehearsal.
 
 ## Art direction pass
+
+**Footwork before effects.** Watch the proposed body at game scale on both ground axes. Compare actual travel to the first hit and the first free input against the supporting foot in the source. A planted low turn and a passing step can share an arm accent and require different hips and legs. Mark the exit for an interrupted chain. Use the [shared BODY-001 track](../INTERFACE.md#body-001-motion-handoff) for free steps and handoffs. Check the drawn hand, hilt and tip on immediate and delayed re-entry. A source frame, game tick and paint frame can represent different instants.
 
 For a new effect or revision, follow the [effect production order](#effect-production-order) before the playback checks. The [visual library](../content/art-library.js) reads [creator approvals](../content/library/approved.js). See [Dispatch](../../Coordination/Dispatch.md) for current decisions and what to preserve.
 

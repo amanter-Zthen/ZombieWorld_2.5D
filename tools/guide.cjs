@@ -8,7 +8,7 @@ function role(id){
   if(!Object.hasOwn(tasks,id))throw Error('Unknown role. Run node tools/guide.cjs to list task IDs.');
   const task=tasks[id], profile=profiles[task.profile];
   const missing=[task.entry,...task.requires].filter(file=>!fs.existsSync(path.join(root,file)));
-  return {id,...task,missing,checks:profile.checks};
+  return {id,...task,workflow:require('./reference-review.cjs').brief(id),missing,checks:profile.checks};
 }
 
 function loadArena({partial=false,read=file=>fs.readFileSync(path.join(root,'Arena',file),'utf8')}={}){
@@ -19,6 +19,7 @@ function loadArena({partial=false,read=file=>fs.readFileSync(path.join(root,'Are
     vm.runInContext(read(file),ctx,{filename:file,timeout:3000});
   }
   if(!ctx.Arena?.trials||(!partial&&ctx.Arena.libraryError))throw Error(ctx.Arena?.libraryError||'Check Arena/index.html and the studio checkout.');
+  if(ctx.Arena.references)require('./reference-rework.cjs').attach(ctx.Arena);
   return ctx.Arena;
 }
 
@@ -79,7 +80,8 @@ function bases(A,terms=[]){
   for(const {id,name,tier,element,source,ownerId,description} of abilities)
     if(tier<=ceiling&&(!allowed.length||allowed.includes(element)))
       rows.push({id,name,tier,element,source,ownerId,description});
-  return rows.map(r=>({...r,usedBy:combos.filter(c=>c.path.includes(r.id))
+  return rows.map(r=>({...r,held:A.references.held(r.id),referenceFocus:A.references.picks(r.element).find(p=>p.id===r.id)?.focus,
+    usedBy:combos.filter(c=>c.path.includes(r.id))
     .map(({id,title,tier})=>({id,title,tier}))}));
 }
 
@@ -87,6 +89,7 @@ function baseLine(row){
   const refs=row.usedBy.map(c=>'K'+c.tier+' '+c.title+' ('+c.id+')');
   const options=row.branches?.map(b=>b.id+' '+b.name+' '+b.motion).join(' / ');
   return [row.element,row.pillar||'K'+row.tier,row.name,row.id,options||row.description,row.source,
+    row.held&&'暂停引用 · '+row.held,row.referenceFocus&&'参考要点 '+row.referenceFocus,
     refs.length&&'已有连招 '+refs.join('、')].filter(Boolean).join('  ');
 }
 
@@ -137,6 +140,31 @@ function checkPlan(A,p,plans=[]){
       !A.skillLibrary.combo(a.id));
     if(same)result.warnings.push('待审核已有同序招式 '+same.id+'，请先比较用途和并行制作分工');
   }
+  if(result.ok){
+    result.referencePicks=A.references.picks(p.element);
+    const area=A.references.discipline(p.element);
+    const review=require('./reference-review.cjs'),index=review.active(A,review.store()),use=review.brief('skill',index);
+    const cards=review.sectionCards(area);
+    result.findings=review.patterns(area,A,index,cards);
+    result.directions=review.directions('skill',area,p.path.length>1?'combo':'single',p.tier);
+    const targets=new Set([p.id,...(p.path||[]),...result.referencePicks.map(r=>r.id)]);
+    const relevant=m=>m.area===area||m.ids.some(id=>targets.has(id))||
+      (!m.ids.length&&['production','skill','engine','effects','motion'].includes(m.area));
+    result.methods=use.current.filter(relevant);
+    result.watch=use.watch.filter(relevant);
+    const examples=cards.filter(c=>c.recipe).map(({recipe:{id}})=>{
+      const m=A.skillLibrary.ability(id)||A.skillLibrary.combo(id);
+      return m?{...m,status:'approved'}:{id,title:A.arts[id]?.title,source:A.arts[id]?.source};
+    });
+    const currentCards=cards.filter(c=>{
+      if(!c.recipe)return true;
+      const row=examples.find(m=>m.id===c.recipe.id);
+      return row.status!=='approved'||row.acceptedRevision===c.recipe.revision;
+    });
+    result.candidates=A.references.candidates(area,currentCards,examples,result.methods,null,p.path);
+    for(const key of new Set([p.id,...p.path]))if(A.references.held(key))
+      result.warnings.push(key+' 暂停引用 · '+A.references.held(key));
+  }
   return result;
 }
 
@@ -170,6 +198,9 @@ function planText(result){
   if(result.items)return result.items.map((r,i)=>(i+1)+' · '+planText(r)).join('\n');
   const ref=result.reference;
   return [result.ok?'方案预检通过':'方案预检未通过',result.plan?.id,
+    ...(result.directions||[]).map(r=>'主创方向 · '+r.note),
+    ...(result.watch||[]).map(m=>'需复核 '+m.id+' · '+m.target+' · '+m.result),
+    ...(result.findings||[]).map(patternText),...(result.candidates||[]).slice(0,3).map(candidateText),
     ref&&[ref.origin==='approved'?'已入库':'待审核 · 仅供试招',...ref.features,
       ref.aimLock&&'aimLock='+ref.aimLock,ref.detached&&'contact.detached'].filter(Boolean).join(' · '),
     result.ok&&('实际按键 '+result.presses+' 次'+(result.focusAfter?' · 第 '+result.focusAfter+' 次输入后可减速':'')),
@@ -185,16 +216,38 @@ function intent(A,terms=[]){
       row.paused?'暂停':'',...(row.wishes||[]).map(w=>[w.id,w.title,w.text,w.owner].join(' '))]
       .join(' ').toLowerCase();
     return terms.every(t=>search.includes(t.toLowerCase()));
+  }).map(row=>{
+    if(!row.picks)return row;
+    const picks=A.references.picks(row.id);
+    return picks.length===row.picks.length?row:{...row,picks};
   });
 }
 function intentText(rows){
   return rows.map(r=>[
     [r.title,r.paused?'【暂停制作】':'',r.lead].filter(Boolean).join(' · '),
     r.quote&&'「'+r.quote+'」',...r.feel,r.compare,
+    ...(r.paused?[]:r.picks||[]).map(p=>'优先看 '+p.id+' · '+p.focus),
     ...(r.wishes||[]).map(w=>'['+(r.paused?'暂停':w.state==='reserved'?'主创预留':w.owner?'已认领 · '+w.owner:'待认领')+'] '+w.title+' ('+w.id+') '+w.text)
   ].filter(Boolean).join('\n')).join('\n\n')||'暂无对应印象。可查看 common 或省略关键词。';
 }
 
+function patternText(t){
+  const contrast=t.examples.filter(e=>e.change!=='keep').map(e=>e.title+' · '+e.why);
+  return [t.kind+' '+t.support+'/'+t.total+' · '+t.title,...(t.exceptions?contrast.slice(0,3):[])].join('\n  ');
+}
+function summaryText(sections){
+  return sections.map(s=>[s.area+' · '+s.stamp+(s.paused?' · 暂停制作，仅回看':''),
+    s.branches&&'技能组 '+s.activeFamilies+'/'+s.families+' · 招式 '+(s.branches-s.missingBranches.length-s.withdrawn.length)+'/'+s.branches,
+    ...s.findings.slice(0,3).map(patternText),!s.findings.length&&'暂缺可比较的采用记录',
+    s.missingBranches.length&&'尚未逐招拆解 · '+s.missingBranches.join(' '),
+    s.withdrawn.length&&'已撤出参考 · '+s.withdrawn.join(' '),
+    '完整做法 · node tools/guide.cjs refs '+s.area].filter(Boolean).join('\n')).join('\n\n');
+}
+function candidateText(c){
+  const source=c.sources.find(s=>s.evidence==='frames')||c.sources.find(s=>s.evidence==='inspected')||c.sources[0];
+  return [(c.archived?'存档':'候选')+' · '+(c.title||c.id)+' · '+c.focus+' · '+c.target,c.fit,
+    c.steps.join(' → '),source.title+' · '+source.url+' · '+(source.at||''),'验证 · '+c.check].filter(Boolean).join('\n');
+}
 function main(args){
   const json=args.includes('--json');
   const [id,...terms]=args.filter(s=>s!=='--json');
@@ -203,6 +256,8 @@ function main(args){
     const entries=Object.keys(tasks).map(id=>({id,name:tasks[id].name,profile:tasks[id].profile,entry:tasks[id].entry}));
     return show(entries,list=>['node tools/guide.cjs <role> [--json]',
       'node tools/guide.cjs intent [common | element | search terms] [--json]',
+      'node tools/guide.cjs refs [element | skill ID | M-0006 | search terms] [--since stamp] [--all | --json]',
+      'node tools/guide.cjs architect [area [single|combo|all] [tier]] [--json]',
       'node tools/guide.cjs bases [element] [maximum tier] [--json]',
       'node tools/guide.cjs moves [search terms] [--json]',
       'node tools/guide.cjs plan <file|-> [--json]  (- reads UTF-8 JSON from stdin)',
@@ -213,6 +268,13 @@ function main(args){
       ...list.map(t=>[t.id.padEnd(10),t.profile.padEnd(7),t.name,t.entry].join('  '))].join('\n'));
   }
   if(id==='intent')return show(intent(loadArena({partial:true}),terms),intentText);
+  if(id==='refs')return require('./references.cjs').main(args.slice(1));
+  if(id==='architect'&&terms.length){
+    const [area,kind,tier]=terms;
+    if(terms.length>3)throw Error('Expected area, optional kind and optional tier');
+    const report=require('./reference-review.cjs').cohort(loadArena(),area,kind==='all'?undefined:kind,tier?Number(tier.replace(/^k/i,'')):undefined);
+    return show(report,require('./reference-cohorts.cjs').format);
+  }
   if(id==='plan'||id==='batch'){
     const A=loadArena({partial:true}),production=require('./production.cjs');
     const result=id==='plan'?plan(A,terms):production.batch(A,terms);
@@ -230,12 +292,28 @@ function main(args){
     });
     return show(results,items=>items.map(line).join('\n')||'No matching built-in move or proposal.');
   }
-  show(role(id),t=>[
-    t.name+' ['+t.profile+']',t.handoff,'Start: '+t.entry,'Edit area: '+t.edit,
+  if(terms.length&&['skill','action','effect','samples'].includes(id))
+    return require('./references.cjs').main(args.slice(1));
+  const task=role(id);
+  if(['skill','action','effect','samples','architect'].includes(id)){
+    const A=loadArena({partial:true});
+    const review=require('./reference-review.cjs');
+    task.workflow=review.brief(id,review.active(A,review.store()));
+    task.sections=require('./reference-review.cjs').overview(A,id==='action'?['motion','melee']:A.tierGuide.disciplines.map(d=>d.id));
+  }
+  show(task,t=>[
+    t.name+' ['+t.profile+']','现行流程 '+t.workflow.version+' · '+t.workflow.entry,
+    ...(t.sections?[summaryText(t.sections)]:[]),
+    ...t.workflow.directions.map(r=>['主创方向',r.tier&&'K'+r.tier,r.kind,r.note].filter(Boolean).join(' · ')),
+    ...t.workflow.findings.map(patternText),...t.workflow.candidates.slice(0,3).map(candidateText),
+    ...t.workflow.steps,...t.workflow.guidance,...t.workflow.watch.slice(0,3).map(m=>'需复核 · '+m.id+' · '+m.target),
+    ...t.workflow.current.filter(m=>!m.steps).slice(0,3).map(m=>m.id+' · '+m.target+' · '+m.at+' · '+m.note+' · '+m.limits),
+    t.handoff,'Start: '+t.entry,'Edit area: '+t.edit,
     ...(t.missing.length?['Missing locally. See CONTRIBUTING.md#workspaces',...t.missing]:[]),
     'Read as needed:',...t.requires,'Profile checks:',...t.checks].join('\n'));
 }
 
+module.exports={role,moves,bases,intent,loadArena,example,checkPlan,candidateText,patternText,summaryText};
 if(require.main===module){
   try{main(process.argv.slice(2));}
   catch(e){
@@ -245,4 +323,3 @@ if(require.main===module){
     process.exitCode=1;
   }
 }
-module.exports={role,moves,bases,intent,loadArena,example,checkPlan};

@@ -1,6 +1,16 @@
 # Working on ZombieWorld_2.5D
 
+**First action for the coordinator, including after resets and context compaction.** Read the [coordinator card](Coordination/References/Handoff.md). This is the single short reminder for recovery, feedback, architect dispatch and live responsibilities.
+
+**All roles start with the [current workflow](Coordination/References/README.md).** Run `node tools/guide.cjs <role>`. For Arena also run `node tools/guide.cjs refs <subject>`. A preferred reference brings the work, original sources, method and test together. When the creator singles out a result, the coordinator updates that whole candidate immediately. Give the next author the candidate and its scope. Say what to reuse, what to change and why. Check for updates before handoff. Keep routine use, direct observations and explicit preferences distinct. Ordinary reuse needs no separate verdict. Preserve the creator's separate authority over release, admission and canon.
+
 ## Skill, animation or effect request? Start here
+
+**Open the [reference archive](Arena/content/references/README.md) first.** Run `node tools/guide.cjs refs <element, move ID or motion code>`. Check the original evidence, the live owner of the body track and any earlier failed treatments before implementation. Record additions and corrected paths with the move. Use the [review steps](Arena/content/references/README.md#review-and-maintenance) before handoff.
+
+**Choose a motion reference before posing.** Watch a complete take, including the guard, movement, strike, interrupted exit and next entry. Include NVIDIA's published research and open implementations in the first search for motion technology. Follow the [source selection procedure](Arena/content/library/README.md#choose-a-motion-reference) before inventing poses. Preserve what the creator liked about the performance and evaluate its gameplay fit separately.
+
+**Before picking a combo, watch every proposed component in play.** Use the [street comparison](Arena/content/library/README.md#watch-the-components-before-choosing) to identify the strongest single and where the combination will visibly surpass it. Choose inputs for the interaction they create. If the missing step is an elemental single, make that the next assignment. Compare the proposed input families across the whole batch before reserving files.
 
 Take a one-sentence idea through classification, implementation, street testing and a scoped PR draft. For an idea-only request, stop at the proposal. Handle technical decisions for the contributor and explain the result in their language. Keep tentative choices visible.
 
@@ -26,6 +36,7 @@ From a trusted checkout use `node tools/guide.cjs` to list roles. Use `node tool
 
 | Task ID | Start here | Return to the integrator |
 | --- | --- | --- |
+| `architect` | [Standing handoff](Coordination/References/Handoff.md) and [production architecture](Coordination/References/Architecture.md) | Current scope, affected roles and inputs, revised routes, migrated evidence and tests. |
 | `skill` | [Move classification](Arena/content/library/README.md#classify-the-move) | One ID per branch, tier rationale, real inputs, registration and a playable trial. |
 | `action` | [Motion catalog](Arena/samples/catalog.js) and [interface](Arena/INTERFACE.md) | BODY-001 reuse, new slot requests, joins, mirrored contacts and recovery. |
 | `effect` | [Art direction](Arena/samples/README.md#effect-production-order) | References, independent layers, onset, contact, whiff and cleanup. |

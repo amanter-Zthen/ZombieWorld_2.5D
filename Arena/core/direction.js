@@ -11,6 +11,27 @@
   // and keeps the standing point and the landing plane of the jump.
   const fireFlight=Object.freeze({x:281,y:34,width:364,height:236});
   const framing=new Map([
+    // Wave 04. Allow for the full approach and the detached effect after control returns.
+    ['budtrap',Object.freeze({x:293,y:112,width:272,height:176})],
+    ['bramble',Object.freeze({x:306,y:131,width:232,height:150})],
+    ['vinehook',Object.freeze({x:206,y:92,width:316,height:205})],
+    ['heartwood',Object.freeze({x:385,y:167,width:170,height:110})],
+    ['undertow',Object.freeze({x:305,y:146,width:242,height:157})],
+    ['floe',Object.freeze({x:285,y:147,width:246,height:159})],
+    ['sluice',Object.freeze({x:246,y:62,width:406,height:263})],
+    ['fountain',Object.freeze({x:347,y:152,width:190,height:123})],
+    ['scree',Object.freeze({x:270,y:120,width:308,height:200})],
+    ['keystone',Object.freeze({x:171,y:71,width:374,height:242})],
+    ['outcrop',Object.freeze({x:260,y:117,width:256,height:166})],
+    ['drumrock',Object.freeze({x:273,y:114,width:272,height:176})],
+    ['relay',Object.freeze({x:281,y:117,width:324,height:210})],
+    ['fulgur',Object.freeze({x:202,y:76,width:350,height:227})],
+    ['flashpoint',Object.freeze({x:256,y:96,width:322,height:209})],
+    ['firebrand',Object.freeze({x:272,y:131,width:282,height:183})],
+    ['firedance',Object.freeze({x:290,y:112,width:244,height:158})],
+    ['emberwake',Object.freeze({x:303,y:103,width:276,height:179})],
+    ['rivet',Object.freeze({x:278,y:83,width:412,height:267})],
+    ['glint',Object.freeze({x:275,y:114,width:286,height:185})],
     ['seedwake',Object.freeze({x:218,y:96,width:290,height:188})],
     ['stormline',Object.freeze({x:189,y:100,width:361,height:234})],
     ['heelrift',Object.freeze({x:282,y:100,width:290,height:188})],

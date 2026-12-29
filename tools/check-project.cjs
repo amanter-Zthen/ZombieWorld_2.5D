@@ -73,7 +73,7 @@ if(complete){
       let target=m[1].split('#')[0];
       if(!target||/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target))continue;
       target=path.posix.normalize(path.posix.join(path.posix.dirname(f),decodeURIComponent(target)));
-      if(f==='AGENTS.md'&&target==='WorkspaceData/Publish/README.md')continue;
+      if(f==='AGENTS.md'&&['WorkspaceData/Publish/README.md','WorkspaceData/ArenaQA/HighConcurrency.md'].includes(target))continue;
       audit(f+' → '+target,()=>{checkFile(target,f);links++;});
     }
   }
@@ -90,6 +90,8 @@ if(complete){
 audit('Campaign layers',()=>checkCampaign(json('Story/GameSystems/Campaign/layers.json'),
   json('Story/Contracts/campaign-contracts.schema.json').$defs,complete?json('Story/MapEngine/Atlas.json'):null));
 audit('Arena bundle',checkArena);
+if(complete)audit('Research navigation',()=>execFileSync(process.execPath,['tools/research-paths.cjs'],
+  {cwd:root,stdio:'inherit',windowsHide:true,timeout:30000}));
 audit('Archived runtime',checkRuntime);
 if(failures.length){
   console.error('Failed checks ('+failures.length+'):',failures.join(', '));
@@ -163,7 +165,7 @@ function checkArena(){
     assert(board?.length&&guide.intent(api,['common']).length===1,'Missing shared creator impressions');
     for(const row of board){
       const d=api.tierGuide.disciplines.find(d=>d.id===row.id);
-      if(d)assert(guide.intent(api,[d.storyId]).includes(row),'Missing element notes for '+row.id);
+      if(d)assert.deepEqual(guide.intent(api,[d.storyId]).find(item=>item.id===row.id),row,'Missing element notes for '+row.id);
     }
     const basics=guide.bases(api);
     assert.equal(basics.map(b=>b.id).join(','),[...api.catalog.abilities.filter(a=>a.kind==='body'),
@@ -223,9 +225,11 @@ function checkArena(){
   for(const file of ['Arena/core-test.cjs','Arena/guided-test.cjs','Arena/joins-test.cjs','Arena/review-test.cjs',
     'Arena/focus-test.cjs','Arena/input-test.cjs','Arena/practice-test.cjs','Arena/seven-test.cjs',
     'Arena/library-test.cjs','Arena/slot-test.cjs','Arena/slot-ui-test.cjs','Arena/live-vfx-test.cjs','Arena/camera-test.cjs',
-    'Arena/trials-test.cjs','Arena/recovery-test.cjs','Arena/trial-ui-test.cjs','Arena/tail-view-test.cjs',
+    'Arena/trials-test.cjs','Arena/recovery-test.cjs','Arena/body-motion-test.cjs','Arena/trial-ui-test.cjs','Arena/tail-view-test.cjs',
     'Arena/trial-delivery-test.cjs','Arena/tide-test.cjs',
     'Arena/authoring-test.cjs','Arena/revisions-test.cjs','tools/production-test.cjs',
+    'Arena/vault-motion-test.cjs','tools/motion-use-test.cjs','tools/references-test.cjs','tools/reference-review-test.cjs',
+    'tools/reference-cohorts-test.cjs','tools/reference-rework-test.cjs','tools/research-paths-test.cjs',
     'Arena/prefix-test.cjs','Arena/approach-test.cjs',
     'Arena/zones-test.cjs',
     'Arena/hover-test.cjs',

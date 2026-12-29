@@ -1,0 +1,309 @@
+[
+  {
+    "ids": ["briarbind","briar"],
+    "topic": "From palm to ankle",
+    "recipe": {
+      "id": "briar",
+      "fit": "人离得远时用滑步送藤。多出的位移负责把根送到目标身边，离手后仍要看见同一株藤继续绞紧。",
+      "steps": [
+        "随滑步把手送低",
+        "从掌下沿街面长出分路的根须",
+        "根尖碰到目标再从脚下攀上身体"
+      ],
+      "check": "看位移中的支点和根尖先后。空路上仍要读得出由近到远的生长。",
+      "revision": 1,
+      "features": [
+        "先扎根再长出枝体",
+        "沿路径逐段生长",
+        "移动和生长相接"
+      ]
+    },
+    "note": "The braced palm plants the bud. The close cast climbs one target immediately after contact. The slide sends three runners weaving across the road first. The original study names no outside source for this handoff.",
+    "sources": [
+      {"url":"Arena/samples/briar.js","title":"Arena · Bind and sliding cast","type":"local","evidence":"inspected","at":"poses, groundRun, coil"},
+      {"url":"Coordination/Dispatch.md","title":"Creator review · K2 wood","type":"local","evidence":"inspected","at":"Close and extended bind"}
+    ]
+  },
+  {
+    "ids": ["briarbind","briar"],
+    "topic": "Three squeezes after release",
+    "recipe": {
+      "id": "briarbind",
+      "fit": "近身盯一个人，把种子留在对方脚下。施法者可以先走，三次收紧继续限制目标。",
+      "steps": [
+        "手掌压住发芽点",
+        "从脚踝长起，绕过背面扣住前胸",
+        "枝蔓独立收紧，手先恢复自由"
+      ],
+      "check": "空放不能挂在敌人身上，离手后看得到收紧的节奏。",
+      "revision": 1,
+      "features": [
+        "先扎根再长出枝体",
+        "沿路径逐段生长",
+        "命中后独立收紧"
+      ]
+    },
+    "note": "The vine crosses behind the waist, hooks over the chest and tightens three times. The caster can move while the plant keeps its own clock. A missed cast leaves no target-bound runner. The glints suggest a drain without changing resources.",
+    "sources": [
+      {"url":"Arena/samples/briar.js","title":"Arena · Branches and pulses","type":"local","evidence":"inspected","at":"branches, pulse, drain, shed"},
+      {"url":"Arena/core/practice.js","title":"Arena · Bind delivery","type":"local","evidence":"inspected","at":"plant and confirmed targets"},
+      {"url":"Arena/content/intent.js","title":"Creator board · Wood","type":"local","evidence":"inspected","at":"Growth and uneven coils"}
+    ]
+  },
+  {
+    "ids": ["briar","rootrun"],
+    "topic": "Support through the slide",
+    "note": "The current slide borrows a low entry and a rising catch from the ACCAD takes. The earlier Quaternius study shows the folded knee and bracing hand. Here the hand plants a vine or scatters seeds while the street sets the slide distance.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/MartialArtsWalksTurns_c3d.zip","title":"ACCAD / The Ohio State University · Walks and turns · CC BY 3.0","type":"data","evidence":"frames","at":"E21 lowering, frames 106–146 at 120 Hz"},
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsStances_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Stances · CC BY 3.0","type":"data","evidence":"frames","at":"D3 run to ready, frames 180–250 at 120 Hz"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"Slide_Start 4–12, Slide_Loop 0–60, Slide_Exit 4–12 at 30 Hz"},
+      {"url":"Arena/content/library/README.md","title":"Arena · Movement inheritance","type":"local","evidence":"inspected","at":"M-0005 and early release"}
+    ]
+  },
+  {
+    "ids": ["briar","briarbind"],
+    "topic": "Runner speed and foliage depth",
+    "note": "An archived canopy study paused a root at each fork before accelerating the tip. Its leaves carried shadow below and highlights near the crown. Compare this with the bind’s uneven runner speeds and branching. The forest domain remains reserved.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/news/game-updates/patch-12-17-notes/","title":"Riot · Nature’s Grasp","type":"guide","evidence":"description","at":"Patch 12.17"},
+      {"url":"https://80.lv/articles/building-a-stylized-mountain-cabin-with-modular-assets-and-custom-shaders","title":"Perayil · Stylized Mountain Cabin","type":"art","evidence":"inspected","at":"Foliage gradients"},
+      {"url":"Arena/content/intent.js","title":"Creator board · Forest domain","type":"local","evidence":"inspected","at":"Reserved concept"}
+    ]
+  },
+  {
+    "ids": ["reed"],
+    "topic": "Landing before activation",
+    "recipe": {
+      "id": "reed",
+      "fit": "把种子散到一片落点，等破土那一下把人挑起。换来多处威胁，也给对方离开落点的机会。",
+      "steps": [
+        "从腕部错落抛出种子",
+        "落点稳定后再长出木刺",
+        "分开安排大小和抽芽的时差"
+      ],
+      "check": "飞行本身无伤，重叠的刺对同一人只抬起一次，遮挡后不长刺。",
+      "revision": 0,
+      "features": [
+        "先扎根再长出枝体",
+        "生长节奏有先后",
+        "落点分布有变化"
+      ]
+    },
+    "note": "Zyra separates seed placement from activation. The throw compresses both into one input. Three to five seeds scatter from the wrist and only the growing crowns can lift. Overlapping crowns share one hit per opponent.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/zyra/","title":"Riot · Zyra","type":"guide","evidence":"description","at":"Garden of Thorns"},
+      {"url":"Arena/samples/reed.js","title":"Arena · Seed scatter","type":"local","evidence":"inspected","at":"24 layouts, first rise at study tick 44"}
+    ]
+  },
+  {
+    "ids": ["reed"],
+    "topic": "From a flying fan to planted seeds",
+    "note": "The original fan used Leafage and Leaf Storm to compare a directed volley with a close shove. The revised throw keeps the spread and banks each wing around its seed. The flight is harmless and a seed stopped by cover cannot sprout beyond it.",
+    "sources": [
+      {"url":"https://unite.pokemon.com/en-au/news/decidueye-is-now-available-in-pokemon-unite/","title":"Pokémon UNITE · Decidueye","type":"guide","evidence":"description","at":"Leafage and Leaf Storm"},
+      {"url":"https://80.lv/articles/making-attack-vfx-with-butterflies","title":"Parag Ponkshe · Butterfly attack","type":"art","evidence":"inspected","at":"Petals animation"}
+    ]
+  },
+  {
+    "ids": ["reed","bramble"],
+    "topic": "Pods that throw their seeds",
+    "note": "The seedpod study shows valves curling back as seeds separate. The hand-held pod opens from its tip towards the wrist. The ground pod splits in two beats to send a pair down the punch line. Both stretch the natural opening for readability.",
+    "sources": [
+      {"url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4930488/","title":"Hofhuis et al. · Explosive seed dispersal","type":"paper","evidence":"inspected","at":"Figure 1 A–C"},
+      {"url":"https://pure.mpg.de/pubman/item/item_2313738_4/component/file_2326354/hofhuis_cell_2016_OA.pdf#page=4","title":"Hofhuis et al. · Open manuscript","type":"paper","evidence":"inspected","at":"Page 4, Figure 1"}
+    ]
+  },
+  {
+    "ids": ["reed","heartwood"],
+    "topic": "Growth along a moving branch",
+    "note": "The vegetation studies drive branching and surface changes along one path. Let the rigid point emerge before its bracts open. On the palm shove the two young branches grow from the moving knot. Each branch keeps its attachment through recoil.",
+    "sources": [
+      {"url":"https://www.sidefx.com/community/encanto/","title":"Jake Rice · Isabela’s Flowers","type":"art","evidence":"inspected","at":"Encanto, main curves and overlap"},
+      {"url":"https://www.sidefx.com/community/walt-disney-animation-studios-moana/","title":"John Kosnik and Jesse Erickson · Moana","type":"art","evidence":"inspected","at":"Vegetation paths and surface growth"}
+    ]
+  },
+  {
+    "ids": ["reed","rootrun","budtrap","vinehook","heartwood"],
+    "topic": "Leaves open at their own nodes",
+    "note": "The ivy study starts each leaf when the runner reaches its joint. Use that delay along a hedge, a gripping twig or the tip of a root. Older leaves can settle as new ones open. Loose leaves carry no extra hit.",
+    "sources": [
+      {"url":"https://80.lv/articles/growing-ivy-vfx-breakdown","title":"Raimondo Della Calce · Growing Ivy","type":"art","evidence":"inspected","at":"Structure and Animation"},
+      {"url":"https://www.sidefx.com/docs/houdini/nodes/sop/labs--curve_branches.html","title":"SideFX · Labs Curve Branches","type":"guide","evidence":"inspected","at":"Branch onset, spread and tilt"}
+    ]
+  },
+  {
+    "ids": ["thorn"],
+    "topic": "A bend outruns the hand",
+    "recipe": {
+      "id": "thorn",
+      "fit": "有人从侧面逼来时，把缠藤抽成长鞭。放弃持续困住一人，换鞭梢扫到的一片空间和短促的控制。",
+      "focus": "抽鞭的力传到藤尖",
+      "steps": [
+        "肘先回转",
+        "手腕刹住，弯折沿藤传到末端",
+        "藤尖绷直抽过人群"
+      ],
+      "check": "手先停、鞭尖后到，同一次抽击只算一次。",
+      "revision": 0,
+      "features": [
+        "沿路径逐段传力",
+        "末端延迟加速"
+      ]
+    },
+    "note": "The whip studies separate the hand’s peak speed from the tip’s. The elbow leads the reversal and the fist brakes before the final bend straightens. Seven animated joints sweep one contact group. The motion is hand-keyed and uses no whip simulation.",
+    "sources": [
+      {"url":"https://goriely.com/wp-content/uploads/2003-PhysDwhip-waves-1.pdf","title":"McMillen and Goriely · Whip waves","type":"paper","evidence":"inspected","at":"Section 4 and conclusion"},
+      {"url":"https://doi.org/10.1098/rsos.220581","title":"Krotov et al. · Motor control beyond reach","type":"paper","evidence":"inspected","at":"Figure 5"},
+      {"url":"Arena/samples/thorn.js","title":"Arena · Swept vine","type":"local","evidence":"inspected","at":"Flank at tick 32, central tip at 44"}
+    ]
+  },
+  {
+    "ids": ["thorn"],
+    "topic": "Fold, snap and trailing strands",
+    "note": "Nilah’s open fold straightens before the fine strands clear. Khora’s leading edge changes sides ahead of the wake. Preserve that lag through one returning sweep. The lash briefly interrupts each target without a spin chain, radial blast or sustained bind.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-au/news/dev/champion-insights-nilah/","title":"Riot · Champion Insights on Nilah","type":"guide","evidence":"inspected","at":"Whip animation"},
+      {"url":"https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/3d06cd8b0340616cef499fcdeb81aa8cf3cb0882-450x269.gif","title":"Riot · Nilah spell GIF","type":"footage","evidence":"frames","at":"0.2–0.4 s at 10 fps"},
+      {"url":"https://www-static.warframe.com/images/warframes/abilities/khora/webm/whipclaw.webm","title":"Digital Extremes · Khora, Whipclaw","type":"footage","evidence":"frames","at":"4.3–5.3 s at 6 fps"}
+    ]
+  },
+  {
+    "ids": ["thorn"],
+    "topic": "Soft leaves on a stiff lash",
+    "note": "Share each leaf’s attachment with the growing stem. Let its softer edge lag as the joint accelerates, then shake it loose on the returning bend. The reflected wave affects the small shoots and leaves while the contact joints stay on their path.",
+    "sources": [
+      {"url":"https://mateocg.artstation.com/projects/zxDa1Z","title":"Mateo Krile · Procedural Vine / Infection Growth","type":"art","evidence":"inspected","at":"Artist’s HDA notes"},
+      {"url":"https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-16-vegetation-procedural-animation-and-shading-crysis","title":"Tiago Sousa · Vegetation in Crysis","type":"guide","evidence":"inspected","at":"GPU Gems 3, section 16.1"}
+    ]
+  },
+  {
+    "ids": ["rootrun"],
+    "topic": "A hedge follows the sliding hand",
+    "recipe": {
+      "id": "rootrun",
+      "fit": "从夹击里穿出去时，把落籽的位置从身前改到走过的路。人已经滑走，身后的追兵才被木刺挑开。",
+      "focus": "滑步后沿路起刺",
+      "steps": [
+        "滑步压手",
+        "种子沿路落下",
+        "从各自落点错时起刺，覆盖两侧"
+      ],
+      "check": "身体离开后仍能识别每个起刺点，余枝不再追加命中。",
+      "revision": 0,
+      "features": [
+        "先扎根再长出枝体",
+        "生长节奏有先后",
+        "移动和生长相接"
+      ]
+    },
+    "note": "Fire Walker leaves its trail on the ground after the feet pass. Virulence sends a growing front along the road. Each landed seed here owns one short rise along the slide. The hedge reaches both flanks and leaves no lingering damage.",
+    "sources": [
+      {"url":"https://www.warframe.com/en/game/warframes/nezha","title":"Digital Extremes · Nezha","type":"guide","evidence":"description","at":"Fire Walker"},
+      {"url":"https://www-static.warframe.com/images/warframes/abilities/nezha/mp4/fire-walker.mp4","title":"Digital Extremes · Fire Walker","type":"footage","evidence":"frames","at":"3.5–7.2 s, separate fire study"},
+      {"url":"https://www.warframe.com/en/game/warframes/nidus","title":"Digital Extremes · Nidus","type":"guide","evidence":"description","at":"Virulence"},
+      {"url":"Arena/samples/rootrun.js","title":"Arena · Growth along the slide","type":"local","evidence":"inspected","at":"Study ticks 47–68"}
+    ]
+  },
+  {
+    "ids": ["seedwake"],
+    "topic": "Landing first, pursuit second",
+    "note": "Vault separates attacks in flight from the path left behind. The airborne throw opens the landing first and rakes back through the jump in one narrow line. Each body lifts once. The creator questioned whether this adds enough over the sliding hedge at K3.",
+    "sources": [
+      {"url":"https://eu.diablo3.blizzard.com/en-gb/class/demon-hunter/active/vault","title":"Blizzard · Diablo III, Vault","type":"guide","evidence":"inspected","at":"Action Shot and Trail of Cinders"},
+      {"url":"Arena/samples/seedwake.js","title":"Arena · Reverse planting order","type":"local","evidence":"inspected","at":"First rise at 83, landing at 114"}
+    ]
+  },
+  {
+    "ids": ["seedwake","bramble"],
+    "topic": "A hooked tip and a split fork",
+    "note": "Stagger leaf bends along the growth path. In the airborne cast a fern-like curl travels up the stiffening stem and opens into a hook. In the ground cast the two tines share a hinge. The fern supplies an outline only.",
+    "sources": [
+      {"url":"https://www.songcaofx.com/magic-vine-growth-breakdown","title":"Song Cao · Magic and Vine Growth","type":"art","evidence":"inspected","at":"Bend and Time Shift"},
+      {"url":"https://www.amerfernsoc.org/about-ferns/","title":"American Fern Society · About Ferns","type":"guide","evidence":"inspected","at":"Circinate vernation"}
+    ]
+  },
+  {
+    "ids": ["budtrap"],
+    "topic": "A trap that closes on a beat",
+    "note": "Caltrops waits for a pursuer. Larva actively gathers a group. Here tendrils pull nearby bodies towards the planted bud from study tick 84. It bites once at 100 even on an empty street. Targets can escape beyond the leaf tips.",
+    "sources": [
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/demon-hunter/active/caltrops","title":"Blizzard · Diablo III, Caltrops","type":"guide","evidence":"description"},
+      {"url":"https://www.warframe.com/en/game/warframes/nidus","title":"Digital Extremes · Nidus","type":"guide","evidence":"description","at":"Larva"},
+      {"url":"Arena/samples/budtrap.js","title":"Arena · Planted bud","type":"local","evidence":"inspected","at":"Gather and bite"}
+    ]
+  },
+  {
+    "ids": ["budtrap"],
+    "topic": "A planted palm launches the retreat",
+    "note": "The vault description places the hand push before the feet pass. Reverse the departure and let the trailing boot catch the retreat. The seed stays in the palm until ground contact, then roots at that spot even when a wall shortens the rebound.",
+    "sources": [
+      {"url":"https://motricidadehumana.org/wp-content/uploads/2015/08/51-2006_parkourcompendium.pdf","title":"Parkour Basics · A Compendium","type":"guide","evidence":"inspected","at":"Page 5"},
+      {"url":"https://miaurasaki.artstation.com/blog/VW4K/garden-world-personal-vfx-breakdown","title":"Diana Burgos · Garden World","type":"art","evidence":"inspected","at":"Growth at intersecting surfaces"}
+    ]
+  },
+  {
+    "ids": ["budtrap"],
+    "topic": "Curvature flips at the bite",
+    "note": "The flytrap plates separate slow loading from fast curvature reversal. Bow the two outer ribs before the opposed teeth cross, with one lip arriving slightly early. The fictional bud sheds its bracts after one closure.",
+    "sources": [
+      {"url":"https://yoelforterre.wordpress.com/wp-content/uploads/2016/09/naturevft05.pdf","title":"Forterre et al. · Venus flytrap closure","type":"paper","evidence":"inspected","at":"Figure 1a and 1c–e"}
+    ]
+  },
+  {
+    "ids": ["bramble"],
+    "topic": "Push out, then lift forward",
+    "note": "Crescent Sweep clears nearby opponents and Rhino Stomp holds a crowd aloft. Short roots here shove in all directions. A separate narrow fork lifts only those in the punch lane, including opponents pushed into it by the first beat.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/classic/champions/xinzhao/","title":"Riot · Xin Zhao","type":"guide","evidence":"description","at":"Crescent Sweep"},
+      {"url":"https://www.warframe.com/en/game/warframes/rhino","title":"Digital Extremes · Rhino","type":"guide","evidence":"description","at":"Rhino Stomp"},
+      {"url":"Arena/samples/bramble.js","title":"Arena · Radial burst and forward fork","type":"local","evidence":"inspected","at":"Study ticks 49–55 and 60–67"}
+    ]
+  },
+  {
+    "ids": ["bramble"],
+    "topic": "Give in the planting wrist",
+    "note": "The hammer study lets the wrist give after impact. Plant the leading shoe during the jab, lower the rear heel as the palm drops and let the hips lift the wrist back out. The rebound ends without a second luminous trail.",
+    "sources": [
+      {"url":"https://www.slynyrd.com/blog/2025/5/23/pixelblog-56-top-down-character-attack-animation","title":"Raymond Schlitter · Pixelblog 56","type":"art","evidence":"inspected","at":"Hammer and Rebound"}
+    ]
+  },
+  {
+    "ids": ["vinehook"],
+    "topic": "Catch the back row",
+    "note": "Snatch picks one airborne target. Nevermove pulls a caught group. The high vine instead commits to one patch of ground, gathers ankles and lifts once. It can cross a low rail, rebounds from a crate and never tracks a departing opponent.",
+    "sources": [
+      {"url":"https://static.capcom.com/devilmaycry/guides/DMC4_pp1CU.pdf#page=3","title":"Capcom · Devil May Cry 4","type":"guide","evidence":"inspected","at":"Page 3, Snatch and Secret Mission 02"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/game-updates/patch-12-8-notes/","title":"Riot · Nevermove","type":"guide","evidence":"inspected","at":"Patch 12.8"},
+      {"url":"Arena/samples/vinehook.js","title":"Arena · Airborne hook","type":"local","evidence":"inspected","at":"Plant at 78, lift at 101–103"}
+    ]
+  },
+  {
+    "ids": ["vinehook"],
+    "topic": "Slack travels both ways",
+    "note": "The pendulum study delays the last joint while the first brakes. Preserve a readable fold in the cast, then pull the elbow past the ribs and let the hook respond six ticks later. The grounded end stays fixed as the body passes.",
+    "sources": [
+      {"url":"https://www.animationmentor.com/blog/tutorial-overlap-pendulum-motion-animation/","title":"Anthony Wong · Pendulum overlap","type":"guide","evidence":"inspected","at":"Placing Keys for the First Joint"},
+      {"url":"https://www.leagueoflegends.com/en-au/news/dev/champion-insights-nilah/","title":"Drew Morgan · Nilah’s whip","type":"guide","evidence":"inspected","at":"Hand-keyed return"}
+    ]
+  },
+  {
+    "ids": ["heartwood"],
+    "topic": "Two weights of living wood",
+    "note": "Point Blank Shot rewards proximity and Bramble Smash limits its knockback to near targets. A thick root pushes the close row first, then soft tips nudge farther bodies. A target pinned against a wall may catch both pulses.",
+    "sources": [
+      {"url":"https://en.gw2skills.net/wiki/Point_Blank_Shot","title":"GW2Skills · Point Blank Shot","type":"guide","evidence":"inspected"},
+      {"url":"https://www.riftpatchnotes.com/champion/maokai?jump=ability-bramble-smash","title":"Rift Patch Notes · Maokai","type":"guide","evidence":"inspected","at":"Bramble Smash"},
+      {"url":"Arena/samples/heartwood.js","title":"Arena · Two advancing faces","type":"local","evidence":"inspected","at":"Study ticks 22–24 and 31–35"}
+    ]
+  },
+  {
+    "ids": ["heartwood"],
+    "topic": "Power from the planted heel",
+    "note": "Seat the hips and fold the elbows before the back leg drives the palms. Paint broad dark planes and sparse knots on the old root so the two younger tips read separately. The heel stays down through recoil and the movement grants no extra approach.",
+    "sources": [
+      {"url":"https://gregyuenmd.com/yang-taichi-long-form-part-i/","title":"Greg Yuen · Yang Tai Chi","type":"guide","evidence":"inspected","at":"Push 6 and 18"},
+      {"url":"https://80.lv/articles/breakdown-making-3d-landscape-look-like-painting","title":"A. Maznev · Painterly landscape","type":"art","evidence":"inspected","at":"Trees and brush planes"}
+    ]
+  }
+]

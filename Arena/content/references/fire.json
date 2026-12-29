@@ -1,0 +1,670 @@
+[
+  {
+    "ids": ["cindercoat","cinderjump","cinderstrike","cinderdash","cinder"],
+    "topic": "A flame fed by moving joints",
+    "recipe": {
+      "id": "cindercoat",
+      "fit": "先把火留在身体上，等局面明朗再选跳跃、冲刺或攻击。后续几次借火动作共用这一次附身的剩余时间。",
+      "steps": [
+        "从掌心沿手臂点到躯干",
+        "按每簇火出现时的关节位置供火",
+        "大块火舌翻卷时给肘和拳锋留出空隙"
+      ],
+      "check": "隐藏背后火层再走动、出拳，仍能看清起火点和发力部位。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "掌心先起，沿手臂走到躯干，移动时还看得出关节。"
+        ],
+        [
+          "热芯持续供火，外缘翻卷冷却",
+          "keep",
+          "火根贴着正在发力的部位，外层留出破口，看得清身体。"
+        ]
+      ]
+    },
+    "note": "Ignite the palms, then the arms and torso. Each broad fold should still have a hot root when its neighbor curls away. Reconstruct the source at emission time. Keep the elbows and striking hand legible. A thin outline or one opaque sheet behind the body failed the silhouette check.",
+    "sources": [
+      {"url":"Arena/samples/fire.js","title":"Arena · Shared flame material","type":"local","evidence":"inspected","at":"lick, tongue, flame"},
+      {"url":"Arena/samples/cinder.js","title":"Arena · Full-body ignition","type":"local","evidence":"inspected","at":"Ticks 14, 23 and 34"},
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Rounded folds, broken points and interior motion"},
+      {"url":"Arena/samples/README.md","title":"Arena · Fire material","type":"local","evidence":"inspected","at":"Street comparison"}
+    ]
+  },
+  {
+    "ids": ["cindercoat","cinderstrike"],
+    "topic": "Open gaps around moving arms",
+    "note": "In the recorded comparison, openings move across a broad sweep before the thin edges detach. Carry the heat around raised arms and leave dark breaks at the joints. Hide the rear pass to check silhouette. The film article gives a contrasting mood for the quieter ignition.",
+    "sources": [
+      {"url":"https://tenor.com/pt-PT/view/firing-up-jonathan-storm-human-torch-marvel-rivals-combusting-gif-1065694665432155768","title":"Marvel Rivals · Human Torch showcase on Tenor","type":"footage","evidence":"frames","at":"0.97–1.49 s"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/the-art-of-annie-origins/","title":"Riot · The Art of Annie Origins","type":"guide","evidence":"description","at":"Fire as an enchanting presence"},
+      {"url":"https://www.fxguide.com/quicktakes/fantastic-five/","title":"fxguide · MPC on wrapping fire around the body","type":"guide","evidence":"lead","at":"Fantastic Five"}
+    ]
+  },
+  {
+    "ids": ["cindercoat","cinderjump","cinderstrike","cinderdash"],
+    "topic": "Heat, motion and reflected light",
+    "note": "The narrow hot feed keeps pushing wider folds that turn back and cool. Let the temperature fall on a different clock from the travel. Light the nearby surface as the crest passes. Remove reflected light and sparks in a comparison pass to check whether the flame still reads.",
+    "sources": [
+      {"url":"https://cdn.bfldr.com/S5BC9Y64/at/vph68qj6vtp3wqjvn5s3vc/05_Srb_SceneReactionComposite.mp4","title":"Sørb · Ignitement, reaction to composite","type":"footage","evidence":"frames","at":"2.5–6.7 s"},
+      {"url":"https://cdn.bfldr.com/S5BC9Y64/at/7ckqk93bnvx5fmb97tvxtk/10_Srb_Lighting.mp4","title":"Sørb · Ignitement, lighting","type":"footage","evidence":"frames","at":"Compare the two halves"},
+      {"url":"https://unity.com/blog/real-time-fluid-simulation-fire-vfx-ignitement-breakdown","title":"Sørb · Ignitement breakdown","type":"guide","evidence":"inspected","at":"Velocity, temperature and combustion"},
+      {"url":"https://gamemakers.jp/article/2023_12_19_57404/","title":"CyberConnect2 · Fire tornado exercise","type":"guide","evidence":"description","at":"Progression, rhythm and material"}
+    ]
+  },
+  {
+    "ids": ["cinderstrike","cinderdash","cinderjump"],
+    "topic": "Let the hand and feet lead",
+    "note": "The uppercut study shows a leading hand and a later ground plume. Fire Walker leaves the trail on the floor as the feet advance. Carry the sweep with M-0008, the rush with M-0004 and the jump with M-0009. Preserve the remaining coat on all three exits.",
+    "sources": [
+      {"url":"https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/11/22/64a6b2df61fd72240b657fd60a9f6752_315154098007773068.gif","title":"HoYoverse · Lighter uppercut","type":"footage","evidence":"frames","at":"About 1.1–1.8 s"},
+      {"url":"https://www-static.warframe.com/images/warframes/abilities/nezha/mp4/fire-walker.mp4","title":"Digital Extremes · Fire Walker","type":"footage","evidence":"frames","at":"3.5–7.2 s"},
+      {"url":"Arena/samples/cinder.js","title":"Arena · Coated physical branches","type":"local","evidence":"inspected","at":"actionKeys, jumpOnly, cinder-wake"}
+    ]
+  },
+  {
+    "ids": ["cinderjump"],
+    "topic": "Carry the coat through a normal landing",
+    "recipe": {
+      "id": "cinderjump",
+      "fit": "只想带火换高度时可以停在这一拍，空中再按攻击才把火势交出去。看跳跃本身能否独立收住。",
+      "focus": "带火前跳，把放凰的选择留到空中",
+      "steps": [
+        "火焰附身后接跳跃，沿普通跳跃的高度和前移节奏蹬地",
+        "离地时从两只脚底各拉出一股火，腾空时火仍贴着身体",
+        "空中不接攻击就继续前跳，双脚着地时从落点向两侧挤出两股低焰"
+      ],
+      "check": "附身后朝人偶跳，先只跳，再试空中接攻击。只跳时脚下散焰，人偶不着火，落地还带火。接攻击放出焰凰才消耗附身。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "腾空的火跟着双脚拉长，落地的火从脚下向两侧散开。"
+        ],
+        [
+          "沿用附身的剩余时间",
+          "keep",
+          "只跳可以换位置，落地后还能用余下的附身时间出招。"
+        ],
+        [
+          "受击目标接火",
+          "omit",
+          "这次跳跃没有攻击判定，落点的两股火只表现双脚着地的冲力。"
+        ]
+      ]
+    },
+    "note": "The K4 jump and phoenix share the entry through t120. M-0009 supplies the jump trajectory. The local jumpOnly poses follow the forward landing, with a low flare on each side at t155. This branch has no contact. The street coat keeps its original expiry unless the player commits to the phoenix and releases it at t148.",
+    "sources": [
+      {"url":"Arena/samples/cinder.js","title":"Arena · Coated jump and landing","type":"local","evidence":"inspected","at":"jumpRoot(false), jumpKeys, jumpOnly and carry · soles t66–88, stamp t155"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Coated jump and phoenix choice","type":"local","evidence":"inspected","at":"select, move and advance · cinderjump fallback, coat spend on cinder release"},
+      {"url":"Arena/seven-test.cjs","title":"Arena · Shared jump comparison","type":"local","evidence":"inspected","at":"checkCinder · shared poses through the choice, no jump contact or phoenix layer"},
+      {"url":"Arena/trial-delivery-test.cjs","title":"Arena · Dropped airborne attack","type":"local","evidence":"inspected","at":"Last input window · cinder resolves to cinderjump with the coat intact"}
+    ]
+  },
+  {
+    "ids": ["cinderstrike"],
+    "topic": "Follow the sweeping hand and light the struck target",
+    "recipe": {
+      "id": "cinderstrike",
+      "fit": "近身想马上还手时，让附身的火随横扫转到目标身上。保留后续借火的机会，不必先起跳放凰。",
+      "focus": "附身后直接横扫，手带出短火弧，扫中才把火传给对手",
+      "steps": [
+        "附身后直接按攻击，照横扫的步幅拧腰转肩",
+        "让火根跟住右手，挥臂时向前甩出短弧，手扫过后焰尾继续外翻",
+        "扫中时从接触处向前喷火，再让余焰贴着被推开的目标往上爬"
+      ],
+      "check": "用同一记横扫分别打近处和够不着的人偶。两次都能看见手边的火弧，只有扫中的人偶带火后退，自己仍可带火出下一招。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "近身横扫以右手为火源，短弧顺着手臂甩出的方向展开。"
+        ],
+        [
+          "受击目标接火",
+          "keep",
+          "横扫碰到人，目标身上才接着烧。焰尾翻出手外也不延长横扫的攻击距离。"
+        ],
+        [
+          "沿用附身的剩余时间",
+          "keep",
+          "手臂甩出火弧时身上仍在燃烧，扫中和挥空都能用剩下的时间再出手。"
+        ]
+      ]
+    },
+    "note": "The K4 attack skips the jump. M-0008 supplies the sweep and its contact arc at t70–83. The rehearsal marks first contact at t70 and the outward fold at t74. Live ignition follows the confirmed hit on each target. The right-hand plume continues independently of contact.",
+    "sources": [
+      {"url":"Arena/samples/cinder.js","title":"Arena · Coated sweep and target fire","type":"local","evidence":"inspected","at":"physical, actionKeys, carry · cinderstrike right hand, blow, victims and burning"},
+      {"url":"Arena/samples/catalog.js","title":"Arena · Sweep motion and contact","type":"local","evidence":"inspected","at":"M-0008 and sweep outcome · 9 windup ticks, 14 active ticks, 36-unit arc"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Coated sweep delivery","type":"local","evidence":"inspected","at":"deliver · sweep contactShape at t−60, cuts.cinderstrike t83, states.cindercoat"}
+    ]
+  },
+  {
+    "ids": ["cinderdash"],
+    "topic": "Let the flame run past the braking shoulder",
+    "recipe": {
+      "id": "cinderdash",
+      "fit": "想一边抢位一边撞开前排时用它。身体先收步，火还能越过接触点，和站定横扫形成距离差。",
+      "focus": "附身后沉肩横冲，收步时让身前的火继续向前扑",
+      "steps": [
+        "把第二键换成位移，附身后沉肩横冲，贴身的火随前冲向后拉长",
+        "在胸腹之间取火，冲刺后段向前喷出，让人减速时火头还能冲过身前",
+        "沿横冲的路线逐个检查碰撞，让被撞开的目标各自带着火后退"
+      ],
+      "check": "在冲刺路线上和侧面各放一个人偶。正面撞中的人偶接火，侧面没撞到的保持原样。收步后还能带火行动。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "横冲靠躯干带火，火头从胸腹前方冲出，和横扫从手上甩出的短弧分得开。"
+        ],
+        [
+          "收步后火势继续前冲",
+          "add",
+          "人开始减速，先前喷出的火仍向前扑，带出冲刺的惯性。"
+        ],
+        [
+          "受击目标接火",
+          "keep",
+          "按沿途实际撞到的先后点燃目标，越过肩头的火光不额外扩大碰撞范围。"
+        ],
+        [
+          "沿用附身的剩余时间",
+          "keep",
+          "横冲改变位置，收步后身上的火仍按原来的时间熄灭。"
+        ]
+      ]
+    },
+    "note": "The K4 dash uses M-0004 in slot 2. The rush lane can hit at t65–80. The rehearsal target is reached at t74 and the fold turns out at t78. The forward plume starts from the torso late in the rush and can outlive the t80 handoff. Only the physical lane supplies live contacts.",
+    "sources": [
+      {"url":"Arena/samples/cinder.js","title":"Arena · Coated rush and forward plume","type":"local","evidence":"inspected","at":"physical, actionKeys, mantle, carry · cinderdash trunk and blow, victims and burning"},
+      {"url":"Arena/samples/catalog.js","title":"Arena · Rush motion and contact","type":"local","evidence":"inspected","at":"M-0004 and rush outcome · 4 windup ticks, 16 active ticks, 22-unit lane reach"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Coated rush delivery","type":"local","evidence":"inspected","at":"deliver · rush contactShape at t−60, cuts.cinderdash t80, states.cindercoat"}
+    ]
+  },
+  {
+    "ids": ["cinderstrike"],
+    "topic": "Compare the strike with its follow-through",
+    "note": "An earlier local check found the peak of the hot foreground several ticks after hand contact. Compare force at the hand with the continuing arc before changing either. The linked game clip, index and artist study were recorded as leads. No sampled frames were attributed to them.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=6ORBFXYlQ3U","title":"Fire combat clip · 6ORBFXYlQ3U","type":"footage","evidence":"lead"},
+      {"url":"https://gamevfxdb.com/clip/CALNmj","title":"GameVFXDB · CALNmj","type":"footage","evidence":"lead","at":"Frame-step index"},
+      {"url":"https://blasart.artstation.com/projects/aoagJq","title":"blasart · Gameplay and contact study","type":"art","evidence":"lead"},
+      {"url":"Arena/samples/cinder.js","title":"Arena · Sweep and burning response","type":"local","evidence":"inspected","at":"physical, blow, burning"}
+    ]
+  },
+  {
+    "ids": ["cinder","cinderjump"],
+    "topic": "Spend the coat on one phoenix",
+    "recipe": {
+      "id": "cinder",
+      "fit": "需要把威胁送到远处时，在空中放出附身的火。换来一次掠地俯冲，出手后即使打空也结束附身。",
+      "steps": [
+        "腾空前让热量留在身上",
+        "抬膝后仰，把火势集中到离身那一刻",
+        "俯冲与身体反冲共用一个力量峰值"
+      ],
+      "check": "分别打空和漏按。已飞出去才消耗附焰，打空不能点燃旁人。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "从附身的热量接到离身的俯冲，保留身体反冲。"
+        ],
+        [
+          "受击目标接火",
+          "keep",
+          "扑过后着火的位置跟着命中的人走。"
+        ]
+      ]
+    },
+    "note": "At the airborne choice, compare continuing the jump with lifting one knee, arching back and releasing the bird. At tick 148 the heat leaves the fighter. Give the dive and recoil one clear peak. A dropped attack keeps the coat, while a released bird spends it even on a miss.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-gb/news/dev/champion-insights-smolder/","title":"Riot · Champion Insights, Smolder","type":"guide","evidence":"description","at":"Readability of the power source"},
+      {"url":"Arena/samples/cinder.js","title":"Arena · Phoenix and jump tracks","type":"local","evidence":"inspected","at":"choice, jumpRoot, mainKeys, release"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · Fire coat lifetime","type":"local","evidence":"inspected","at":"720 world ticks, consumption at release"}
+    ]
+  },
+  {
+    "ids": ["cinder","cinderstrike","cinderdash"],
+    "topic": "Move the burn to a confirmed target",
+    "note": "The fire follows the blow through contact and then climbs the struck body. A miss cools in space. The phoenix beak can hit until tick 240, while feathers remain visible through 256. Each confirmed phoenix burn takes 124 ticks from its own hit and follows the victim after the next input.",
+    "sources": [
+      {"url":"https://news.blizzard.com/en-us/article/23746639/diablo-iv-quarterly-updatedecember-2021","title":"Blizzard · Diablo IV combat and VFX","type":"guide","evidence":"inspected","at":"Elemental response and impact direction"},
+      {"url":"Arena/samples/cinder.js","title":"Arena · Flight and contact","type":"local","evidence":"inspected","at":"flightAt, lastHit, flightEnd, cinder-break"},
+      {"url":"Arena/samples/README.md","title":"Arena · Phoenix contact review","type":"local","evidence":"inspected","at":"Street comparison"}
+    ]
+  },
+  {
+    "ids": ["kiln"],
+    "topic": "Pass the light from palms to lip",
+    "recipe": {
+      "id": "kiln",
+      "fit": "双掌正对前方轰一次，火头前冲后上卷。适合立即推开面前的人，撤步后不留下持续封路的火场。",
+      "focus": "双掌推出短促的火浪",
+      "steps": [
+        "先在两掌之间聚亮",
+        "让最热的一段离开掌心，近端收窄、前沿加厚",
+        "前沿上卷时切断供火，让余焰自行散开"
+      ],
+      "check": "在实战距离看清掌心、前移的亮部和翻卷的火头。空放也能看出力往哪去。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "亮部从两掌向前移，火头翻卷，近端收住。"
+        ],
+        [
+          "热芯持续供火，外缘翻卷冷却",
+          "keep",
+          "供火窄，前沿厚，退热时上翻。"
+        ],
+        [
+          "宽焰铺地",
+          "omit",
+          "保留前沿翻卷，去掉持续覆盖地面的火场。"
+        ]
+      ]
+    },
+    "note": "The near end lights first and the brightest area quickly moves away from the caster. Drive one low surge from the two hands, narrow at the supply and wide at the turning lip. Let it roll upward as it cools. Drop the cone, scorched footprint and full-body coat.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/annie/","title":"Riot · Annie, Incinerate","type":"guide","evidence":"description","at":"W"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0001/ability_0001_W1.mp4","title":"Riot · Incinerate demonstration","type":"footage","evidence":"frames","at":"0.67 s to 0.87 s"},
+      {"url":"https://cdn.bfldr.com/S5BC9Y64/at/vph68qj6vtp3wqjvn5s3vc/05_Srb_SceneReactionComposite.mp4","title":"Sørb · Ignitement, reaction to composite","type":"footage","evidence":"frames","at":"4.45–5.93 s"},
+      {"url":"Arena/samples/kiln.js","title":"Arena · Two-hand palm strike","type":"local","evidence":"inspected","at":"M-0010, ticks 26–51"}
+    ]
+  },
+  {
+    "ids": ["kiln","geyser"],
+    "topic": "Separate the supply from the breaking curl",
+    "note": "Carry a bright interior up through rounded folds. Turn the foreground curl the same way and let its thin lip outrun the hot base. Keep travel, heat and reflection independent. A short palm surge and a planted vent can share this shape without sharing a footprint.",
+    "sources": [
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Column and foreground curl"},
+      {"url":"https://genkosha.pictures/wp-content/uploads/2019/09/01-6.jpg","title":"Kazunori Ozawa · Column drawing","type":"art","evidence":"inspected","at":"Plate 01-6"},
+      {"url":"https://genkosha.pictures/wp-content/uploads/2019/09/05-2.jpg","title":"Kazunori Ozawa · Curl drawing","type":"art","evidence":"inspected","at":"Plate 05-2"},
+      {"url":"https://unity.com/blog/real-time-fluid-simulation-fire-vfx-ignitement-breakdown","title":"Sørb · Ignitement breakdown","type":"guide","evidence":"inspected","at":"Moving fuel and cooling"}
+    ]
+  },
+  {
+    "ids": ["geyser"],
+    "topic": "Plant seven coals before the eruptions",
+    "recipe": {
+      "id": "geyser",
+      "fit": "提前封住追兵要走的地面。撒完能先撤，火种暴露落点，敌人是否进入后续喷口取决于走位。",
+      "focus": "落火种后错时喷发",
+      "steps": [
+        "先把火种落到地面，用落点预告喷口",
+        "人物脱手，喷口各自从地面抽起细亮火柱",
+        "让少量宽焰穿插其间，复燃仍从原落点起"
+      ],
+      "check": "投完立即退走，检查喷口是否留在原地，细流、扩散和第二次喷发能否分清。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "火种落地后，火源就交给落点，人可以离开。"
+        ],
+        [
+          "宽焰铺地",
+          "reduce",
+          "细高的喷口占多数，宽焰只偶尔穿插，避免糊成一片。"
+        ]
+      ]
+    },
+    "note": "The recorded Pillar of Flame starts with a narrow bright rise, broadens into red and cools at the root. Stagger seven coals across the street and use each coal as its warning. The hand is free at tick 26, before contact at 42. Four vents can erupt again in the second group.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/brand/","title":"Riot · Brand, Pillar of Flame","type":"guide","evidence":"description","at":"W"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0063/ability_0063_W1.mp4","title":"Riot · Pillar of Flame demonstration","type":"footage","evidence":"frames","at":"30 fps, frames 34–38, 42–46 and 54"},
+      {"url":"Arena/samples/geyser.js","title":"Arena · Coals and two eruption groups","type":"local","evidence":"inspected","at":"seeds, layouts, bursts"}
+    ]
+  },
+  {
+    "ids": ["updraft"],
+    "topic": "Keep a narrow supply through repeated pushes",
+    "recipe": {
+      "id": "updraft",
+      "fit": "要边换位边压着地面打一段时间，就把轰炉掌的一次喷发延长。起跳时选好喷向，后退时仍能向前灌火。",
+      "focus": "持续灌注，落地扩散",
+      "steps": [
+        "起跳时固定朝向，双臂与火流沿同一斜线发力",
+        "掌下持续供火，火柱触地才向两边翻开",
+        "每次真实推力带出受击者身上的火，断流后让残焰消散"
+      ],
+      "check": "边退边喷，比较落点、连续推力和身上复燃的节奏，打空时只保留场景火焰。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "手臂和火柱同向，落地之后才铺开。"
+        ],
+        [
+          "热芯持续供火，外缘翻卷冷却",
+          "keep",
+          "细束连续灌注，落地的宽焰和源头分开消散。"
+        ],
+        [
+          "宽焰铺地",
+          "add",
+          "扩大的是触地后的铺火和判定，空中仍然保持柱状。"
+        ],
+        [
+          "受击目标接火",
+          "add",
+          "持续喷射时让真实推力带出复燃。"
+        ]
+      ]
+    },
+    "note": "Join both hands into one downward jet. The source footage keeps the current much narrower than each burst on a recipient. Hold aim from takeoff, steer the hovering body and renew the burn only on a real push. Dropping the dash leaves one short burst.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/event/aurelion-sol-abilities-rundown/","title":"Riot · Aurelion Sol abilities, patch 13.3","type":"guide","evidence":"description","at":"Breath of Light, Q"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/078eda8fcb2a1a71f5fc6b7897bd141fcfe0ab7d.mp4","title":"Riot · Breath of Light demonstration","type":"footage","evidence":"frames","at":"30 fps, 0.3–2.1 s"},
+      {"url":"Arena/samples/updraft.js","title":"Arena · Steerable ground pressure","type":"local","evidence":"inspected","at":"hover, airFallback, pulseEvery"}
+    ]
+  },
+  {
+    "ids": ["updraft"],
+    "topic": "Cut the supply before the last flare",
+    "note": "Hold the thin core as debris breaks away at the far end. Cut off at the hands and let the last fuel hit the street. Directional seams stay inside the taper. At the ground, turn the sheet outward before the hooks rise. The vortex abstract offers qualitative guidance only.",
+    "sources": [
+      {"url":"https://stephanieandersonvfx.wordpress.com/2020/06/27/fire-beam/","title":"Steph Anderson · Fire Beam","type":"guide","evidence":"inspected","at":"Launch, beam and impact"},
+      {"url":"https://stephanieandersonvfx.wordpress.com/wp-content/uploads/2020/06/14_final_fire_laser_beam.gif","title":"Steph Anderson · Final fire laser study","type":"footage","evidence":"frames","at":"Frames 38–53, fallout at 61"},
+      {"url":"https://80.lv/articles/using-unreal-engine-to-make-an-anime-inspired-stylized-fire-beam-vfx","title":"Rayane Saada · Fire beam breakdown","type":"guide","evidence":"inspected","at":"Outline masks and directional flow"},
+      {"url":"https://www.vfxapprentice.com/blog/how-to-draw-stylized-fire-flames","title":"Daniélle Viljoen · Stylized fire","type":"guide","evidence":"inspected","at":"Steps 1–3, taper and wind"},
+      {"url":"https://ntrs.nasa.gov/citations/19930016860","title":"NASA NTRS · Ground vortex, 19930016860","type":"paper","evidence":"description","at":"Abstract"}
+    ]
+  },
+  {
+    "ids": ["emberstock","emberwheel"],
+    "topic": "Two ideas from the fire submission",
+    "note": "PR 5 at cfa041ef supplied the choice to spend or save three blades and the reversal from pull to scatter. Its K2 blaze and K3 wheel became separate K3 and K4 studies. The original combat economy and lasting ground damage were omitted. Individual art credits remain unconfirmed.",
+    "sources": [
+      {"url":"https://github.com/amanter-Zthen/ZombieWorld_2.5D/pull/5","title":"ZombieWorld 2.5D · Contributor PR 5","type":"code","evidence":"lead","at":"cfa041ef, blazeKeys, blazeReturn and wheelKeys"},
+      {"url":"Arena/samples/emberstock.js","title":"Arena · PR 5 reserve adaptation","type":"local","evidence":"inspected","at":"Opening credit and variantPoses"},
+      {"url":"Arena/samples/emberwheel.js","title":"Arena · PR 5 wheel adaptation","type":"local","evidence":"inspected","at":"Opening credit, gather and zone"}
+    ]
+  },
+  {
+    "ids": ["emberstock"],
+    "topic": "Make the cost of each blade visible",
+    "recipe": {
+      "id": "emberstock",
+      "fit": "开刀后把三次追击存到身后。可以边打边消耗，也可以提前回斩释放余刃，取舍在分次追击和一次收束。",
+      "focus": "火焰凝刃、跟击和回斩",
+      "steps": [
+        "大弧挥过后把三把火刃错开留在背后",
+        "其他攻击确认命中时弹起一刃，转向后加速飞出",
+        "临近目标化火，回斩时一起释放余刃"
+      ],
+      "check": "每次出刃都能数清剩余数量，比较冲刺命中、打空和主动回斩。",
+      "revision": 0,
+      "features": [
+        [
+          "火源明确，火势从源头接到去向",
+          "keep",
+          "背上少一刃，空中多一道火迹，命中才把火交给目标。"
+        ],
+        [
+          "受击目标接火",
+          "add",
+          "飞刃临近时化火，目标被打到后接上燃烧。"
+        ],
+        [
+          "背刃随攻击逐把消耗",
+          "keep",
+          "三柄分开，弹起、转向再加速。剩余数量体现还能追击几次。"
+        ]
+      ]
+    },
+    "note": "The opening cut leaves three blades for 600 world ticks. The first confirmed hit of another attack, including a dash, spends one. Keep the remaining count legible behind the shoulder. The next press commits all that remain, even zero. Omit automatic acquisition and placed feathers.",
+    "sources": [
+      {"url":"https://www.warframe.com/en/game/warframes/baruuk","title":"Digital Extremes · Baruuk, Desolate Hands","type":"guide","evidence":"description","at":"Countable orbiting daggers"},
+      {"url":"https://www.leagueoflegends.com/en-us/champions/xayah/","title":"Riot · Xayah","type":"guide","evidence":"description","at":"Basic attack interaction"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/","title":"Riot · Clarity in League","type":"guide","evidence":"inspected","at":"Contrast at release"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · Stored blade rules","type":"local","evidence":"inspected","at":"emberStock and emberSpends"}
+    ]
+  },
+  {
+    "ids": ["emberstock"],
+    "topic": "A readable hilt and three distinct tips",
+    "note": "Keep the wrap dark, step the collar and pick out the brass guard and pommel. Contrast that cool silhouette with one hot channel along the edge. Space the three stored tips beyond the shoulder line so each can be counted against the moving body.",
+    "sources": [
+      {"url":"https://www.runjeetsingh.com/antiques/artworks/jian","title":"Runjeet Singh · Jian","type":"art","evidence":"inspected","at":"Two hilt photographs"},
+      {"url":"https://zachbrittonart.com/cinderbrand","title":"Zach Britton · Cinderbrand","type":"art","evidence":"inspected","at":"Concept and artist notes"},
+      {"url":"https://world.honorofkings.com/zlkdatasys/ip/hero/en/519.html","title":"Honor of Kings · Ao’yin","type":"guide","evidence":"description","at":"Official hero page"},
+      {"url":"https://world.honorofkings.com/zlkdatasys/ip/hero/en/image/20240701/17198281811101.jpg","title":"Honor of Kings · Ao’yin painting","type":"art","evidence":"inspected","at":"Shoulder and tip separation"}
+    ]
+  },
+  {
+    "ids": ["emberstock"],
+    "topic": "Curl on launch, accelerate into contact",
+    "note": "The clip studies separate bright departing points from the later peak on the target. Let the departing heel curl, pause briefly to aim and finish straight. On the street the sword arrives 55 ticks after the trigger. Its wake and body flame decay separately, with no extra counted hit.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/irelia/","title":"Riot · Irelia","type":"guide","evidence":"description","at":"R"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0039/ability_0039_R1.mp4","title":"Riot · Irelia ultimate","type":"footage","evidence":"frames","at":"Frames 26–41"},
+      {"url":"https://www.leagueoflegends.com/en-us/champions/kaisa/","title":"Riot · Kai’Sa","type":"guide","evidence":"description","at":"Q"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0145/ability_0145_Q1.mp4","title":"Riot · Kai’Sa missile volley","type":"footage","evidence":"frames","at":"Frames 13–33"},
+      {"url":"Arena/samples/edgecall.js","title":"Arena · Flight and ribbon comparison","type":"local","evidence":"inspected","at":"travel, flight, ribbons"}
+    ]
+  },
+  {
+    "ids": ["emberstock"],
+    "topic": "Load the return and cross once",
+    "note": "Hold the high draw until the front foot catches the body. Turn the edges together in a quick crossing and let the hands sink through the low point. Limit contact to one clipped ground sector. The wrapping flame and recoil remain harmless.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-gb/champions/riven/","title":"Riot · Riven","type":"guide","evidence":"description","at":"R"},
+      {"url":"https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Riven_5.jpg","title":"Riot · Dragonblade Riven splash","type":"art","evidence":"inspected","at":"Trailing heat"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0092/ability_0092_R1.mp4","title":"Riot · Riven ultimate","type":"footage","evidence":"frames","at":"Frames 145–170"},
+      {"url":"Arena/samples/emberstock.js","title":"Arena · Independent return cut","type":"local","evidence":"inspected","at":"returnPoses, plan.contact"}
+    ]
+  },
+  {
+    "ids": ["emberstock"],
+    "topic": "Let the trail outlive the grip",
+    "note": "Sample the hand and blade tip separately. Vary thickness and heat through the cut and delay the floor flame behind the return sheet. Let small hooks rise after the horizontal momentum fades. The cited marketplace motion and textures remain outside this study.",
+    "sources": [
+      {"url":"https://www.artstation.com/artwork/2xBq3J","title":"Guillermo Rossell · Twi-Finisher","type":"art","evidence":"description"},
+      {"url":"https://80.lv/articles/trail-impact-vfx-production","title":"Guillermo Rossell · Building a Trail VFX","type":"guide","evidence":"inspected","at":"Two attachment points"},
+      {"url":"https://joseestrada.artstation.com/projects/WKzkoG","title":"José Estrada · Furnace Blade","type":"art","evidence":"description","at":"Timed trail and floor emitter"},
+      {"url":"https://www.vfxapprentice.com/blog/how-to-draw-stylized-fire-flames","title":"Daniélle Viljoen · Stylized fire","type":"guide","evidence":"inspected","at":"Steps 2–5, asymmetric hooks"},
+      {"url":"https://unity.com/blog/real-time-fluid-simulation-fire-vfx-ignitement-breakdown","title":"Sørb · Ignitement breakdown","type":"guide","evidence":"inspected","at":"Transport, heat and extinction"}
+    ]
+  },
+  {
+    "ids": ["emberwheel"],
+    "topic": "Let the hand lead the weight",
+    "note": "Push off the rear foot, lift the opposite knee and sight the throw with the free arm. The shoulder turns before the high hand snaps forward at tick 46. The wheel follows four ticks later. Compress the front leg at landing without taking over the ordinary jump slot.",
+    "sources": [
+      {"url":"https://www.animationmentor.com/blog/tutorial-animate-a-jump-and-land/","title":"Jason Martinsen · Animate a Jump and Land","type":"guide","evidence":"inspected","at":"Takeoff and lead-leg compression"},
+      {"url":"Arena/samples/emberwheel.js","title":"Arena · Forward bound and throw","type":"local","evidence":"inspected","at":"takeoff, snap, lag, land"},
+      {"url":"Arena/content/intent.js","title":"Creator · Fire wheel direction","type":"local","evidence":"inspected","at":"fire"}
+    ]
+  },
+  {
+    "ids": ["emberwheel"],
+    "topic": "Gather inward, scatter on impact",
+    "note": "Draw curved tongues inward around a hollow eye. Only a moving wheel leaves a tail. At tick 60 the pull becomes one outward ground impact. Keep coals at the true landing point and let the print cool harmlessly. The Meteor comparison comes from its written description.",
+    "sources": [
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/wizard/active/meteor","title":"Blizzard · Meteor and Molten Impact","type":"guide","evidence":"description"},
+      {"url":"https://www.1mafx.com/blog/fire-projectile-vfx-breakdown","title":"1MAFX · Fire Projectile VFX","type":"guide","evidence":"inspected","at":"Core, trail and impact"},
+      {"url":"https://www.vfxapprentice.com/blog/how-to-draw-stylized-fire-flames","title":"Daniélle Viljoen · Stylized fire","type":"guide","evidence":"inspected","at":"Steps 3–5, gaps, curls and inner flow"},
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Travelling interior shapes"},
+      {"url":"Arena/samples/emberwheel.js","title":"Arena · Gather, crown and wake","type":"local","evidence":"inspected","at":"gather, crown, wake, zone"}
+    ]
+  },
+  {
+    "ids": ["sunfall"],
+    "topic": "Four advancing fronts from planted vents",
+    "note": "The K5 study connects Kiln, Emberwheel and Geyser. Stopping at the wheel keeps its local draw. Committing the last palm trades that pull for four successive fronts after impact. Ignite distinct fixed vents, overlapping their fading curls with the hotter center. The creator reserved further choreography.",
+    "sources": [
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Foreground curl and rising interior"},
+      {"url":"https://80.lv/articles/using-unreal-engine-to-make-an-anime-inspired-stylized-fire-beam-vfx","title":"Rayane Saada · Fire beam breakdown","type":"guide","evidence":"inspected","at":"Secondary sheets and central discharge"},
+      {"url":"Arena/samples/sunfall.js","title":"Arena · Wheel handoff and ground vents","type":"local","evidence":"inspected","at":"handback, vents, firstPass"},
+      {"url":"Coordination/Dispatch.md","title":"Creator · K5 fire direction","type":"local","evidence":"inspected","at":"Creator holds"}
+    ]
+  },
+  {
+    "ids": ["forgepalm"],
+    "topic": "Compress the heel, eject the flame",
+    "note": "The sampled Haymaker footprint opens quickly and then collapses. Keep the rush and straight punch intact, brace over the heel and vent through the palm. Run one widening front past the hand. The cooling wake is safe to cross. Omit the shield and damage bands.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/sett/","title":"Riot · Sett, Haymaker","type":"guide","evidence":"description","at":"W"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0875/ability_0875_W1.mp4","title":"Riot · Haymaker demonstration","type":"footage","evidence":"frames","at":"30 fps, opens at 0.70–0.90 s, collapses by 1.30 s"},
+      {"url":"Arena/samples/forgepalm.js","title":"Arena · Heel drive and moving front","type":"local","evidence":"inspected","at":"stations, ticks 50–63"}
+    ]
+  },
+  {
+    "ids": ["forgepalm"],
+    "topic": "A sideways curl that turns upward",
+    "note": "Let the hot interior follow the broken red edge. Leave unequal C-shaped gaps and nest a small hook on a larger fold. Turn the curl sideways while the hand drives it and let buoyancy take over once the feed ends.",
+    "sources": [
+      {"url":"https://www.vfxapprentice.com/blog/how-to-draw-stylized-fire-flames","title":"Daniélle Viljoen · Stylized fire","type":"guide","evidence":"inspected","at":"Steps 3–5, hooks and interior lines"},
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Column and front curl"}
+    ]
+  },
+  {
+    "ids": ["firebrand"],
+    "topic": "A split across both flanks",
+    "note": "After the rush and punch, raise one compressed coal and hinge sharply at the hips. Its halves scrape outward from one landing point at tick 54. Both moving lips share a hit through tick 67. The tracks cool behind them. Omit a second detonation down the original line.",
+    "sources": [
+      {"url":"https://www.acefitness.org/resources/everyone/exercise-library/182/overhead-slams/","title":"ACE · Overhead Slams","type":"guide","evidence":"inspected","at":"Extension and hip hinge"},
+      {"url":"https://heroes-site-production-eks-prod-use1-01.heroesofthestorm.blizzard.com/en-us/heroes/ragnaros/","title":"Blizzard · Ragnaros, Living Meteor","type":"guide","evidence":"description"},
+      {"url":"https://www.warframe.com/en/game/warframes/nezha","title":"Digital Extremes · Nezha, Fire Walker","type":"guide","evidence":"description","at":"Trail comparison"},
+      {"url":"https://www.mobafire.com/league-of-legends/forum/news/vel-koz-revealed-27305","title":"MOBAFire · Vel’Koz reveal archive","type":"guide","evidence":"description","at":"Perpendicular split and line detonation"},
+      {"url":"Arena/samples/firebrand.js","title":"Arena · Clinker and paired sweeps","type":"local","evidence":"inspected","at":"path, throwAt, contact"}
+    ]
+  },
+  {
+    "ids": ["firebrand"],
+    "topic": "Give the ground scrape time to turn",
+    "note": "Hold the first horizontal impulse low and align the scorch with contact before the flame rises. Carry the hotter fold inside a torn outer curl. The review recorded the artists’ written accounts. Its silhouette plate remains a viewing lead.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/simon-trumpler-vfx-sketchbook/4177?page=18","title":"Simon Trümpler · VFX Sketchbook","type":"guide","evidence":"inspected","at":"Page 18, post 354"},
+      {"url":"https://80.lv/articles/creating-realistic-vfx-in-ue4","title":"Yanni Tripolitis · Realistic VFX in UE4","type":"guide","evidence":"inspected","at":"Horizontal impulse into rising burn"},
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Hot inner fold"},
+      {"url":"https://genkosha.pictures/wp-content/uploads/2019/09/007.jpg","title":"Kazunori Ozawa · Silhouette plate","type":"art","evidence":"lead","at":"007.jpg"}
+    ]
+  },
+  {
+    "ids": ["firedance"],
+    "topic": "A kick that gives up the landing",
+    "note": "Fold the hip, extend the leg and bring both palms together before the reversal. The cast checks the landing while the fighter recoils and the front rolls on. The backward displacement should read even with flame hidden. A rear wall can shorten the escape.",
+    "sources": [
+      {"url":"https://www.jssm.org/researchjssm-10-31.xml.xml","title":"Kim et al. · Kicking mechanics","type":"paper","evidence":"inspected","at":"Introduction"},
+      {"url":"https://www.ssbwiki.com/Arcfire","title":"SmashWiki · Arcfire","type":"guide","evidence":"description","at":"Air-to-ground transition"},
+      {"url":"https://note.com/elleair104/n/n940eaad5632d","title":"elleair104 · Aerial fireball spacing","type":"guide","evidence":"description"},
+      {"url":"https://news.blizzard.com/en-gb/article/22642609/new-hero-first-look-ashe","title":"Blizzard · Ashe and Coach Gun","type":"guide","evidence":"description","at":"Repositioning with recoil"},
+      {"url":"Arena/samples/firedance.js","title":"Arena · Kick, brake and retreat","type":"local","evidence":"inspected","at":"join, launch, land"}
+    ]
+  },
+  {
+    "ids": ["firedance"],
+    "topic": "Separate the landing flare from the roll",
+    "note": "The first footprint spreads from tick 58. A second group moves forward from tick 68 while the body retreats. Cut the supply early, keep a hollow below the hooked crest and turn the spent material dark. Keep the bright edge aligned with the remaining threat.",
+    "sources": [
+      {"url":"https://www.vfxapprentice.com/blog/how-to-draw-stylized-fire-flames","title":"Daniélle Viljoen · Stylized fire","type":"guide","evidence":"inspected","at":"Steps 2–4, hollow under the hook"},
+      {"url":"https://unity.com/blog/real-time-fluid-simulation-fire-vfx-ignitement-breakdown","title":"Sørb · Ignitement breakdown","type":"guide","evidence":"inspected","at":"Simulation and lighting"},
+      {"url":"https://stephanieandersonvfx.wordpress.com/2020/06/27/fire-beam/","title":"Steph Anderson · Fire Beam","type":"guide","evidence":"inspected","at":"Launch, beam and impact"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/","title":"Riot · Clarity in League","type":"guide","evidence":"inspected","at":"Facing and projectile boundaries"},
+      {"url":"Arena/samples/firedance.js","title":"Arena · Two active footprints","type":"local","evidence":"inspected","at":"flare, roll, zones"}
+    ]
+  },
+  {
+    "ids": ["emberwake"],
+    "topic": "Leave one crossing hot behind the vault",
+    "note": "Separate toe-off, throw and landing. The folding wrist lets the coals lag behind the jump. Keep one visible crack fixed at the crossing between the low burn at ticks 69–78 and the larger lift at 98–113. Only that compact site can ignite twice.",
+    "sources": [
+      {"url":"https://kr.diablo3.blizzard.com/en-gb/class/demon-hunter/active/vault","title":"Blizzard · Vault, Trail of Cinders","type":"guide","evidence":"description"},
+      {"url":"https://www.warframe.com/en/game/warframes/nezha","title":"Digital Extremes · Nezha, Fire Walker","type":"guide","evidence":"description","at":"Danger left on a travelled path"},
+      {"url":"https://www.youtube.com/watch?v=mMLm-PJ8rWM","title":"Grinding Gear Games · Flame Dash and Magma Orb","type":"footage","evidence":"description","at":"Path and landing comparison"},
+      {"url":"https://80.lv/articles/insight-into-character-action-animation","title":"Iona Dolidze · Character action animation","type":"guide","evidence":"inspected","at":"Jump Animations and When an Object Is Involved"},
+      {"url":"Arena/samples/emberwake.js","title":"Arena · Stationary coal bed","type":"local","evidence":"inspected","at":"site, first, second"}
+    ]
+  },
+  {
+    "ids": ["emberwake"],
+    "topic": "Split the hook in front of the feet",
+    "note": "Lift the hot fold through a rounded back sheet. Break the hooked lip in front of the feet while keeping the head readable as the jumper passes. Attach the rising flame to a body only after a confirmed contact. Leave spent coals on the ground.",
+    "sources": [
+      {"url":"https://genkosha.pictures/movie/19091027631","title":"Kazunori Ozawa · Drawing a fire column","type":"guide","evidence":"inspected","at":"Interior heat and foreground curl"},
+      {"url":"https://www.vfxapprentice.com/blog/how-to-draw-stylized-fire-flames","title":"Daniélle Viljoen · Stylized fire","type":"guide","evidence":"inspected","at":"C and hook shapes"},
+      {"url":"Arena/samples/cinder.js","title":"Arena · Confirmed ignition","type":"local","evidence":"inspected","at":"burning"}
+    ]
+  },
+  {
+    "ids": ["kiln","updraft"],
+    "topic": "From the basic spray to two palms",
+    "note": "Use the K1 spray as a posture comparison. Its mirrored casting study compresses the elbow, holds the rear hand back and lets the wrist fall after release. Kiln brings two hands to one source and Updraft tips that source downward. Keep the independent K1 input intact.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library, CC0","type":"data","evidence":"frames","at":"30 Hz, Spell_Simple_Enter 0–16, Shoot 0–15, Exit 0–13"},
+      {"url":"Arena/samples/catalog.js","title":"Arena · Basic fire binding","type":"local","evidence":"inspected","at":"M-0010, visual.spray"},
+      {"url":"Arena/samples/kiln.js","title":"Arena · Palm source","type":"local","evidence":"inspected","at":"palmFire"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "City 07 fire trials and input order",
+    "note": "The archived dash, sweep and spray produce a turning wall. Swap the first two actions and the dash extends behind a widening wing. Compare the hollow center with the forward impulse. These tapes document historical controls and contact timing, outside the current approval queue.",
+    "sources": [
+      {"url":"Lab/README.md","title":"Lab · City 07 fire trials","type":"local","evidence":"inspected","at":"Repeated trials"},
+      {"url":"TestRecords/C07-f9bcca5e5d5e-fire.json","title":"City 07 · Fire 1","type":"local","evidence":"inspected","at":"Sequential contact and cooldown"},
+      {"url":"TestRecords/C07-69928ea5dd66-focus.json","title":"City 07 · Fire 2","type":"local","evidence":"inspected","at":"Focus deadline and contact"},
+      {"url":"TestRecords/C07-4d9ff91dd99b-wing.json","title":"City 07 · Fire 3","type":"local","evidence":"inspected","at":"Wing and wall comparison"},
+      {"url":"Arena/samples/catalog.js","title":"Arena · Legacy outcomes","type":"local","evidence":"inspected","at":"vortex, wings, ember"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Movement before the legacy fire cast",
+    "note": "The archived controller normalizes diagonal travel and snapshots movement direction on each press. Compare the top-down example for steering and the side-view example only for its independent stopping force. The historical review inspected source without running those projects.",
+    "sources": [
+      {"url":"https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html","title":"Godot · 2D movement","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/godotengine/godot-demo-projects/blob/master/2d/dodge_the_creeps/player.gd","title":"Godot demos · Normalized movement","type":"code","evidence":"inspected","at":"player.gd, e2d3e87b"},
+      {"url":"https://github.com/godotengine/godot-demo-projects/blob/master/2d/kinematic_character/player/player.gd","title":"Godot demos · Braking force","type":"code","evidence":"inspected","at":"player.gd, 90afcc92"},
+      {"url":"https://github.com/godotengine/godot-demo-projects/blob/master/LICENSE.md","title":"Godot demos · MIT license","type":"guide","evidence":"description"},
+      {"url":"Lab/README.md","title":"Lab · Controller evidence","type":"local","evidence":"inspected","at":"Supporting evidence"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Commit the dash before the fire input",
+    "note": "The early fire fixture used a committed dash, normalized diagonal movement and aim taken from movement direction. The controller comparison explains that older direction lock. Guided skills define their own steering windows.",
+    "sources": [
+      {"url":"https://github.com/CodingQuests/godot-top-down-controller","title":"CodingQuests · Top-down controller","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/CodingQuests/godot-top-down-controller/blob/main/scripts/Player.gd","title":"CodingQuests · Player controller","type":"code","evidence":"inspected","at":"Player.gd, de288226"},
+      {"url":"https://github.com/CodingQuests/godot-top-down-controller/blob/main/LICENSE","title":"CodingQuests · Controller MIT license","type":"guide","evidence":"description"},
+      {"url":"Lab/README.md","title":"Lab · Fire controller","type":"local","evidence":"inspected","at":"Fixed baseline"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Keep combat contact separate from feedback",
+    "note": "The early fire test separated the hit decision from camera motion and visual pulses. The controller and attack script supplied a code comparison. The public record preserves the earlier source revision. Its camera and focus timings belong to that trial.",
+    "sources": [
+      {"url":"https://github.com/CodingQuests/godot-game-feel-lab","title":"CodingQuests · Game feel lab","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/CodingQuests/godot-game-feel-lab/blob/main/scripts/game_feel.gd","title":"CodingQuests · Impact controller","type":"code","evidence":"inspected","at":"game_feel.gd, 0b0f20c8"},
+      {"url":"https://github.com/CodingQuests/godot-game-feel-lab/blob/main/scripts/player.gd","title":"CodingQuests · Attack script","type":"code","evidence":"inspected","at":"player.gd"},
+      {"url":"https://github.com/CodingQuests/godot-game-feel-lab/blob/main/LICENSE","title":"CodingQuests · Game feel lab MIT license","type":"guide","evidence":"description"},
+      {"url":"Lab/README.md","title":"Lab · Impact feedback","type":"local","evidence":"inspected","at":"Supporting evidence"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "A fixed clock for two fire paths",
+    "note": "The original controller counted the third press on an unscaled input clock while the scene slowed. Compare how action order selects two exits from the same inputs. The interviews concern path design. The historical fixture supplies the actual 120-step deadline.",
+    "sources": [
+      {"url":"https://gafferongames.com/post/fix_your_timestep/","title":"Glenn Fiedler · Fix Your Timestep","type":"guide","evidence":"inspected"},
+      {"url":"https://blog.playstation.com/?p=191009","title":"Pierre Tarno · Combat paths","type":"guide","evidence":"description"},
+      {"url":"https://mollielpatterson.com/jean-maxime-moris-remember-me/","title":"Jean-Maxime Moris · Combo authoring","type":"guide","evidence":"description"},
+      {"url":"Lab/README.md","title":"Lab · Fire input timing","type":"local","evidence":"inspected","at":"Repeated trials"}
+    ]
+  }
+]

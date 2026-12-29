@@ -1,5 +1,7 @@
 .mo-deck { font-variant-numeric: tabular-nums; }
-.mo-heading { margin-bottom: 8px; }
+.mo-heading { margin-bottom: 8px; flex-wrap: wrap; }
+.mo-heading .choice { padding-inline: 8px; }
+.mo-deck .choice[aria-pressed="true"] { color: var(--mint); border-color: var(--mint); background: #70ffd215; }
 .mo-deck :is(button, select), .mo-paths :is(button, input), .mo-ledger summary {
   min-height: 44px;
   min-width: 44px;

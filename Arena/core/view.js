@@ -180,24 +180,18 @@
     return {body,pose,tick};
   }
 
-  function mannequin(c, p, a, m, tick, join) {
+  function mannequin(c, p, a, m, tick, join, visible) {
     const frame = rigFrame(p,a,m,tick,join);
-    MannequinPoses.draw(c, frame.body, frame.pose, frame.tick);
+    MannequinPoses.draw(c, frame.body, frame.pose, frame.tick, visible);
   }
 
   // Attachments on the physical rig use the same gait, age and transition
-  // as the visible actor. Mirror Kinetics' final camera-facing hand opening
-  // here because sampleBody returns the joint targets before that adjustment.
+  // as the visible actor, including the camera-facing hand opening.
   A.nativePose = (p,action,tick,join) => {
     const m = action && motion(action.motionId);
     const frame = rigFrame(p,action,m,tick,join);
-    const {q,weight} = MannequinPoses.sampleBody(frame.body,frame.pose,frame.tick);
     const n = Math.hypot(p.fx,p.fy), dx = n ? p.fx/n : 1, dy = n ? p.fy/n : 0;
-    const open = (dy<0 ? 5 : 2)*Math.abs(dy)*weight, id = frame.pose?.id;
-    if (['slam','punch','uppercut','sweep'].includes(id)) q[9] += open*unit((q[10]-10)/10);
-    if (id === 'slam') q[12] -= open*unit((q[13]-10)/10);
-    if (id === 'slide' || id === 'kick') q[15] += open*unit((q[16]-10)/10);
-    if (id === 'slide') q[18] -= open*unit((q[19]-10)/10);
+    const q=MannequinPoses.visiblePose(frame.body,frame.pose,frame.tick,dy);
     return {q,dx,dy,native:1};
   };
 
@@ -210,7 +204,6 @@
     const dx = p.dx || 0, dy = p.dy || 0;
     const air = Math.sqrt(unit(p.z / 32));
     const recoil = unit(p.flash / 23), land = unit(p.recover / 14);
-    const give = Math.sin((1 - land) * 1.4 * Math.PI + .4) * land;
     const pivot = 18 * air;
     // Only the upper body vibrates. Keep the base at its collision point,
     // and the phase on the simulation clock so paused redraws agree.
@@ -225,11 +218,30 @@
       c.translate(0, p.bury);
     }
     c.translate(p.x+(p.reaction?.bind?.shiver || 0), p.y - p.z - pivot);
-    // Idle spring pivots around the fixed base. No world displacement or
-    // change to projectile aim. The impact pose takes full control on hit.
     const sway = p.control ? 0 : .052 * Math.sin(tick * .066 + p.x * .025) * (1 - unit(air + recoil + land));
-    c.rotate(sway + shiver + dx * (.55 * air + .21 * recoil - .23 * give));
-    c.scale(1 + .13 * give, 1 - .24 * give - dy * .08 * recoil);
+    // A pin, vine or suspension owns the whole silhouette, including the
+    // authored flash-to-lean ratio while the rocks cover the pedestal.
+    const held = p.control || p.bury > 0 || track?.id === 'stratalift';
+    // Unstruck rows use one Lab pass. A shallow shear keeps the bottom
+    // horizontal as the post sways, with no moving-part clip per target.
+    if (!held && !p.z && !p.flash && !p.recover && !shiver) {
+      c.transform(1, 0, -sway, 1, 0, 0);
+      Figure.target(c, {x:0, y:0, flash:0, dx, dy});
+      c.restore();
+      return;
+    }
+    const ramp = x => { const u = unit(x); return u * u * (3 - 2 * u); };
+    const clearance = ramp(p.z / 18);
+    const pitch = clearance * (.36 + .32 * air - .26 * ramp(p.vz / 3) - .48 * ramp(-p.vz / 2));
+    if (held) {
+      const give = Math.sin((1 - land) * 1.4 * Math.PI + .4) * land;
+      c.rotate(sway + shiver + dx * (.55 * air + .21 * recoil - .23 * give));
+      c.scale(1 + .13 * give, 1 - .24 * give - dy * .08 * recoil);
+    } else {
+      // The base trails the chest on launch, swings through at the apex
+      // and comes level before contact. The arc itself belongs to the street.
+      c.rotate(dx * pitch);
+    }
     if (p.z > 0 && p.roll) {
       // The figure's center sits 18 px above its base. Keep the ordinary
       // recoil pivot intact so starting or ending a spin cannot shift it.
@@ -237,7 +249,49 @@
       c.rotate(p.roll);
       c.translate(0, 18 - pivot);
     }
-    Figure.target(c, {x:0, y:pivot, flash:p.flash, dx, dy});
+    if (held) {
+      Figure.target(c, {x:0, y:pivot, flash:p.flash, dx, dy});
+      c.restore();
+      return;
+    }
+    c.translate(0, pivot);
+    // Contact drives the plate first. Its upper edge follows a few ticks
+    // later, then unwinds while the street is still spending the push.
+    const age = 23 - p.flash, down = 14 - p.recover;
+    const hit = .5 * recoil + .55 * ramp(age / 3) * ramp((17 - age) / 13);
+    const lag = .12 * recoil + .88 * ramp((age - 1) / 5) * ramp((18 - age) / 12);
+    // The foot reaches down, the post compresses, then the head catches up.
+    // A grounded stop needs less compression than a landing.
+    const weight = p.reaction?.hang === 0 ? .48 : 1;
+    const brace = p.z ? ramp(-p.vz / .9) * (1 - clearance) : weight * ramp((4 - down) / 4);
+    const load = weight * ramp(down / 3) * ramp((9 - down) / 6);
+    const fold = weight * ramp(down / 5) * ramp((12 - down) / 7);
+    const rebound = weight * ramp((down - 5) / 4) * ramp((14 - down) / 5);
+    const lean = (p.z ? 0 : sway) + shiver, flex = hit * (1 - .55 * air);
+    // In a depth lane the same pitch shortens or extends the visible post.
+    const depth = dy * (flex + pitch - .3 * brace - .2 * fold);
+    const x = 19 * lean + dx * (10 * flex - 1.6 * brace - 3 * load + 1.2 * rebound);
+    const y = -19 + 2.7 * dx * dx * flex * flex + 5.2 * depth + 6.5 * load - 1.4 * rebound;
+    const angle = lean + dx * (.46 * lag * (1 - .6 * air) - .17 * brace - .31 * fold + .07 * rebound);
+
+    // Keep the Lab pedestal level on its ground mark. Once aloft the
+    // separate street shadow already marks the real landing point.
+    const ink = '#0d1b26';
+    function foot(x,y,w,h,color) {
+      c.fillStyle = color;
+      c.beginPath(); c.ellipse(x,y,w,h,0,0,TAU); c.fill();
+    }
+    if (!p.z) foot(2,1,17,6,'#07121a99');
+    foot(0,0,12,4,ink); foot(0,-2,12,4,'#596473'); foot(0,-4,12,4,'#293943');
+    c.beginPath(); c.moveTo(0,-4); c.quadraticCurveTo(.28*x,(y-4)*.5,x,y);
+    c.strokeStyle = ink; c.lineWidth = 6; c.stroke();
+    c.strokeStyle = '#94a6a8'; c.lineWidth = 2; c.stroke();
+    // Reuse the original crossbar, rings, face and flash as a single rigid
+    // assembly. The plate centre sits 19 px above the Lab target's origin.
+    c.translate(x,y); c.rotate(angle);
+    c.scale(1 + .045 * load + .05 * depth, 1 - .09 * load - .09 * depth);
+    c.beginPath(); c.rect(-15,-24,30,34); c.clip();
+    Figure.target(c, {x:0, y:19, flash:p.flash, dx:0, dy:0});
     c.restore();
   }
 
@@ -327,23 +381,37 @@
     c.restore();
   }
 
+  // Use the same reach-limited hand as the actor, including the camera-facing
+  // opening. Isolated scrubs have no live track and sample the active pose.
+  function castPalm(p, a) {
+    const pose = p.bodyFrame?.pose ?? A.nativePose(p, a, a.age);
+    if (A.performance?.hand) {
+      const palm = A.performance.hand(p, {guardPose:pose});
+      return {x:palm.x - p.x, y:palm.y - p.y + p.z};
+    }
+    // The core-only viewer loads the native rig without scripted performances.
+    const [side, along, up] = MannequinPoses.solveBody(pose.q).rh.end;
+    return {x:pose.dx * along - pose.dy * side, y:.53 * pose.dx * side + .56 * pose.dy * along - up};
+  }
+
   // The short jet keeps a hot core between the palm and the lane's actual end.
-  function jet(c, a, s) {
+  function jet(c, p, a, s) {
     const {reach:r, width:w, dx, dy} = s;
-    const hand = Math.min(18, r * .68);
-    const length = r - hand;
-    c.translate(0, -20); c.rotate(Math.atan2(dy, dx));
+    const palm = castPalm(p, a);
+    const vx = r * dx - palm.x, vy = r * dy - 20 - palm.y;
+    const length = Math.hypot(vx, vy);
+    c.translate(palm.x, palm.y); c.rotate(Math.atan2(vy, vx));
     const bend = Math.sin(a.age * .39) * w * .45;
     for (const [scale, color] of [[1.45,'#ff4c1839'],[1,'#fe5316'],[.71,'#ffa52d'],[.33,'#fff4ae']]) {
-      blade(c, hand - 3, 0, r, 0, bend, w * 1.75 * scale, color);
+      blade(c, 0, 0, length, 0, bend, w * 1.75 * scale, color);
     }
     for (let i = 0; i < 9; i++) {
       const t = (i * .618 + a.age * .048) % 1;
-      const x = hand + length * t, y = Math.sin(i * 2.3 + a.age * .31) * w * .48;
-      const end = Math.min(r, x + 6 + 12 * t);
+      const x = length * t, y = Math.sin(i * 2.3 + a.age * .31) * w * .48;
+      const end = Math.min(length, x + 6 + 12 * t);
       blade(c, x, y, end, y * 1.85, y * .48, 2.8, i % 3 ? '#ff7615' : '#ffe678');
     }
-    glow(c, hand + length * .5, 0, Math.min(22, r), '#ff5a10', .38);
+    glow(c, length * .5, 0, Math.min(22, r), '#ff5a10', .38);
   }
 
   // Flame spines follow the contact front in ground space. Only the curls and
@@ -429,8 +497,7 @@
   function discharge(c, p, a, m, s) {
     const follow = m.role === 'storm';
     if (follow && (!s.targetId || !a.link?.targets?.includes(s.targetId))) return;
-    const hand = Math.min(20, s.reach * .62);
-    const x = hand * s.dx, y = hand * s.dy * .56 - 21;
+    const {x, y} = castPalm(p, a);
     const tx = s.targetId ? s.tx - p.x : s.dx * s.reach;
     const ty = s.targetId ? s.ty - s.tz - p.y + p.z : s.dy * s.reach - 20;
     const dx = tx - x, dy = ty - y, length = Math.hypot(dx, dy);
@@ -549,7 +616,7 @@
         if (behind === (shape.dy < -.35)) {
           if (electric) discharge(c, p, a, m, shape);
           else if (m.role === 'gust') gust(c, shape, u);
-          else jet(c, a, shape);
+          else jet(c, p, a, shape);
         }
       } else if (o.fire) {
         if (m.role === 'wall' || behind === (a.dy < -.35)) fire(c, a, m, shape, u, behind);
@@ -624,7 +691,7 @@
     if (!sequence && a && showTrail) trail(c, p, a, m, tick, join);
     if (a) layer(true);
     if (sequence) A.performance.draw(c, p, sequence);
-    else mannequin(c, p, a, m, tick, join);
+    else mannequin(c, p, a, m, tick, join, p.bodyFrame?.pose);
     if (a) layer(false);
   }
 
@@ -712,6 +779,16 @@
       ? {...s.idleReturn,worldTick:s.tick} : null;
   }
 
+  // Headless fixtures may load only the simulation. Keep render history
+  // separate from the snapshots and bridges used for combat and tapes.
+  if (A.makeBodyMotion) A.bodyMotion=A.makeBodyMotion(s=>{
+    const p=projected(s.player), sequence=s.sequence || returnPose(s,p,s.guided);
+    if (sequence) return A.performance.frame(p,sequence);
+    if (!s.action && !p.z && !s.move.x && !s.move.y && (p.vx || p.vy))
+      return A.nativePose({...p,vx:0,vy:0},null,s.tick);
+    return A.nativePose(p,s.action,s.tick,s.guided && study(s.action));
+  });
+
   // Persistent equipment follows the genuine walking or attacking body.
   // This sample belongs only to the two visual passes of this draw call.
   function equipment(s,p,id,item,from,guided) {
@@ -719,8 +796,8 @@
     if(!cut)return;
     const t=60+(s.tick-item.since)%60, d=A.sequence.rootAt(cut,t).x-cut.x[0][1];
     const pose=s.sequence || from;
-    const guardPose=pose ? A.performance.frame(p,pose) :
-      A.nativePose(p,s.action,s.tick,guided && study(s.action));
+    const guardPose=p.bodyFrame?.pose ?? (pose ? A.performance.frame(p,pose) :
+      A.nativePose(p,s.action,s.tick,guided && study(s.action)));
     const {dx,dy}=guardPose;
     const sequence={id,t,dx,dy,guard:true,guardPose,trial:true,live:true,castId:item.castId,
       originX:p.x-d*dx,originY:p.y-d*dy,corrections:[],confirmedTargets:[],
@@ -800,7 +877,10 @@
     const visible = f => !guided || s.practiceId || s.sequence?.live || f.type==='immune' ||
       s.tails?.some(t=>t.sequence.live && t.sequence.id===f.routeId) ||
       A.joins.read(f.routeId || reviewId)?.effects.includes(f.type==='dust'?'trail':f.type) !== false;
-    const player = projected(s.player), actors = [...s.targets.map(projected), player];
+    const shown=A.bodyMotion?.read(s);
+    const player = shown ? {...projected(s.player)} : projected(s.player);
+    if (shown) Object.defineProperty(player,'bodyFrame',{value:shown});
+    const actors = [...s.targets.map(projected), player];
     const caught = art?.element==='E-07' && s.sequence.gather?.targets;
     const charge = caught?.length && !reducedMotion?.matches ?
       new Map(caught.map(t=>[t.targetId,unit(t.strength)])) : null;
@@ -827,6 +907,7 @@
     // A branch or current may curl around the target as well as the player.
     // Put the back pass under both bodies, leaving legacy wind at player depth.
     const from=returnPose(s,player,guided);
+    if (from && shown) from.guardPose=shown.pose;
     // Each family paints its own equipment during a cast. Other active
     // equipment still follows the visible pose, including across families.
     const family=art?.parent || s.sequence?.id;
@@ -903,19 +984,124 @@
     }
   }
 
+  // Rehearse real inputs in a disposable street. Route clips use their
+  // original catalog path, independent of the current character's unlocks.
+  const familyOf=m=>A.catalog.abilities.find(row=>row.outcomes.includes(m.role));
+  const routeOf=m=>A.catalog.routes.find(row=>row.outcome===m.role);
+  A.hasHandoffPreview=m=>!!familyOf(m) || !!routeOf(m) ||
+    m.visualId==='city-target' || ['idle','walk','turn'].includes(m.role);
+  A.previewHandoff = motionId => {
+    const m=motion(motionId);
+    if (!m || !A.hasHandoffPreview(m)) return null;
+    const reaction=m.visualId==='city-target', route=routeOf(m);
+    const aimed=m.role==='bolt' || m.role==='storm';
+    const demo=reaction ? motion(m.role==='recoil'?'motion.punch':'motion.kick') : m;
+    const family=familyOf(demo), keys=route?.path ?? (family?[family.id]:[]);
+    const weights=Object.fromEntries((family?.outcomes||[]).map(id=>[id,Number(id===demo.role)]));
+    const slots=[...new Set([...A.catalog.policy.slots,...keys])];
+    const guided=!route && family?.kind!=='element';
+    const game=A.create({mapId:'open-lane',config:{mode:'free',guided,focus:false,
+      slots:guided ? slots : [...new Set([...keys,...slots])].slice(0,3),weights,
+      ...(route?{routes:{[route.id]:true}}:{})}});
+    const inputs=keys.map(k=>game.config.slots.indexOf(k));
+    const entry=reaction ? 12 : 54;
+    let release=entry+(keys.length?demo.duration:0);
+    function reset(){
+      game.reset();
+      for(const target of [...game.state.targets])game.remove(target.id);
+      if(reaction)game.place(game.state.player.x+31,game.state.player.y);
+    }
+    reset();
+    // Learn the entry beat from the actual opener cancels once. Rewinding
+    // and changing preview speed must not insert a second action.
+    if(route){
+      for(const i of inputs)game.press(i);
+      const limit=keys.length*A.catalog.policy.window;
+      while(game.state.clock<limit && game.state.action?.motionId!==m.id)game.step();
+      if(game.state.action?.motionId!==m.id)return null;
+      release+=game.state.clock-1;
+      reset();
+    }
+    const duration=release+46;
+    function seek(tick) {
+      const end=Math.max(0,Math.min(duration,Math.round(tick)));
+      if(!Number.isFinite(end)) throw new RangeError('无效的动作预览时间');
+      if(game.state.clock>end)reset();
+      while(game.state.clock<end){
+        const t=game.state.clock;
+        if(!reaction){
+          if(t===0)game.move(1,0);
+          if(t===24)game.move(0,-1);
+          if(t===42)game.move(1,0);
+          if(t===release)game.move(-1,0);
+          if(t===release+27)game.move(0,0);
+        }
+        if(t===entry){
+          if(aimed)game.place(game.state.player.x+49,game.state.player.y);
+          for(const i of inputs)game.press(i);
+        }
+        game.step();
+      }
+      return game.state;
+    }
+    function draw(canvas,tick,bare=false) {
+      const s=seek(tick),p={...projected(s.player),bodyFrame:A.bodyMotion?.read(s)};
+      const c=canvas.getContext('2d'),{width:w,height:h}=canvas;
+      const scale=Math.min(w/(reaction||aimed?146:113),h/(92+Math.max(m.height||0,route?.path.includes('jump')?51:0)));
+      const x=w/2-(reaction||aimed?26*scale:0),y=h-20*scale;
+      c.save();c.setTransform(1,0,0,1,0,0);c.lineCap='round';c.lineJoin='round';
+      previewFloor(c,w,h,y,p.x*scale);
+      c.translate(x-p.x*scale,y-p.y*scale);c.scale(scale,scale);
+      c.fillStyle='#96c1ca52';
+      for(let row=Math.floor(p.y/10)-4;row<=p.y/10+2;row++)
+        for(let i=Math.floor(p.x/10)-7;i<=p.x/10+11;i++) c.fillRect(i*10,row*10,1,.7);
+      anchor(c,p);
+      if(s.targets.length)dummy(c,s.targets[0],s.tick);
+      if(bare)mannequin(c,p,s.action,s.action && motion(s.action.motionId),s.tick,
+        guided && study(s.action),p.bodyFrame?.pose);
+      else actor(c,p,s.action,s.tick,s.shape,guided);
+      c.restore();
+    }
+    return {duration,seek,draw};
+  };
+
+  // Sample established support and an actual reversal from the street.
+  // Cached loops belong to the viewer and do not touch the player's tape.
+  const gaitLoops=new Map();
+  A.previewTicks=m=>A.stride?.cycle && ['walk','turn'].includes(m.role)
+    ? A.stride.cycle*(m.role==='turn'?2:1) : m.duration;
+  function groundLoop(m,t) {
+    if (!gaitLoops.has(m.id)) {
+      const g=A.create({mapId:'open-lane',config:{mode:'free',focus:false,guided:true}});
+      for(const target of [...g.state.targets])g.remove(target.id);
+      const frames=[],cycle=A.stride.cycle, turn=m.role==='turn';
+      g.move(1,0);g.step(cycle*2);
+      const x=g.state.player.x;
+      for(let i=0;i<A.previewTicks(m);i++) {
+        const s=g.state, p=s.player;
+        frames.push({x:p.x-x,fx:p.fx,fy:p.fy,pose:A.bodyMotion.read(s).pose});
+        if(turn && i%cycle===0)g.move(i===0?-1:1,0);
+        g.step();
+      }
+      gaitLoops.set(m.id,frames);
+    }
+    const frames=gaitLoops.get(m.id);
+    return frames[t%frames.length];
+  }
+
   // Scrubbing samples one isolated move. Directed travel is shown in profile.
   // Target reactions exercise the same projection and renderer as live targets.
-  A.preview = (canvas, motionId, phase) => {
+  A.preview = (canvas, motionId, phase, bare=false) => {
     const m = motion(motionId);
     if (!m) throw new RangeError('未知动作 ' + motionId);
     const c = canvas.getContext('2d'), {width, height} = canvas;
-    const u = unit(phase), t = Math.round(u * m.duration);
+    const u = unit(phase), t = Math.round(u * A.previewTicks(m));
     const o = previews.get(motionId);
     const target = m.visualId === 'city-target';
     // Only the isolated storm study has a reference mark for the earlier gust.
     const mark = m.role === 'storm' ? Math.min(68, o.hit.reach * .8) : 0;
     const p = A.entity('preview', 0, 0, 10, target ? 'target' : 'player');
-    let action = null, hit = null, distance = m.distance, lift = m.height;
+    let action = null, hit = null, distance = m.distance, lift = m.height, floorTravel=0;
     if (o) {
       const inherited = m.role === 'ram' ? motion('motion.jump') : null;
       const startZ = inherited ? A.motionSample(inherited, inherited.cancel).z : m.role === 'slam' ? m.height : 0;
@@ -934,15 +1120,26 @@
       }
     } else if (target) {
       p.dx = 1; p.dy = 0;
-      if (m.role === 'recoil') p.flash = 23 - t;
+      if (m.role === 'recoil') {
+        p.flash = 23 - t;
+        p.reaction = {hang:0};
+        if (t === m.duration) p.recover = motion('motion.recover').duration;
+      }
       if (m.role === 'fall') {
         lift = 37;
         p.z = lift * (1 - u * u);
+        p.vz = p.z - lift * (1 - Math.max(0, u - 1 / m.duration) ** 2);
+        if (!p.z) p.recover = motion('motion.recover').duration;
       }
-      if (m.role === 'recover') p.recover = 14 - t;
+      if (m.role === 'recover') p.recover = m.duration - t;
+    } else if (A.bodyMotion && A.stride?.cycle && (m.role==='walk' || m.role==='turn')) {
+      const frame=groundLoop(m,t);
+      p.fx=frame.fx; p.fy=frame.fy;
+      p.bodyFrame={pose:frame.pose};
+      floorTravel=frame.x;
     } else if (m.role === 'walk') {
       p.vx = A.catalog.policy.stepSpeed; p.walk = t * p.vx * .15;
-      distance = m.duration * p.vx; p.x = distance * u;
+      distance = m.duration * p.vx; p.x = t * p.vx;
     } else if (m.role === 'turn') {
       p.fx = Math.cos(u * Math.PI); p.fy = Math.sin(u * Math.PI);
     }
@@ -972,14 +1169,15 @@
     c.save();
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.lineJoin = c.lineCap = 'round';
-    previewFloor(c, width, height, baseline, scroll);
+    previewFloor(c, width, height, baseline, scroll + floorTravel*scale);
     c.translate(center, baseline); c.scale(scale, scale);
     anchor(c, p);
-    if (mark) {
+    if (mark && !bare) {
       ring(c, mark, -20, 6, 6, '#86eac7a0', 1);
       ring(c, mark, -20, 2, 2, mint, 1.5);
     }
-    actor(c, p, action, t, hit);
+    if (bare && !target)mannequin(c,p,action,m,t,null,p.bodyFrame?.pose);
+    else actor(c, p, action, t, hit);
     c.restore();
   };
 })();

@@ -1,0 +1,424 @@
+[
+  {
+    "ids": ["rising","drive","windpunch","orb","windstep","windstepbase"],
+    "topic": "Wind production remains paused",
+    "note": "The creator kept the existing moves playable and paused new wind work and redraws. The open question is which cues make the uppercut read as air. Treat the physical punch, intake, near and far currents, fragments, wake and hue as separate variables. No tornado study or lower-tier exercise sets a visual standard.",
+    "sources": [
+      {"url":"Arena/content/intent.js","title":"Creator direction for wind","type":"local","evidence":"inspected","at":"wind · paused"},
+      {"url":"Arena/samples/README.md","title":"Wind tier study","type":"local","evidence":"inspected","at":"Production pause and comparison criteria"},
+      {"url":"Arena/content/library/approved.js","title":"Playable wind entries and branches","type":"local","evidence":"inspected","at":"E-06"},
+      {"url":"Coordination/Dispatch.md","title":"Creator decisions · Current pause and prior pilot directions","type":"local","evidence":"inspected","at":"Reference status, K3 wind and prior pilot direction"}
+    ]
+  },
+  {
+    "ids": ["rising","drive"],
+    "topic": "Physical openers and wind releases",
+    "recipe": {
+      "id": "drive",
+      "fit": "回看如何把横冲的速度交给扎步和转肩。对照单放风拳，找出前冲停止、拳劲仍往前送的那一拍。",
+      "revision": 0,
+      "focus": "位移抵近后扎步，把前冲接成水平推拳",
+      "steps": [
+        "先按位移，再接风拳。从位移实际抵达的位置接入直拳动作的第 32 步",
+        "前脚扎稳，后跟抬起，髋先转，肩和拳头随后送出",
+        "第 69 步开始判定。风压掠过拳面，拳头继续前伸，命中时把对手水平推开"
+      ],
+      "check": "空路上预先按完两键，对照只按风拳。连招多走一段，从按键起算到实战第 70 步可接跳跃，单招第 50 步就能接。",
+      "features": [
+        "由身体发力",
+        ["位移后扎步出拳","add","先用位移拉近距离，换来更远的起拳位置，下一次行动也更晚。"],
+        "风压越过拳面"
+      ]
+    },
+    "note": "Both rehearsals begin with a push and a passing foot. The uppercut braces at t36, reverses the hips before the shoulder and rises through contact at t100. The straight punch plants at t32 and drives forward through t69. The guided physical routes share names with these studies and use different inputs.",
+    "sources": [
+      {"url":"Arena/samples/performance.js","title":"BODY-001 · brace, gather and release","type":"local","evidence":"inspected","at":"rising and drive tracks"},
+      {"url":"Arena/core/sequence.js","title":"Rehearsal root and contact","type":"local","evidence":"inspected","at":"rising and drive · 120 Hz"},
+      {"url":"Arena/core/practice.js","title":"Learned dash into windpunch","type":"local","evidence":"inspected","at":"nativeOpener, transfer and strike"},
+      {"url":"Arena/samples/punch.js","title":"Wrist, bow and confirmed crest","type":"local","evidence":"inspected","at":"windPunch · punch-pressure, punch-cone and punch-impact"},
+      {"url":"Arena/recovery-test.cjs","title":"Prebuffered commands on an empty lane","type":"local","evidence":"inspected","at":"recovery · drive 70 and windpunch 50"},
+      {"url":"Arena/samples/joins.js","title":"Guided physical transitions","type":"local","evidence":"inspected","at":"rising and drive"},
+      {"url":"Arena/samples/catalog.js","title":"Native route orders","type":"local","evidence":"inspected","at":"dash → jump → attack and dash → attack"}
+    ]
+  },
+  {
+    "ids": ["rising"],
+    "topic": "A low brace before the uppercut",
+    "note": "Compare the start of the leg drive with the rising hand and the first target lift. The local uppercut starts at t91, contacts at t100 and peaks at t105. The external clips are viewing prompts only. The prior Vi check covered the move list and media metadata.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=lZqHPOPA-T0","title":"Genshin Impact · Wriothesley","type":"footage","evidence":"lead"},
+      {"url":"https://2xko.riotgames.com/en-us/champions/vi/","title":"Riot · 2XKO Vi move list","type":"guide","evidence":"inspected","at":"Upper"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/0917215f502becb19db36ba74ee38542e3f1f78d.webm?accountingTag=2XKO","title":"Riot · Vi, Upper","type":"footage","evidence":"lead","at":"Low stance through launch"},
+      {"url":"Arena/core/sequence.js","title":"Uppercut cues","type":"local","evidence":"inspected","at":"rising · t91–105"}
+    ]
+  },
+  {
+    "ids": ["rising"],
+    "topic": "What survives the layer removals",
+    "note": "In the 120 Hz rehearsal comparison, wind alone occupied roughly 10–12.5% of the crop at t103–110. Removing wind left a blade-like strike and sparks. Hiding wind-fist removed the rising coil. Hiding wind-gust removed the outer crescents and most of the exit at t118. Light and fine accents mattered less in this cut.",
+    "sources": [
+      {"url":"Arena/samples/wind.js","title":"Wind passes in the sampled uppercut","type":"local","evidence":"frames","at":"wind-fist and wind-gust · t97, 101, 105, 110, 118"},
+      {"url":"Arena/samples/lift.js","title":"Underlying physical strike","type":"local","evidence":"inspected","at":"lift-ribbon, lift-wind, lift-cinder and lift-split"},
+      {"url":"Arena/samples/accents.js","title":"Additional silhouette and light layers","type":"local","evidence":"inspected","at":"mass, sparks and light"}
+    ]
+  },
+  {
+    "ids": ["rising"],
+    "topic": "Why the coil has a direction",
+    "note": "The palm draws in staggered wisps. Near and far sections cross the actor at different depths, then the leading edge outruns a delayed eddy. The older strike contributes seven staggered wedges and 21 flecks. The creator preferred the arc with the giant hand hidden. The saved wind-fist key now draws airflow.",
+    "sources": [
+      {"url":"Arena/samples/wind.js","title":"Intake, crossing and divergent paths","type":"local","evidence":"inspected","at":"seedPass, wrap, updraft and gusts"},
+      {"url":"Arena/samples/lift.js","title":"Open arc and staggered fragments","type":"local","evidence":"inspected","at":"draw"},
+      {"url":"Arena/samples/designs.js","title":"Uppercut concept and review question","type":"local","evidence":"inspected","at":"rising"}
+    ]
+  },
+  {
+    "ids": ["rising"],
+    "topic": "Pull strength and actual impact",
+    "recipe": {
+      "id": "rising",
+      "fit": "回看风球内收怎样接到上勾拳挑空。先辨认身体和目标的运动，再判断哪些气流细节真的增强了风感。",
+      "revision": 1,
+      "focus": "收风聚敌后起拳，分开看牵引、挑空和余风",
+      "steps": [
+        "位移抵近后接掌中孕风，压低重心收掌。接上跳跃，掌中的风随转髋绕过腰背",
+        "三键接齐后，在动作第 42 至 98 步内向身前 34 单位处牵引。越靠近中心，脚边拖出的风迹越长",
+        "近侧风束掠过腰前，远侧绕到肩后。第 91 步蹬地起拳，第 100 步起按拳弧判定挑空",
+        "原拳路的风束与碎光错开升起。叠在上面的风涡随拳上冲，外侧余风越过肩头，卷回后分成两股"
+      ],
+      "check": "在牵引范围内由近到远摆三人，先看脚下位移强弱，再按拳弧核对命中。漏按跳跃时转回投球，不能凭牵引记一次命中。",
+      "features": [
+        "由身体发力",
+        "由内聚转为外放",
+        "气流在人物前后分层",
+        ["离手后有明确去向","omit","接上跳跃后收住原本要掷出的风球，改由近身拳弧挑空。"],
+        ["先牵引再挑空","add","牵引半径为 104，拳弧半径为 65。外圈能拉动目标，是否挑空另看拳弧。"]
+      ]
+    },
+    "note": "The admitted revision pulls eligible bodies toward a point 34 units ahead during t42–98. Strength falls quadratically over a radius of 104. A foot wake follows each real pull. Only the later uppercut arc confirms a hit, so the full gathering area cannot be read as damage range.",
+    "sources": [
+      {"url":"Arena/core/practice.js","title":"Gather and uppercut collision","type":"local","evidence":"inspected","at":"gather, strike, selectTrack and missedCue"},
+      {"url":"Arena/core/sequence.js","title":"Uppercut clock","type":"local","evidence":"inspected","at":"rising · inputs, join and contact at 120 Hz"},
+      {"url":"Arena/samples/performance.js","title":"Low brace and hip reversal","type":"local","evidence":"inspected","at":"rising · t36–105"},
+      {"url":"Arena/samples/lift.js","title":"Physical uppercut under the wind passes","type":"local","evidence":"inspected","at":"draw · lift-wind and lift-cinder"},
+      {"url":"Arena/samples/wind.js","title":"Ground intake, depth crossings and confirmed spill","type":"local","evidence":"inspected","at":"gather, wrap, updraft, gusts and spill"},
+      {"url":"Arena/recovery-test.cjs","title":"Three target distances and archived behavior","type":"local","evidence":"inspected","at":"rising · decreasing strengths"}
+    ]
+  },
+  {
+    "ids": ["orb","rising"],
+    "topic": "One gathering pose, two outcomes",
+    "note": "Dash → orb → jump turns the gathered air into a close uppercut. Letting the final offer expire hands the pose back to the independent throw at t64. The single draws back over the rear heel and steps into release. Each ending owns its own contact.",
+    "sources": [
+      {"url":"Arena/content/library/approved.js","title":"K3 orb and K4 uppercut","type":"local","evidence":"inspected","at":"orb and rising paths"},
+      {"url":"Arena/core/practice.js","title":"Dropped jump hands control to the throw","type":"local","evidence":"inspected","at":"missedCue"},
+      {"url":"Arena/samples/performance.js","title":"Wind throw shoulder load","type":"local","evidence":"inspected","at":"orb · t64–86"}
+    ]
+  },
+  {
+    "ids": ["orb"],
+    "topic": "The shot leaves the hand",
+    "note": "The rehearsal fixes the launch at the projected palm at t86. A small grounded recoil starts around t90 while the shot continues to t108, with under half a pixel of deflection. At contact a high sheet rolls over the shoulder, a lower tongue follows and eddies peel away. No dedicated external throw take was documented for this move.",
+    "sources": [
+      {"url":"Arena/core/sequence.js","title":"Palm origin and flight","type":"local","evidence":"inspected","at":"orbAt and projectileAt · t86–108"},
+      {"url":"Arena/samples/wind.js","title":"Wake, impact and delayed eddies","type":"local","evidence":"inspected","at":"slipstream, scatter and eddies · t103, 112, 126"},
+      {"url":"Arena/review-test.cjs","title":"Rehearsal checks for the independent orb","type":"local","evidence":"inspected","at":"release and contact"}
+    ]
+  },
+  {
+    "ids": ["orb"],
+    "topic": "Misses and a later cast",
+    "recipe": {
+      "id": "orb",
+      "fit": "回看手中聚拢与离手飞行的分界。单放把球送出去，接上勾时则把这段内收转成近身挑空。",
+      "revision": 1,
+      "focus": "掌心聚风后掷出一球，收手和飞行分别计时",
+      "steps": [
+        "细股气流在掌心聚成球，后脚跟承重，肩膀向后拧。位移接掌中孕风后漏按跳跃，也会回到风球成形的第 64 步",
+        "踏步挥臂，第 86 步从掌心放球，沿无遮挡的路径选定一人。手臂回收时，尾流继续沿球的飞行轨迹展开",
+        "第 108 步复查原目标。命中时上股越肩、下股贴地，落空时余风沿原路向前散尽"
+      ],
+      "check": "前后放两人，单招出手后到实战第 97 步移走前一人，后排应未被击中。另在空路上反向再投，旧球仍沿原路飞到动作第 132 步消散。",
+      "features": [
+        "由身体发力",
+        "由内聚转为外放",
+        "离手后有明确去向",
+        ["出手后可先行撤走","keep","收招后能转身离开。球按出手时选定的目标继续飞，途中无法转攻旁人。"]
+      ]
+    },
+    "note": "At launch the learned throw selects one unobstructed body in its lane, then checks that same body at contact. A lost target leaves a visual runout through t132. Neither a bystander nor a later throw can give that wake a hit. The clear-lane input test returns control at clock 97, before the scripted contact.",
+    "sources": [
+      {"url":"Arena/core/practice.js","title":"Live shot ownership","type":"local","evidence":"inspected","at":"missedCue, throwOrb and tickTail"},
+      {"url":"Arena/core/sequence.js","title":"Independent throw clock","type":"local","evidence":"inspected","at":"orb · release and contact at 120 Hz"},
+      {"url":"Arena/samples/performance.js","title":"Throw and recoil","type":"local","evidence":"inspected","at":"orb · t64–100"},
+      {"url":"Arena/samples/wind.js","title":"Wind gathered, released and split","type":"local","evidence":"inspected","at":"seedPass, slipstream, scatter and paint"},
+      {"url":"Arena/recovery-test.cjs","title":"Lost and immune targets","type":"local","evidence":"inspected","at":"orb · clock 97 and t132"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Reverse throw during an old miss","type":"local","evidence":"inspected","at":"Second throw and detached effect"}
+    ]
+  },
+  {
+    "ids": ["drive","windpunch"],
+    "topic": "Pressure passes the knuckles",
+    "recipe": {
+      "id": "windpunch",
+      "fit": "回看省去横冲后，扎步和转肩怎样把风压送到拳面以外。用同一个近身目标和位移接直拳对照。",
+      "revision": 0,
+      "focus": "从扎步直接出拳，分清拳前风压和命中碎风",
+      "steps": [
+        "单按风拳，从直拳动作第 32 步的扎步起手，后跟、髋和肩依次带动拳头",
+        "两股风在腕前压紧，沿拳背向外滑，第 69 步起在拳面前方展开一道窄弧",
+        "命中时在受击者身上卷起碎风，碎片落后于被推开的身体。空拳仍留出拳的风压"
+      ],
+      "check": "正前方 34 单位放一人，再移走重试。两次都能看到拳前窄弧，只有命中那次在对方身上出现碎风。",
+      "features": [
+        "由身体发力",
+        ["位移后扎步出拳","omit","从扎步开始，省去赶到对手面前的一段，适合已经贴近时出拳。"],
+        "风压越过拳面"
+      ]
+    },
+    "note": "The standalone windpunch enters the drive finish at t32. A rear heel and hip turn precede the shoulder. The cuff slides off the knuckles, then a narrow bow travels beyond the hand. Only a hit adds the broken crest at the recipient. Uniform enlargement had made the earlier version look like a sticker.",
+    "sources": [
+      {"url":"Arena/samples/performance.js","title":"Planted straight and full extension","type":"local","evidence":"inspected","at":"drive · t32–79"},
+      {"url":"Arena/core/practice.js","title":"Standalone finisher entry","type":"local","evidence":"inspected","at":"input · single.finish and setupTrack"},
+      {"url":"Arena/core/sequence.js","title":"Finisher cue and contact","type":"local","evidence":"inspected","at":"drive · t32 and t69 at 120 Hz"},
+      {"url":"Arena/samples/wind.js","title":"Compressed wrist folds","type":"local","evidence":"inspected","at":"pressure · t58"},
+      {"url":"Arena/samples/punch.js","title":"Forward pressure and impact","type":"local","evidence":"inspected","at":"windPunch · contact t69"},
+      {"url":"Arena/slot-test.cjs","title":"Equipped single on a marked lane","type":"local","evidence":"inspected","at":"reach · windpunch at 34"},
+      {"url":"Arena/tail-view-test.cjs","title":"Detached pressure on an empty lane","type":"local","evidence":"inspected","at":"windpunch · no target, one body"},
+      {"url":"Arena/recovery-test.cjs","title":"Independent recovery checks","type":"local","evidence":"inspected","at":"Clear lane with buffered input · windpunch 50, drive 70"}
+    ]
+  },
+  {
+    "ids": ["drive","windpunch"],
+    "topic": "Step into a punch or rush as one",
+    "note": "Riot identifies Hook as a Footwork follow-up. Compare their separated approach and strike with Vault Breaker. Slide ends without follow-ups, so it only informs posture. The prior check verified the listings and file types. It did not time playback or establish the local contact window.",
+    "sources": [
+      {"url":"https://2xko.riotgames.com/en-us/champions/vi/","title":"Riot · Vi move descriptions","type":"guide","evidence":"inspected","at":"Footwork, Hook, Slide and Vault Breaker"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/1a7d379f003f5dc2ace772c97a6d457231ae49b5.webm?accountingTag=2XKO","title":"Riot · Vi, Footwork","type":"footage","evidence":"lead"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/dccc715dc41fe5dc44fd76a17ae21676d32ae0fb.webm?accountingTag=2XKO","title":"Riot · Vi, Hook","type":"footage","evidence":"lead"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/a868466a9f9c96a5bcc286f7af1eff41f2671afa.webm?accountingTag=2XKO","title":"Riot · Vi, Vault Breaker","type":"footage","evidence":"lead"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/eff30f46baf491688a5eb56a02a1af83c4630927.webm?accountingTag=2XKO","title":"Riot · Vi, Slide","type":"footage","evidence":"lead","at":"Posture only"}
+    ]
+  },
+  {
+    "ids": ["drive","windpunch"],
+    "topic": "Forward force without camera emphasis",
+    "note": "The original viewing list pairs two combat reels with the short horizontal punch. The local cue to compare is the planted foot followed by a shoulder coil and separate upper and lower wakes. The references carry no verified shot timings or footage measurements.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=g1hzHVPHjog","title":"Final Fantasy XVI · combat","type":"footage","evidence":"lead"},
+      {"url":"https://www.youtube.com/watch?v=r-orcnMjDWw","title":"Dungeon Fighter Online · Neo Striker","type":"footage","evidence":"lead"},
+      {"url":"Arena/samples/README.md","title":"Pilot viewing notes","type":"local","evidence":"inspected","at":"Study C"}
+    ]
+  },
+  {
+    "ids": ["windstepbase","windstep"],
+    "topic": "The second lift survives a dropped kick",
+    "recipe": {
+      "id": "windstepbase",
+      "fit": "回看空中借力的独立价值。只接到第二步也能再升一次，脚下的风负责交代借力点。",
+      "revision": 0,
+      "focus": "单按踏风向外推人，跳起再踏可多升一次",
+      "steps": [
+        "单按踏风走一次普通跳跃的弧线。若先跳再踏，脚掌就落在接招时的空中高度",
+        "动作第 66 步，脚弓压住从身后卷来的薄风。脚下的风贴地分三股，两股先后向前，一股向后掠过",
+        "前后风路把碰到的对手推离踏点。跳起再踏时即使不接攻击，身体也会再升一次，然后落地"
+      ],
+      "check": "对照单按和跳到顶点再踏。前者最高 51 单位，后者接近两倍。再踏后省去攻击，仍应有贴地外推，全程只落地一次。",
+      "features": [
+        "脚底压风借力",
+        ["贴地向前后推开目标","keep","风从脚下分路送出，能照顾身后，少了斜踢落点的集中挑空。"]
+      ]
+    },
+    "note": "The single uses one normal 51-unit jump and sends a low wash from the sole. After a jump, the air step plants at the actual airborne height. A high plant can nearly double the apex. Omitting attack retains the second rise and one landing. The t56–66 rehearsal cue allows different street heights.",
+    "sources": [
+      {"url":"Arena/samples/windstep.js","title":"Single, airborne exit and complete path","type":"local","evidence":"inspected","at":"single, second, study, tread, runs and wash"},
+      {"url":"Arena/core/trial-delivery.js","title":"Airborne takeover and foot anchor","type":"local","evidence":"inspected","at":"plant, launch, wind and lane"},
+      {"url":"Arena/trial-delivery-test.cjs","title":"Two inputs, omitted attack and late kick","type":"local","evidence":"inspected","at":"Early, apex and last airborne samples"}
+    ]
+  },
+  {
+    "ids": ["windstep","windstepbase"],
+    "topic": "The kick, the road and the victim",
+    "recipe": {
+      "id": "windstep",
+      "fit": "回看二次腾空后怎样换掉落点。人物斜踢后折返，风留在踢中的区域把对手挑起。",
+      "revision": 0,
+      "focus": "二次腾空后斜踢，自己折返，落点卷起一人",
+      "steps": [
+        "跳跃后接踏风，在脚掌压风时接攻击。脚下的风向后下方喷出，身体再升，转髋收膝",
+        "动作第 111 步斜下蹬踢，身体向后折返。风沿踢出的方向落向前方 54 单位处",
+        "第 125 步用半径 22 的圆判定落点，最多挑起一人。命中后风从对手脚下卷起，近侧掠过身前，远侧从身后散开"
+      ],
+      "check": "比较同一踏点接攻击和漏按攻击。前者在落点挑起一人，后者保留贴地外推。让障碍挡住斜踢时，仍有踢出的风迹，墙后无人被卷起。",
+      "features": [
+        "脚底压风借力",
+        "气流在人物前后分层",
+        ["贴地向前后推开目标","omit","把前后扫过的风收成一道斜踢，身后喷出的风只表现蹬起时的反冲。"],
+        ["落点挑空单个目标","add","挑起离落点最近的一人，施招者借势折返，双方拉开距离。"]
+      ]
+    },
+    "note": "A thin wedge gathers under the arch. The full kick sends it down at t111 toward a ground mark 54 units ahead at t125. The stroke continues on a miss, while a confirmed victim raises the rolling face. The near lip and far side split around the body. A blocked lane can prevent the lift altogether.",
+    "sources": [
+      {"url":"Arena/samples/windstep.js","title":"Foot wash and redirected stroke","type":"local","evidence":"inspected","at":"tread, wash, kick, lift, spill and landing"},
+      {"url":"Arena/core/trial-delivery.js","title":"Live lanes and landing disc","type":"local","evidence":"inspected","at":"wind, launch and scan · t66, 111, 125"},
+      {"url":"Arena/trial-delivery-test.cjs","title":"Shared plant and separate kick contact","type":"local","evidence":"inspected","at":"windPath · drop, kick and late"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Barrier and omitted attack checks","type":"local","evidence":"inspected","at":"windstep and windstepbase"}
+    ]
+  },
+  {
+    "ids": ["windstep","windstepbase"],
+    "topic": "Depth, offset lift and a visible ground gap",
+    "note": "Earlier frame comparisons used Jiyan for pressure sweeping into depth, Garuda for offset and inertia, and Kazuha for distance between launcher and ground. They informed spatial questions only. Cartethyia and Last Breath were additional leads without a recorded frame review.",
+    "sources": [
+      {"url":"https://shouyou.3dmgame.com/gl/507772.html","title":"3DM · Jiyan","type":"footage","evidence":"frames","at":"Pressure moving into depth"},
+      {"url":"https://gamewith.net/final-fantasy-16/article/show/39853#3","title":"GameWith · Garuda","type":"footage","evidence":"frames","at":"Offset lift and inertia"},
+      {"url":"https://wiki.biligame.com/ys/%E4%B8%87%E5%8F%B6","title":"BiliGame · Kazuha","type":"footage","evidence":"frames","at":"Ground separation"},
+      {"url":"https://www.youtube.com/watch?v=P9dUQPIEdFs","title":"Wuthering Waves · Cartethyia","type":"footage","evidence":"lead"},
+      {"url":"https://2xko.riotgames.com/en-us/champions/yasuo/","title":"Riot · Yasuo, Last Breath","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["windstep","windstepbase"],
+    "topic": "Rejected wind step treatments",
+    "note": "Earlier reviews rejected sparse accents, a wheel facing the camera, uniform isolated curls, yellow accents and a straight punch treatment for the kick. The twister and dive-kick discussion suggests looking at lean and moving trails. A shorter K2 current and compact K1 push remain untested tier hypotheses.",
+    "sources": [
+      {"url":"https://www.vfxapprentice.com/blog/2xko-vfx-artists-interview","title":"VFX Apprentice · 2XKO artist interview","type":"guide","evidence":"inspected","at":"Twister, dive kick and supporting tendrils"},
+      {"url":"Arena/content/intent.js","title":"Creator direction on depth and fragments","type":"local","evidence":"inspected","at":"wind"},
+      {"url":"Arena/samples/README.md","title":"Provisional reductions","type":"local","evidence":"inspected","at":"Wind tier study · K2 and K1"},
+      {"url":"Coordination/Dispatch.md","title":"Creator review · Early wind step treatments","type":"local","evidence":"inspected","at":"K3 wind"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Withdrawn study · a descending gust",
+    "note": "The former squall experiment used the held orb to fan a low rake into one sector. The official Zephyr demo changes abruptly from a narrow dive to a broad impact, with rubble outlasting the light. That contrast was the comparison. The discarded route has no live skill ID, hover or radial blast.",
+    "sources": [
+      {"url":"https://www-static.warframe.com/images/warframes/abilities/zephyr/mp4/tail-wind.mp4","title":"Digital Extremes · Zephyr, Tail Wind","type":"footage","evidence":"frames","at":"6.25–7.25 s · 8.67 s demo sampled at 2 Hz"},
+      {"url":"https://www.warframe.com/en/patch-notes/pc/22-12-0","title":"Digital Extremes · Zephyr changes","type":"guide","evidence":"description","at":"Tail Wind"},
+      {"url":"Arena/samples/wind.js","title":"Arena · Held current before release","type":"local","evidence":"inspected","at":"seedPass"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Withdrawn study · the edge tears first",
+    "note": "In the squall reference review, a sharp core stayed legible as large surface pieces dissolved. Small edge waves grew downstream while ground material lagged. These observations explain the proposed crossing tips and delayed debris. They carry no gameplay timing or approval for a new wind treatment.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/sketchbook-torbach/19480/16","title":"Torbach · Power slashing","type":"art","evidence":"frames","at":"Post 16 · graph and dissolve GIF"},
+      {"url":"https://www.slynyrd.com/blog/2021/7/16/pixelblog-33-wind-effects","title":"Raymond Schlitter / SLYNYRD · Wind Effects","type":"guide","evidence":"frames","at":"Swirls f64 and Fabric and Hair"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · mass and threads in GRIS",
+    "note": "Both trailers show a soft mass with several lobe sizes and a quiet interior. Pale strands appear on the torn side against a bright gap. A darker foreground mass rises at 17.2 s in Gameplay. Repeated shapes suggest authored motion. The interview confirms general watercolor and shader work only.",
+    "sources": [
+      {"url":"https://store.steampowered.com/app/683320/","title":"Nomada Studio · GRIS trailers","type":"footage","evidence":"frames","at":"Gameplay 256734787 · 15.9–17.9 s, Reveal 256724876 · 55.0–56.9 s"},
+      {"url":"https://filmstories.co.uk/gaming/hands-on-with-nomada-studios-gris/","title":"Adrian Cuevas · GRIS interview","type":"guide","evidence":"inspected","at":"Paper, watercolor stains and shaders"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · depth at a distance",
+    "note": "Ori places dark debris in front of a bright soft mass with a torn lower edge. Wukong shows broad, low-contrast bands around one brown column with a pale outer veil. Both support depth through value and overlap. Neither trailer documents the effect pipeline. The Ori talk was listed only by its abstract.",
+    "sources": [
+      {"url":"https://store.steampowered.com/app/1057090/","title":"Moon Studios · Ori and the Will of the Wisps","type":"footage","evidence":"frames","at":"TGA 2019 · 256769940 · 45.0–46.7 s"},
+      {"url":"https://store.steampowered.com/app/2358720/","title":"Game Science · Black Myth Wukong","type":"footage","evidence":"frames","at":"Gamescom 2023 · 256965216 · 63.0–63.5 s"},
+      {"url":"https://www.gdcvault.com/play/1027375/The-Art-of-Ori-and","title":"GDC · The Art of Ori","type":"guide","evidence":"description","at":"Abstract only, no specific effects breakdown verified"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · grounding a column",
+    "note": "The development footage shows a dark base, pale crown, one lit rim and a dust skirt much wider than the column. Large debris reveals scale. In the isolated test, tinting the lower air nearly matched the road and reduced visible coverage from 22.3% to 18.5%. A separate slower dust mass remains untested.",
+    "sources": [
+      {"url":"https://store.steampowered.com/app/517630/","title":"Avalanche Studios · Just Cause 4","type":"footage","evidence":"frames","at":"Gameplay · 256726585 · 188.6–234 s · development footage"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · short packets and sustained volume",
+    "note": "The R13 code study found packets with separate births, speeds and lifetimes. Their color steps gave strong fine detail, yet the lit crest and dark throat had no continuous surface. The brief uppercut offered a timing comparison only. Its palette ratios cannot establish quality for a sustained vortex. R13 has no gameplay registration.",
+    "sources": [
+      {"url":"Arena/samples/lift.js","title":"Arena · Short rising wedge comparison","type":"local","evidence":"inspected","at":"lift-wind and lift-cinder"},
+      {"url":"Arena/samples/wind.js","title":"Arena · Teal, jade, mint and pale edges","type":"local","evidence":"inspected","at":"fold and gusts"},
+      {"url":"https://80.lv/articles/from-realism-to-stylization-game-vfx-production","title":"Matt Schwartz · From Realism to Stylization","type":"guide","evidence":"inspected","at":"Large forms, restrained noise and key phases"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · silhouette and duration",
+    "note": "A prior review compared open early ribbons with a denser concept and 3D version. A separate timing study distinguished warning, rapid formation, a hold, body breakup and remaining fragments. Dense paint alone still allowed a rigid funnel. Later access to the Cuvelle page returned 403. No shipped implementation was verified.",
+    "sources": [
+      {"url":"https://jlkfx.artstation.com/projects/dLJ35A","title":"Jean Luc Kol · Vortex concept","type":"art","evidence":"inspected","at":"Early bands and denser body"},
+      {"url":"https://www.artstation.com/artwork/a0K2V8","title":"Germain Cuvelle · 3D interpretation","type":"art","evidence":"inspected","at":"Earlier comparison only · later access blocked"},
+      {"url":"https://www.spellcasterschronicles.com/en-US/news/blog/devschronicle09","title":"Spellcasters Chronicles · Development record","type":"guide","evidence":"description"},
+      {"url":"https://glairedaggers.artstation.com/projects/q9lJ1D","title":"Hazel Stagner · Effect study","type":"art","evidence":"inspected","at":"Warning through trailing fragments"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · why the sheet study failed",
+    "note": "The rejected study wrapped 34 sheets around one rising path. The upper lip rotated about half as fast as the waist. A constant veil, separate threads and highlights at fixed locations still suggested cloth or a hard object. Its 3 s rise and 12 s loop covered neither release nor a target response.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/tassanaj-sketch-66/29975","title":"TassanaJ · Sketch 66","type":"guide","evidence":"inspected","at":"Post text · mesh motion, scrolling UVs and edge mask"},
+      {"url":"https://realtimevfx.com/t/thevman-sketch-66/29989","title":"TheVman · Sketch 66","type":"art","evidence":"inspected","at":"Tornado137 still and discussion of rotation speed"},
+      {"url":"https://1mafx.com/blog/stylized-tornado-vfx-breakdown","title":"1MAFX · Stylized Tornado","type":"guide","evidence":"description","at":"Public summary only · transparent and masked layers"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · moving the outline",
+    "note": "At 100 ms the test section retained 53% silhouette overlap. Freezing the outline raised it to 79%, close to 76% in the rejected sheet study. The uppercut retained 16%. This supports the sliding-texture diagnosis. Different framing and duration rule out a quality ranking.",
+    "sources": [
+      {"url":"Arena/samples/wind.js","title":"Arena · Moving uppercut control","type":"local","evidence":"frames","at":"updraft and gusts · 120 Hz rehearsal"},
+      {"url":"https://history.siggraph.org/learning/painterly-rendering-for-animation-by-meier/","title":"Barbara Meier · Painterly Rendering for Animation","type":"paper","evidence":"description","at":"1996 abstract only · strokes anchored to surfaces"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · weight and speed",
+    "note": "Removing broad value planes left combed lines. Removing fibres preserved weight but made the flow look like gel. At a single speed it bent like a scarf, even though its 100 ms overlap still measured 53%. The cloud studies explain density and differential rotation. Their scale and renderer differ from the small Arena crop.",
+    "sources": [
+      {"url":"https://d3d3g8mu99pzk9.cloudfront.net/AndrewSchneider/Nubis%20Cubed.pdf","title":"Andrew Schneider / Guerrilla · Nubis Cubed","type":"paper","evidence":"inspected","at":"p. 97 and pp. 104–123 · wisps, billows and erosion"},
+      {"url":"https://advances.realtimerendering.com/s2022/SIGGRAPH2022-Advances-NubisEvolved-NoVideos.pdf","title":"Guerrilla · Nubis, Evolved","type":"paper","evidence":"inspected","at":"pp. 143–150 · nested rotating rings"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · fibres on thin edges",
+    "note": "In the 290 × 188 test, constraining fibres to thin regions lowered interior luminance detail from 3.50 to 1.36. Separate lines crossed the folds like scratches. Suppressing thinning raised coverage from 22.3% to 28.8%. The result still resembled marbled water. The tests isolate mechanisms only.",
+    "sources": [
+      {"url":"https://www.csc.kth.se/~weinkauf/publications/documents/vonfunck08a.pdf","title":"von Funck et al. · Smoke Surfaces","type":"paper","evidence":"inspected","at":"2008 · stretched sheets, opacity and streaks"},
+      {"url":"https://studios.disneyresearch.com/wp-content/uploads/2019/03/Fin-Textures-for-Real-Time-Painterly-Aesthetics.pdf","title":"Imhof et al. · Fin Textures for Real-Time Painterly Aesthetics","type":"paper","evidence":"inspected","at":"Silhouette strokes on a textured body"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · edge softness and duplicate shapes",
+    "note": "A paler copy behind the main mass looked like a ghost. Softening the edge with travel barely changed the liquid appearance. The artist accounts offer negative space and mixed edge hardness as comparisons. Multiple lobe sizes and distinct warm and dark forms remain hypotheses. The three supplied image descriptions were never checked against the images.",
+    "sources": [
+      {"url":"https://vfxvoice.com/wishing-upon-a-star-for-puss-in-boots-the-last-wish/","title":"Mark Edwards · Puss in Boots, The Last Wish","type":"guide","evidence":"inspected","at":"Negative space and hard edges in volumes"},
+      {"url":"https://beforesandafters.com/2025/01/10/if-you-want-a-painterly-bush-paint-the-bush/","title":"Jeff Budsberg · The Wild Robot","type":"guide","evidence":"inspected","at":"Partial transparency and wet paint"},
+      {"url":"http://gurneyjourney.blogspot.com/2011/08/transitioning-edges.html","title":"James Gurney · Transitioning Edges","type":"guide","evidence":"inspected","at":"Alternating visible and softened contours"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · what clipped shells can show",
+    "note": "Alisavakis varied clipping on four shells and tilted noise by 45 degrees. The three.js example cuts inner light and outer dark shells with two noises. These methods produce a graphic swirl. They leave broad values and thinning under stretch unresolved. The prior review identified MIT for three.js and no reuse grant for the write-up.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/spyro-sketch-12/4802","title":"Spyro · Sketch 12","type":"guide","evidence":"inspected","at":"Dissolve, panning, offsets and UV distortion"},
+      {"url":"https://halisavakis.com/write-up-tornado-explosion/","title":"Harry Alisavakis · Tornado Explosion","type":"guide","evidence":"inspected","at":"Four shells and angled noise"},
+      {"url":"https://github.com/mrdoob/three.js/blob/master/examples/webgpu_tsl_vfx_tornado.html","title":"three.js · WebGPU TSL tornado","type":"code","evidence":"inspected","at":"Inner and outer shells · MIT"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Wind research · limits of the hollow-core analogy",
+    "note": "Search excerpts associated outward-moving debris with a clearer axis. Journal access failed, and the preprint was also known only through excerpts. This was a lead for the hollow-core hypothesis. It provides no verified numbers or validation of the authored motion. Battlefield 2042 footage was unavailable for comparison.",
+    "sources": [
+      {"url":"https://journals.ametsoc.org/view/journals/mwre/133/6/mwr2934.1.xml","title":"Dowell et al. · Monthly Weather Review","type":"paper","evidence":"lead","at":"2005 · journal request returned 403"},
+      {"url":"https://ams.confex.com/ams/pdfpapers/21935.pdf","title":"Dowell et al. · AMS preprint","type":"paper","evidence":"lead","at":"Search excerpts only"}
+    ]
+  }
+]

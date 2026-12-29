@@ -790,7 +790,11 @@
       step(ticks=1) {
         if (!integer(ticks) || ticks < 0) throw new RangeError('步数须为非负整数');
         for (let n = 0; n < ticks && !disposed && !s.paused; n++) {
+          const {x,y}=s.player, tick=s.tick;
           advance(s,config);
+          // Sample resolved motion once. An input clock can advance during
+          // focus or hit stop without advancing the actor's world clock.
+          if (s.tick!==tick) A.bodyMotion?.step(s,x,y);
           if (playback) {
             playDue();
             if (!playback) break;

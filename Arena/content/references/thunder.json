@@ -1,0 +1,330 @@
+[
+  {
+    "ids": ["thunderseed","thunderfall","thunder"],
+    "topic": "What makes the lightning legible",
+    "note": "Gather violet current from the feet into the fists. Keep the body steady and vary each channel’s width, pulse and branching. A hard white core moves inside the violet silhouette. Reflected light and shadows drain more slowly. At smaller tiers reduce the number or spread of strikes first. The approved family is the source for these beats. No external clip timing was recorded.",
+    "sources": [
+      {"url":"Arena/samples/thunder.js","title":"Arena · Violet lightning","type":"local","evidence":"inspected","at":"arc, strand, relight and sparks"},
+      {"url":"Arena/content/intent.js","title":"Arena · Element direction","type":"local","evidence":"inspected","at":"Thunder · pressure, release and fixed ground contacts"},
+      {"url":"Coordination/Dispatch.md","title":"Arena · Creator decisions","type":"local","evidence":"inspected","at":"Thunder refinement and approval"},
+      {"url":"Arena/samples/README.md","title":"Arena · Element comparisons","type":"local","evidence":"inspected","at":"Choosing element references"}
+    ]
+  },
+  {
+    "ids": ["thunderseed"],
+    "topic": "A single piercing throw",
+    "recipe": {
+      "id": "thunderseed",
+      "fit": "想直接贯穿前方窄路时选它。蓄力后沿一条线放电，后续补闪沿用出手的方向。",
+      "steps": [
+        "下沉蓄力，收回右拳",
+        "跨步时锁定放电方向",
+        "沿同一条路径补闪，让地面反光稍后熄灭"
+      ],
+      "check": "打空保留电束，受击亮光只跟命中的人，遇墙检查截断。",
+      "revision": 1,
+      "features": [
+        "蓄势后放电",
+        "已释放的光留在原地",
+        "直线贯穿后补闪"
+      ]
+    },
+    "note": "Sink once, draw the right fist back and step through the release. The line locks at t56 and strikes at t59. In the open it reaches 272 units from the starting point with a half-width of 9. Cover shortens it. The second flash at t70 reuses the released line. A miss keeps the bolt and suppresses the victim flash.",
+    "sources": [
+      {"url":"Arena/samples/thunder.js","title":"Arena · Violet lightning","type":"local","evidence":"inspected","at":"coil and seedPose · load t22, release t56, relight t70, runoff t93"},
+      {"url":"Arena/core/practice.js","title":"Arena · Street contacts","type":"local","evidence":"inspected","at":"thunderseed · limit and traverse"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Arena · Live effect checks","type":"local","evidence":"inspected","at":"Projected fist, clipped tip, bystander and removed target"}
+    ]
+  },
+  {
+    "ids": ["thunderfall"],
+    "topic": "A hop and eleven fixed strikes",
+    "recipe": {
+      "id": "thunderfall",
+      "fit": "要压住接连几个地面落点时，短跃后让雷逐点打下。人物可以先落地，已落下的雷痕留在各自位置。",
+      "steps": [
+        "膝盖微屈，短跳起手",
+        "双拳从胸前展开，落雷从身后依次推向前方",
+        "落地后让余雷打完，灼痕留在原处"
+      ],
+      "check": "人物恢复移动后，最后几道雷和焦痕不能跟着平移。",
+      "revision": 1,
+      "features": [
+        "蓄势后放电",
+        "已释放的光留在原地",
+        "落雷逐道推进"
+      ]
+    },
+    "note": "The fists open from the chest at the first strike. Bent knees keep the jump short. The front starts 54 units behind the launch point and ends 288 ahead. The caster lands at t41 and the final strike can still hit at t51 after control returns. Each scorch mark cools at its original impact point.",
+    "sources": [
+      {"url":"Arena/samples/thunder.js","title":"Arena · Violet lightning","type":"local","evidence":"inspected","at":"fallPose and march · t18, 21, 25, 28, 31, 34, 37, 40, 44, 47 and 51"},
+      {"url":"Arena/core/practice.js","title":"Arena · Street contacts","type":"local","evidence":"inspected","at":"march · origin t11, last committed pose t47"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Arena · Live effect checks","type":"local","evidence":"inspected","at":"Final strike after steering resumes"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · Equipment and effect handoffs","type":"local","evidence":"inspected","at":"Late lightning and crossing bodies"}
+    ]
+  },
+  {
+    "ids": ["thunder"],
+    "topic": "Forward flight over stationary impacts",
+    "recipe": {
+      "id": "thunder",
+      "fit": "跟着雷区向前压进，把贯星雷梭的去势和凌霄引雷的落点接起来。新雷不断赶到前方，身后留下打过的路。",
+      "steps": [
+        "打开胸口，提膝前掠",
+        "把斜雷柱逐道钉在街面，下一道打得更远",
+        "用地面残流和灼痕交代雷区持续推进"
+      ],
+      "check": "让人物离开落点，旧雷痕留在原位，后续亮光不能重复结算同一次命中。",
+      "revision": 1,
+      "features": [
+        "蓄势后放电",
+        "已释放的光留在原地",
+        "落雷逐道推进",
+        "持续前掠"
+      ]
+    },
+    "note": "Open the chest, lift the left knee and extend the right leg behind. The fighter glides while the target shudders. Plant each slanted pillar in the street and advance by adding new strikes ahead. Runoff and scars show the field without drawing a perimeter. Keep the bright-flash warning.",
+    "sources": [
+      {"url":"Arena/samples/thunder.js","title":"Arena · Violet lightning","type":"local","evidence":"inspected","at":"stormPose · dash t58, rise t80, open t101, first strike t104, finale t440, landing t498"},
+      {"url":"Coordination/Dispatch.md","title":"Arena · Creator decisions","type":"local","evidence":"inspected","at":"K5 thunder · revised pose and advancing field"},
+      {"url":"Arena/README.md","title":"Arena · K5 street check","type":"local","evidence":"inspected","at":"Move while the last bolt fades"}
+    ]
+  },
+  {
+    "ids": ["thunder"],
+    "topic": "Separate the moving field from later flashes",
+    "note": "From t104 through t440 the live field checks a strip from 28 units behind the player to 88 ahead, with a half-width of 35. Each target receives one resolved contact. Later pulses place light on the continuing reaction through t453. Earlier marks stay on the ground when the caster or target moves.",
+    "sources": [
+      {"url":"Arena/core/practice.js","title":"Arena · Street contacts","type":"local","evidence":"inspected","at":"thunder · traverse, volley and cast-specific strike marks"},
+      {"url":"Arena/samples/thunder.js","title":"Arena · Violet lightning","type":"local","evidence":"inspected","at":"Fixed strike feet, reflected pools and ground arcs"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Arena · Live effect checks","type":"local","evidence":"inspected","at":"Compare t104 with t120 and t126 after movement or collision"}
+    ]
+  },
+  {
+    "ids": ["thunderseed","thunderfall","thunder"],
+    "topic": "Keep released light in place",
+    "note": "Compare the actor layers with the bolt and ground layers immediately after release. A new position or later wall correction must leave the old discharge in place. A bystander can occlude light without inheriting the target reaction. The checks use drawing commands and do not establish playback comfort.",
+    "sources": [
+      {"url":"Arena/live-vfx-test.cjs","title":"Arena · Live effect checks","type":"local","evidence":"inspected","at":"Detached samples · seed t71, fall t48, field t506"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · Equipment and effect handoffs","type":"local","evidence":"inspected","at":"Prop clipping, crossing bodies and trails"},
+      {"url":"Arena/samples/thunder.js","title":"Arena · Violet lightning","type":"local","evidence":"inspected","at":"Street projection and released-cast snapshot"}
+    ]
+  },
+  {
+    "ids": ["stormorb","pulse"],
+    "topic": "From rotating current to radial release",
+    "note": "Counter-rotate the hands around a confined core, draw material inward and compress it to one point. The comparisons separate attraction from the later outward impulse. Give each target its own exit radius. Only the committed orb gathers. The pulse variant carries the group first. The references describe motion and behavior without measured clip times.",
+    "sources": [
+      {"url":"https://naruto-official.com/en/news/01_1520","title":"Naruto Official / Rasengan training","type":"guide","evidence":"inspected","at":"Steps 1 and 2 · changing axes and concentration"},
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/wizard/active/black-hole","title":"Blizzard / Black Hole","type":"guide","evidence":"inspected","at":"Supermassive and Blazar"},
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/monk/active/cyclone-strike","title":"Blizzard / Cyclone Strike","type":"guide","evidence":"inspected","at":"Eye of the Storm and Implosion"},
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/wizard/active/wave-of-force","title":"Blizzard / Wave of Force","type":"guide","evidence":"inspected","at":"Impactful Wave"},
+      {"url":"Arena/core/practice.js","title":"Arena · Street contacts","type":"local","evidence":"inspected","at":"gatherDisc and zoneStrike"}
+    ]
+  },
+  {
+    "ids": ["stormorb"],
+    "topic": "Place the orb before pulling",
+    "recipe": {
+      "id": "stormorb",
+      "fit": "需要把远处散开的人聚到一点时，先把球送过去，再吸附、压缩、爆开。近处经过的人不应提前被吸走。",
+      "focus": "推出后定点内收",
+      "steps": [
+        "从双掌送出",
+        "前方定点，向球心收紧",
+        "压小核心再向外爆开"
+      ],
+      "check": "投送与吸附分开，检查吸附圈和更小的爆发圈。",
+      "revision": 0,
+      "features": [
+        "蓄势后放电",
+        "由内聚转为外放",
+        "定点吸附"
+      ]
+    },
+    "note": "Push the orb from the palms at t42. It passes intervening bodies harmlessly and opens 76 units ahead. Gathering starts at t51 over a radius of 70. The shell contracts at t74, then the smaller 39-unit burst hits at t79. Control returns at t83 while the ground current decays.",
+    "sources": [
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/wizard/active/arcane-orb","title":"Blizzard / Arcane Orb","type":"guide","evidence":"inspected","at":"Obliteration · travel and area"},
+      {"url":"Arena/samples/stormorb.js","title":"Arena · Orb placement","type":"local","evidence":"inspected","at":"letGo, gather and zone · residues through t114"}
+    ]
+  },
+  {
+    "ids": ["stormorb","pulse"],
+    "topic": "A white impulse before the heavier current",
+    "note": "Run offset currents down the same tapered ribs. Separate the short flash, fast decelerating fragments and slower sparks on the ground. Keep the hottest impact on the struck side. The caster and target can leave that position while the road still reflects the discharge.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/stylized-frag-launcher-explosion-overwatch-inspiration-breakdown-posted/1894?page=2","title":"Atif / Stylized explosion breakdown","type":"art","evidence":"inspected","at":"Page 2 · Instant Flash, Burst Core and Critical Timing"},
+      {"url":"https://realtimevfx.com/t/discharge-strike-vfx-breakdown/10878","title":"Illusorisch / Discharge Strike","type":"art","evidence":"inspected","at":"Stages 1–2 · taper, phase offsets and precursor"},
+      {"url":"https://news.blizzard.com/en-us/article/23746639/diablo-iv-quarterly-updatedecember-2021","title":"Daniel Briggs / Diablo IV combat VFX","type":"guide","evidence":"inspected","at":"Combat Improvements, impact direction and light"},
+      {"url":"Arena/samples/stormorb.js","title":"Arena · Shared lightning brushes","type":"local","evidence":"inspected","at":"compression, inflow, detonate, struck and lightRoad"}
+    ]
+  },
+  {
+    "ids": ["pulse"],
+    "topic": "Carry the crowd before gathering",
+    "recipe": {
+      "id": "pulse",
+      "fit": "要把一路遇到的敌人一起推到终点，就先借雷梭起势，冲到制动点再合成雷珠。比单放雷珠多了搬运人群的过程。",
+      "focus": "推进再聚爆",
+      "steps": [
+        "蓄力后向前加速",
+        "推着敌人滑向制动点",
+        "双掌内转，聚拢再爆开"
+      ],
+      "check": "打空与撞墙时检查位置，未接末键不能提前聚爆。",
+      "revision": 0,
+      "features": [
+        "蓄势后放电",
+        "由内聚转为外放",
+        "推进中带走敌人"
+      ]
+    },
+    "note": "Keep the full piercing throw if the dash is omitted. The dash alone accelerates, moves targets and brakes without pinning or crossing walls. With the last input, both palms turn inward around a point 30 units beyond the stop. The 92-unit pull precedes one 57-unit radial strike at t112.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-gb/champions/skarner/","title":"Riot / Skarner","type":"guide","evidence":"inspected","at":"Ixtal’s Impact"},
+      {"url":"https://www.leagueoflegends.com/en-sg/news/dev/champion-roadmap-october-2023/","title":"Riot / Champion Roadmap, October 2023","type":"guide","evidence":"inspected","at":"Back to Basics"},
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/wizard/active/wave-of-force","title":"Blizzard / Wave of Force","type":"guide","evidence":"inspected","at":"Impactful Wave"},
+      {"url":"https://realtimevfx.com/t/discharge-strike-vfx-breakdown/10878","title":"Illusorisch / Discharge Strike","type":"art","evidence":"inspected","at":"Directional strike and offset currents"},
+      {"url":"Arena/samples/pulse.js","title":"Arena · Rush, brake and burst","type":"local","evidence":"inspected","at":"Launch t44, brake t76, commit t88, impact t112, free t117"}
+    ]
+  },
+  {
+    "ids": ["spark"],
+    "topic": "Two low tines and a safe gap",
+    "note": "Brace the rear foot and snap the palm down. The first current checks the near middle, then splits toward two ankles, leaving the farther middle open. Both tines share one hit per target. Keep each segment full-sized at onset and let the light skip forward as the same shape breaks up. Release at t24.",
+    "sources": [
+      {"url":"https://eu.diablo3.blizzard.com/en-gb/class/wizard/active/shock-pulse","title":"Blizzard / Shock Pulse","type":"guide","evidence":"inspected","at":"Piercing Orb · spread and penetration"},
+      {"url":"https://news.blizzard.com/en-us/article/23746639/diablo-iv-quarterly-updatedecember-2021","title":"Daniel Briggs / Diablo IV combat VFX","type":"guide","evidence":"inspected","at":"Combat Improvements, impact direction and light"},
+      {"url":"https://sunandmoonstudios.co.uk/animating-electricity/","title":"Sun & Moon / Animating Electricity","type":"guide","evidence":"inspected","at":"Electric Strike and Pulsating Electricity"},
+      {"url":"https://www.patreon.com/saint11/posts/electricity-7075305","title":"Pedro Medeiros / Electricity Tutorial","type":"guide","evidence":"inspected","at":"First-frame size and softening"},
+      {"url":"Arena/samples/spark.js","title":"Arena · Low fork","type":"local","evidence":"inspected","at":"Palm t18, split t19, final contacts t23, fade t54"}
+    ]
+  },
+  {
+    "ids": ["stormline"],
+    "topic": "Gather a distant group after the jab",
+    "note": "The lead foot brakes the rush. The returning punch winds the opposite hip for a low throw. Let hips, shoulders and hand unwind in order. The orb flies from t42 to t50 before it can gather 138 units ahead. The t69 blow gives a small lift and keeps the group close for a follow-up.",
+    "sources": [
+      {"url":"https://heroes-site-production-eks-prod-use1-01.heroesofthestorm.blizzard.com/en-us/heroes/gazlowe/","title":"Blizzard / Gazlowe","type":"guide","evidence":"description","at":"Grav-O-Bomb 3000 · delayed convergence"},
+      {"url":"https://nhssca.us/utilizing-medicine-ball-throws-for-rotational-power-development/","title":"Andrew Rafferty / Rotational throws","type":"guide","evidence":"inspected","at":"Athletic throws · front-leg block"},
+      {"url":"Arena/samples/stormline.js","title":"Arena · Scoop and throw","type":"local","evidence":"inspected","at":"Gather radius 64, hit radius 32, free t71"}
+    ]
+  },
+  {
+    "ids": ["stormline"],
+    "topic": "A leader and a return stroke",
+    "note": "Lead with a thin stroke and send the heavier current back along its silhouette. Give launch and impact separate accents. Fast flecks disappear before the heavier embers fall. The flight interval and delayed pull are authored for the street. The cited sources supply no measured game timing.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/lightning-vfx-wip/3936","title":"jqarlsson / Lightning VFX WIP","type":"art","evidence":"inspected","at":"Posts 14 and 20"},
+      {"url":"https://www.vfxapprentice.com/blog/the-soul-of-effects-what-is-timing-in-vfx","title":"VFX Apprentice / Timing in VFX","type":"guide","evidence":"description","at":"Impulse & Rhythm · Shovlin’s fireball"},
+      {"url":"Arena/samples/stormline.js","title":"Arena · Delayed discharge","type":"local","evidence":"inspected","at":"Arrival t50, compression t66, discharge t69, peak t72"}
+    ]
+  },
+  {
+    "ids": ["relay"],
+    "topic": "Two turns without target seeking",
+    "note": "Compare a surface bounce, a chain from a victim and a piercing bolt. Here a single manual heading sets both bends on the road. The point turns at t52 and t59 and grounds at t64 even on a miss. Staggered ranks are exposed, diagonal pockets stay open and the straight single reaches farther.",
+    "sources": [
+      {"url":"https://playvalorant.com/en-us/agents/neon/","title":"Riot / Neon","type":"guide","evidence":"inspected","at":"Relay Bolt"},
+      {"url":"https://www.warframe.com/en/game/warframes/volt","title":"Digital Extremes / Volt","type":"guide","evidence":"inspected","at":"Shock and Discharge"},
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/wizard/active/electrocute","title":"Blizzard / Electrocute","type":"guide","evidence":"inspected","at":"Target jumps, penetration and cone"},
+      {"url":"Arena/samples/relay.js","title":"Arena · One path through staggered ranks","type":"local","evidence":"inspected","at":"path and turns · t47–66, one hit group"}
+    ]
+  },
+  {
+    "ids": ["relay"],
+    "topic": "The punch becomes a throw",
+    "note": "Start the next load in the returning fist. Brace the front foot and unwind the rear hip before the hand. Then run a bright mass down one readable path. Quick sparks and slower falling fragments separate the bends without smoke. In the mirrored pose review the corrected wrist passes smoothly through 180 degrees at t43–45.",
+    "sources": [
+      {"url":"https://nhssca.us/utilizing-medicine-ball-throws-for-rotational-power-development/","title":"Andrew Rafferty / Rotational throws","type":"guide","evidence":"inspected","at":"Bilateral parallel throw"},
+      {"url":"https://sunandmoonstudios.co.uk/animating-electricity/","title":"Sun & Moon / Animating Electricity","type":"guide","evidence":"inspected","at":"Electric Strike and Pulsating Electricity"},
+      {"url":"https://realtimevfx.com/t/lightning-vfx-wip/3936","title":"jqarlsson / Lightning VFX WIP","type":"art","evidence":"inspected","at":"Post 14 · rapid and falling sparks"},
+      {"url":"Arena/samples/relay.js","title":"Arena · Hip lead and mirrored wrist","type":"local","evidence":"inspected","at":"Recoil t34, shoulder t44, throw t47, release t67"}
+    ]
+  },
+  {
+    "ids": ["fulgur"],
+    "topic": "An airborne throw earns one ground strip",
+    "note": "Use the free arm to point and reach ahead at the crest. The guiding arm and follow-through across the knee are local choices. Only the ground event shoves targets. The descending throw clears the near rank, then drives forward along one 54-unit strip. The flanks remain open.",
+    "sources": [
+      {"url":"https://playvalorant.com/en-us/agents/fade/","title":"Riot / Fade","type":"guide","evidence":"inspected","at":"Seize · flight before the ground event"},
+      {"url":"https://www.warframe.com/en/game/warframes/styanax","title":"Digital Extremes / Styanax","type":"guide","evidence":"inspected","at":"Final Stand"},
+      {"url":"https://www.volleyballengland.org/uploads/docs/Volley2s%20Guide%20to%20Teaching%20and%20Coaching.pdf#page=100","title":"Volleyball England / Volley2s","type":"guide","evidence":"inspected","at":"Page 100, card 9 · full reach and balanced landing"},
+      {"url":"Arena/samples/fulgur.js","title":"Arena · Jump and oblique throw","type":"local","evidence":"inspected","at":"Apex t69, release t70, lane t82–91, landing t114"}
+    ]
+  },
+  {
+    "ids": ["fulgur"],
+    "topic": "The strike leaves a cut in the road",
+    "note": "The tapered channel holds its outline while the white core travels through it. Light catches one broken lip at impact. Keep the cooled notch at that same location when the caster lands. On the forward-held rehearsal the first contact sits about 28 units ahead of the landing.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/discharge-strike-vfx-breakdown/10878","title":"Illusorisch / Discharge Strike","type":"art","evidence":"inspected","at":"Stages 1–2"},
+      {"url":"https://80.lv/articles/creating-a-lightning-strike-effect-in-ue4","title":"Alexander Zhupikov / Lightning strike in UE4","type":"art","evidence":"inspected","at":"Creating the Ground"},
+      {"url":"Arena/samples/fulgur.js","title":"Arena · Ground contact and cooling","type":"local","evidence":"inspected","at":"Pin t82, skid t86, cooling notch t126"}
+    ]
+  },
+  {
+    "ids": ["flashpoint"],
+    "topic": "Gather on both sides of a landing",
+    "note": "Use the early punch to check the near target. Committing the orb shortens the descent. Both feet brace at t63 and a 62-unit pull closes around a point five units ahead. The smaller 34-unit hit at t80 lifts the pack with little outward push. The earlier sweep’s first active pose was too high for grounded targets.",
+    "sources": [
+      {"url":"https://www.warframe.com/en/game/warframes/mag","title":"Digital Extremes / Mag","type":"guide","evidence":"inspected","at":"Pull and Magnetize"},
+      {"url":"https://news.blizzard.com/en-us/article/23798984/legend-of-talon-and-hero-of-numbani-doomfist-and-orisas-tank-overhauls","title":"Blizzard / Doomfist and Orisa overhauls","type":"guide","evidence":"inspected","at":"Seismic Slam · directed entry and landing"},
+      {"url":"Arena/samples/flashpoint.js","title":"Arena · Landing gather and launch","type":"local","evidence":"inspected","at":"Join t45, land t63, hit t80, free t85 · lift 31, push 7"}
+    ]
+  },
+  {
+    "ids": ["flashpoint"],
+    "topic": "Raise the orb clear of the face",
+    "note": "Open the hips as the hands pass the crown and reverse the trunk before bringing the hands down. Separate the thin violet intake from the brighter discharge at the feet. Two taller channels frame the back. The revised bead clears both side views, though it briefly crosses the face in end-on views at t55–59.",
+    "sources": [
+      {"url":"https://www.acefitness.org/resources/everyone/exercise-library/182/overhead-slams/","title":"ACE / Overhead Slams","type":"guide","evidence":"inspected","at":"Upward phase and hip reversal"},
+      {"url":"https://realtimevfx.com/t/discharge-strike-vfx-breakdown/10878","title":"Illusorisch / Discharge Strike","type":"art","evidence":"inspected","at":"Stages 1–2"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/","title":"Riot / Clarity in League","type":"guide","evidence":"inspected","at":"Hierarchy and projectile direction"},
+      {"url":"Arena/samples/flashpoint.js","title":"Arena · Overhead path and framing","type":"local","evidence":"inspected","at":"Raise t51, fold t56, brace t63, upward flash t84"}
+    ]
+  },
+  {
+    "ids": ["relay","fulgur","flashpoint"],
+    "topic": "Preserve the physical lead-in",
+    "note": "Lengthen the quiet pose, accelerate into the hit and let the previous follow-through supply the next load. Compare the original punch or jump with the committed third input. Keep the physical action readable when the last key is omitted. The prior review inspected text and rig samples. Embedded clips were unavailable for frame analysis.",
+    "sources": [
+      {"url":"https://www.animotionx.com/post/interview-jonathan-colin-readability-silhouette-and-gameplay-animation-secrets","title":"Jonathan Colin / Gameplay animation interview","type":"guide","evidence":"inspected","at":"Readable silhouette, follow-through and interruptible holds"},
+      {"url":"Arena/content/library/README.md","title":"Arena · Movement inheritance","type":"local","evidence":"inspected","at":"Watch the components before choosing"},
+      {"url":"Arena/samples/catalog.js","title":"Arena · Physical motion slots","type":"local","evidence":"inspected","at":"M-0004, M-0006, M-0009 and M-0023"}
+    ]
+  },
+  {
+    "ids": ["pulse"],
+    "topic": "Earlier braking-step comparison",
+    "note": "The earlier two-input study used approach speed and a planted foot to fire one aimed impulse. It omitted continuous fire and resets. Keep the abrupt white onset and slower violet runoff as comparison points. The current K4 sequence begins with the charge, carries targets on the dash and ends with a separate orb.",
+    "sources": [
+      {"url":"https://playvalorant.com/en-us/news/dev/co-developing-neon-zeri/","title":"Riot / Co-developing Neon and Zeri","type":"guide","evidence":"inspected","at":"Why Not? · High Gear and Overdrive"},
+      {"url":"https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-9-11/","title":"Riot / VALORANT patch 9.11","type":"guide","evidence":"inspected","at":"Neon combat changes"},
+      {"url":"https://www.patreon.com/saint11/posts/electricity-7075305","title":"Pedro Medeiros / Electricity Tutorial","type":"guide","evidence":"inspected","at":"First-frame size and softening"},
+      {"url":"https://realtimevfx.com/t/discharge-strike-vfx-breakdown/10878","title":"Illusorisch / Discharge Strike","type":"art","evidence":"inspected","at":"Stages 1–2 · sweep, UV shift and light spots"},
+      {"url":"Arena/samples/pulse.js","title":"Arena · Current three-input sequence","type":"local","evidence":"inspected","at":"Charge, dash and orb"}
+    ]
+  },
+  {
+    "ids": ["stormorb"],
+    "topic": "Earlier close-range discharge",
+    "note": "A retired fist-range variation exchanged the remote throw for a single manually aimed shock. It placed a short white cut before a heavier return, then broke the conductor at selected joints while the ground cooled. Teleporting and automatic follow-ups were excluded. The current orb still travels before pulling.",
+    "sources": [
+      {"url":"https://eu.diablo3.blizzard.com/en-us/class/monk/active/fists-of-thunder","title":"Blizzard / Fists of Thunder","type":"guide","evidence":"inspected","at":"Thunderclap rune"},
+      {"url":"https://isacstahl.artstation.com/blog/gmyr/lightningstrikes-vfx-breakdown","title":"Isac Stahl / Lightningstrikes VFX Breakdown","type":"art","evidence":"inspected","at":"Mesh mask and looping fade"},
+      {"url":"https://realtimevfx.com/t/discharge-strike-vfx-breakdown/10878/6","title":"Illusorisch / Discharge Strike","type":"art","evidence":"inspected","at":"Post 6 · timing and light layers"},
+      {"url":"Arena/samples/stormorb.js","title":"Arena · Current placement","type":"local","evidence":"inspected","at":"Flight and inflow"}
+    ]
+  },
+  {
+    "ids": ["thunderseed","relay"],
+    "topic": "Earlier study of a splitting bolt",
+    "note": "An archived study put a straight spine before a fixed split into two ground fronts. The return and scar shared an endpoint and the current changed width along its path. Use it to compare shapes. The live single pierces straight ahead and the relay turns twice on one path. The larger fork concept remains reserved.",
+    "sources": [
+      {"url":"https://heroes-site-production-eks-prod-use1-01.heroesofthestorm.blizzard.com/en-us/heroes/cassia/","title":"Blizzard / Cassia","type":"guide","evidence":"description","at":"Lightning Fury"},
+      {"url":"https://80.lv/articles/vfx-breakdown-fire-lightning-spell-in-ue4","title":"David Gao / Fire Lightning Spell","type":"art","evidence":"description","at":"Lightning section"},
+      {"url":"Arena/content/intent.js","title":"Arena · Element direction","type":"local","evidence":"inspected","at":"Thunder · reserved fork concept"}
+    ]
+  }
+]

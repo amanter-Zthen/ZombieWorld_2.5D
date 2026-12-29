@@ -61,12 +61,32 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
 #playModes button[aria-pressed=true]{background:#71f6d118;border-color:#71f6d184;color:var(--mint)}
 #trialStatus{display:flex;align-items:stretch;max-width:100%;min-width:0;padding:3px;border-color:#ffc27187}
 #trialStatus button{min-height:34px;padding:0 8px;font-size:13px;font-weight:700;white-space:nowrap}
-#trialSwitch{color:var(--amber);background:#ffc27112;border-radius:4px;overflow:hidden;text-overflow:ellipsis;max-width:13em}
-#trialStatus [data-trial-step]{display:grid;place-items:center;flex:none;padding-inline:5px;min-width:32px}
+/* A fixed label keeps both buttons under the pointer as titles change. */
+#trialSwitch{color:var(--amber);background:#ffc27112;border-radius:4px;overflow:hidden;text-overflow:ellipsis;
+  width:13em;min-width:0;font-variant-numeric:tabular-nums}
+#trialSwitch:after{content:attr(data-keys);display:block;font:600 12px/1.2 Consolas,monospace;color:var(--ivory)}
+#trialStatus [data-trial-step]{display:flex;align-items:center;justify-content:center;gap:2px;flex:none;
+  padding-inline:4px;min-width:34px;border-radius:4px}
+#trialStatus [data-trial-step="1"]{flex-direction:row-reverse}
+#trialStatus [data-trial-step]:hover:enabled{background:#71f6d112}
+#trialStatus .icon{width:16px;height:16px}
+#trialStatus kbd{min-width:16px;height:19px;padding:0 2px;color:var(--amber)}
 #endTrial{flex:none}
-@container (max-width:470px){
+.sk-pending [data-review-group="wave04"]{font-weight:700;white-space:nowrap}
+.sk-pending [data-review-group="wave04"][aria-pressed=false]{color:var(--amber);border-color:#ffc27199;background:#ffc27112}
+.sk-pending [data-review-group="wave04"][aria-pressed=true]{color:#392307;border-color:var(--amber);background:var(--amber)}
+@container (max-width:680px){
   .is-trial #mapButton{display:none}
+}
+@container (max-width:490px){
   #trialStatus button{font-size:12px;padding:0 6px}
+  #trialStatus [data-trial-step]{flex-direction:column;gap:0;min-width:32px}
+  #trialStatus kbd{height:15px;border:0;background:none}
+}
+@container (max-width:410px){
+  #trialStatus #endTrial{width:32px;padding:0 3px;white-space:normal}
+  #trialStatus #trialSwitch{white-space:normal;padding:0 3px;max-height:34px}
+  #trialSwitch:after{display:none}
 }
 .location{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
 #mapButton{display:flex;align-items:center;gap:11px;font-size:16px;font-weight:800;height:43px;padding:0 16px 0 12px;letter-spacing:1px;max-width:100%}

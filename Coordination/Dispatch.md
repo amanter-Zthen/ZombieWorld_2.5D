@@ -1,6 +1,6 @@
-# Project coordination · 2026-12-28
+# Project coordination · 2026-12-29
 
-## Active · Arena · 28 December
+## Active · Arena · 29 December
 
 **Creator-led finishers.** The creator will lead 万木成穹 (树木领域), 水国年华, 贯星分霆 and 双脊合峰. The four studies have been withdrawn. Treat these concepts as reserved. Keep building useful foundations separately. Before starting another showcase move, demonstrate the playable setup, the K3 or K4 techniques it draws on and the new interaction that warrants its strongest visual beat. If that chain is missing, make the next useful component first.
 
@@ -24,6 +24,37 @@
 | 10 | [掌底走电](../Arena/samples/spark.js) | K2 | spark | Try adjacent lanes and the gap at the far end. |
 
 **第三轮** selects entries 3–10. **投稿改作** selects 赤焰坠轮 and **火系合招** selects the K5 fire combination. Each decision stays independent. The K5 path still depends on the pending K4 wheel. Its K2 and K3 inputs are already ordinary singles. Keep the original contribution intact. Reserve 万磁王之戏 for a separate decision.
+
+### Wave 04
+
+**Creator review · 29 December.** The creator found that many combos had less visual impact than their own component skills. The delivered group contains three singles and 17 triples. Every triple starts with two physical actions and ends with one elemental action. Six open with dash → attack, six with dash → jump and five with jump → attack. Keep all twenty pending for individual feedback. For future selections, [watch each component and compare the proposed batch](../Arena/content/library/README.md#watch-the-components-before-choosing) before assigning work.
+
+Twenty additional decisions are in manual review. The original ten keep their positions in **全部**. Use the delivered build to resolve numbers. In **第四轮**, select a move and use the bracket keys or arrows for the next or previous move across pages. The group has its own numbering. Select **退出试招** to restore the street. Refer to [manual controls](../Arena/README.md#pending-review).
+
+| All | 第四轮 | Study | Tier | Equipped order | Street check |
+| --- | --- | --- | --- | --- | --- |
+| 11 | 1 | [伏苞合棘](../Arena/samples/budtrap.js) | K3 | jump → attack → briarbind | Plant a bud, recoil and gather enemies into its bite. |
+| 12 | 2 | [分棘破围](../Arena/samples/bramble.js) | K3 | dash → attack → reed | Break side pressure, then lift the front rank. |
+| 13 | 3 | [飞藤钩挑](../Arena/samples/vinehook.js) | K3 | dash → jump → briarbind | Cross the front line and hook the far pack. |
+| 14 | 4 | [盘根推掌](../Arena/samples/heartwood.js) | K2 | heartwood | Compare a point-blank shove with the lighter twig tips. |
+| 15 | 5 | [扣腕合潮](../Arena/samples/undertow.js) | K3 | dash → attack → tidecall | Gather both flanks for an immediate punch. |
+| 16 | 6 | [飞渡裂冰](../Arena/samples/floe.js) | K3 | floe | Withdraw as the ice breaks across the rear row. |
+| 17 | 7 | [凌空决流](../Arena/samples/sluice.js) | K3 | dash → jump → tidecall | Release forward for the heel splash or keep moving for the advancing wave. |
+| 18 | 8 | [翻掌涌泉](../Arena/samples/fountain.js) | K2 | fountain | Aim down-right at spawn, then move before the spring erupts. |
+| 19 | 9 | [崩拳滚石](../Arena/samples/scree.js) | K3 | dash → attack → fault | Roll a block down a narrow file. Check the side lanes. |
+| 20 | 10 | [悬岩重坠](../Arena/samples/keystone.js) | K3 | dash → jump → quake | Drop the rock beyond low cover and compare a tall crate. |
+| 21 | 11 | [踏岩掀阵](../Arena/samples/outcrop.js) | K3 | dash → jump → fault | Lift a broad row with one sloped plate. |
+| 22 | 12 | [震掌回岩](../Arena/samples/drumrock.js) | K3 | jump → attack → quake | Watch the second plate behind the landing. |
+| 23 | 13 | [折雷穿行](../Arena/samples/relay.js) | K3 | dash → attack → thunderseed | Line up staggered ranks along the two deflections. |
+| 24 | 14 | [踏空钉雷](../Arena/samples/fulgur.js) | K3 | dash → jump → thunderseed | Choose the landing, then watch the bolt skid forward. |
+| 25 | 15 | [拢雷震空](../Arena/samples/flashpoint.js) | K3 | jump → attack → stormorb | Gather a pack and launch it on landing. |
+| 26 | 16 | [裂炭分焰](../Arena/samples/firebrand.js) | K3 | dash → attack → geyser | Split the hot coal across both flanks. |
+| 27 | 17 | [急焰撤身](../Arena/samples/firedance.js) | K3 | jump → attack → kiln | Use the jet to retreat. Repeat against a rear wall. |
+| 28 | 18 | [伏烬断追](../Arena/samples/emberwake.js) | K3 | dash → jump → geyser | Pass a pursuer and watch the coals flare twice. |
+| 29 | 19 | [冲拳贯铆](../Arena/samples/rivet.js) | K3 | dash → attack → lance | Punch the first target and pierce the file behind it. |
+| 30 | 20 | [折锋扫隙](../Arena/samples/glint.js) | K3 | jump → attack → edgecall | Sweep the two front corners with five staggered edges. |
+
+### Existing reservations
 
 **Read before claiming work.** Use **招式 → 元素印象** or [the same category notes](../Arena/content/intent.js). Apply the [routing rules](../Arena/samples/README.md#routing-creator-feedback) to feedback, including comments on a different move. Wind production is paused. Existing wind content stays available. Preserve reservations when proposing new work.
 

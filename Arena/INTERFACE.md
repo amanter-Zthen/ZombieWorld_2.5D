@@ -27,6 +27,8 @@ samples/accents.js
 core/logic.js
 core/world.js
 core/game.js
+core/stride.js
+core/body-motion.js
 core/view.js
 content/library/approved.js
 content/art-library.js
@@ -65,6 +67,26 @@ samples/backwash.js
 samples/giltfall.js
 samples/rime.js
 samples/spark.js
+samples/budtrap.js
+samples/bramble.js
+samples/vinehook.js
+samples/heartwood.js
+samples/undertow.js
+samples/floe.js
+samples/sluice.js
+samples/fountain.js
+samples/scree.js
+samples/keystone.js
+samples/outcrop.js
+samples/drumrock.js
+samples/relay.js
+samples/fulgur.js
+samples/flashpoint.js
+samples/firebrand.js
+samples/firedance.js
+samples/emberwake.js
+samples/rivet.js
+samples/glint.js
 samples/performance.js
 samples/wind.js
 core/direction.js
@@ -75,8 +97,28 @@ core/practice.js
 core/trial-delivery.js
 core/trials.js
 core/revisions.js
+core/vault-motion.js
+core/references.js
 [UI]
 ```
+
+## BODY-001 motion handoff
+
+Look up a slot or affected move in the [reference archive](content/references/README.md) with `node tools/guide.cjs refs M-0006`. [Direct body calls and comparisons](content/references/EmbeddedMotion.md) have different impact. [Vault](content/references/vault-motion.md) is an example of four authored variants sharing timing with a basic input. The inspector and offline research drawer read the catalog on demand. Simulation and replay never read their data.
+
+Judge the unarmed basics as one continuous performance. Between inputs, let the shoulders settle and the arms hang comfortably, with quiet breathing and a natural arm swing in motion. Keep any guard or preparation within the move that needs it. Carry the outgoing weight and limb path into the next accepted action. Use a walking entry, a straight punch into a front kick and sweep, repeated punches, a dash into a punch, and a full stop to check the rhythm on both sides. Check a buffered follow-up as well as a late press. The player should reach the relaxed idle when the string ends, with no stance selection or extra input.
+
+The 24 catalog slots share the [body solver](../Kinetics/poses.js). Keep pose channels in body space. `MannequinPoses.solveBody(q,native)` resolves shoulders, elbows, palms, hips, knees, ankles, heels and toes before projection. The native painter and scripted socket queries use the same limb lengths and bend directions. On a grounded plant the hip can rotate independently of the sole. Check both heel and toe over consecutive samples. An isolated low ankle is weak evidence of support.
+
+During free travel the visual heading compensates for foreshortening, with the adjustment spread over several ticks. Simulation aim stays authoritative. Full speed uses a 48-tick jogging cycle. Approach-assisted ground strikes declare `support` in their motion data so the contact foot can catch up with the resolved extra travel. A jump's grounded recovery can already be moving. The live leg track takes over at touchdown while the landing keys still lower the torso. Test blocked motion, a turn during the landing, a target at maximum reach, and an immediate change of action.
+
+Use `Arena.previewTicks(m)` for the isolated preview duration. The walk and reversal loops use the actual step cadence. Combat and tape clocks still use the catalog duration. `Arena.previewHandoff(id)` seeks a disposable street with the native branch or the original recipe. Test any separately authored skill performance on the live street as well. A shared slot is one component of that performance.
+
+The [street step](core/game.js) sends actual post-collision travel to [the visual track](core/body-motion.js) once per changed world tick. [Stride](core/stride.js) handles free ground steps. Idle, flight, authored poses, strike timing and accepted cancels keep their sources. The visual track retains at most one outgoing pose and one current pose for a live player. Its lifetime follows the state. Pause, hit stop, repeated paints and input-only focus clocks consume no stride. Replaying the input stream reconstructs the track.
+
+Treat `Arena.bodyMotion.read(state)?.pose` as a borrowed current view, for display or diagnostics only. The renderer gives the body and currently held equipment that same sample. Use `Arena.performance.grip(p,q)` or `joints(p,q)` with the actual paint arguments. Detached FX, historical echoes and scrubbed times have independent anchors. A pose is never a command, a collision transform or a tape field. Isolated authoring and historical snapshots without a live track retain the stateless sample.
+
+Choose footwork against the **resolved** path before drawing. Record support side, takeoff or pass, replant, hand contact and interrupted exit. Compare both the distance to first contact and the travel to release. A planted turn cannot silently replace a translating step. Adapt the lower body, use another source, or review a deliberate gameplay change separately. Leave the existing pivot, landing and held-state bridges intact. Run `node Arena/body-motion-test.cjs`, `node Arena/joins-test.cjs` and `node Arena/tail-view-test.cjs` with the movement in its real slot.
 
 ## Current player and art review
 

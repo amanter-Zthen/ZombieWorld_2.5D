@@ -172,12 +172,13 @@ function batch(A,terms=[],host){
     return item;
   });
   if(check)expect(A.arts===arts&&A.skillLibrary===skillLibrary&&snapshot()===before,'检查改变了原有配招、录制或入库清单');
-  return {ok:items.every(row=>!row.errors.length),approved,check,total,pages,page:all?null:page??0,items};
+  const sections=require('./reference-review.cjs').overview(A,items.map(r=>r.element).filter(Boolean));
+  return {ok:items.every(row=>!row.errors.length),approved,check,total,pages,page:all?null:page??0,sections,items};
 }
 
-function format({items,total,page,approved,check}){
+function format({items,total,page,approved,check,sections=[]}){
   const title=[approved?'已入库回归':'待审核','共 '+total+' 招',page===null?'全部页':'第 '+page+' 页'].join(' · ');
-  return [title,...items.map(({branchId,targetId,title,tier,element,path,errors,checks},i)=>{
+  return [require('./guide.cjs').summaryText(sections),title,...items.map(({branchId,targetId,title,tier,element,path,errors,checks},i)=>{
     const outcome=errors.length?'待处理 · '+errors.join(' / '):check?
       ['通过','按键 '+checks.standard.keys.join(' → '),'换键 '+checks.remap.keys.join(' → '),
         '第 '+checks.standard.movedAt+' 帧可移动',checks.opener&&'只按第一键后第 '+checks.opener.movedAt+' 帧可移动',

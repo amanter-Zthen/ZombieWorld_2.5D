@@ -1,0 +1,449 @@
+[
+  {
+    "ids": ["metalform","metalstrike","metal","metalcut"],
+    "topic": "A forward grip from every angle",
+    "note": "The long cutback at the point made the blade read backwards even after the thumb was corrected. Keep the broad face close to the tip, a short bevel, a guard ahead of the fist and a short pommel behind it. Check the unlit hand during turns. West-facing fingers and the northwest stab showed partial occlusion in the formation review.",
+    "sources": [
+      {"url":"Coordination/Dispatch.md","title":"Arena · Creator decisions","type":"local","evidence":"inspected","at":"Saber playback feedback"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"TIP = 9, facet, hilt, fist"},
+      {"url":"Arena/content/intent.js","title":"Arena · Element direction","type":"local","evidence":"inspected","at":"Metal and held weapons"}
+    ]
+  },
+  {
+    "ids": ["metalform"],
+    "topic": "Draw, carry and shatter",
+    "recipe": {
+      "id": "metalform",
+      "fit": "先花一段站定时间换取持续持刀。接下来可以反复挥斩、起跳重劈或横冲，刀还在时不用每次重新召唤。",
+      "steps": [
+        "脚先站定，右臂带起握点",
+        "金光先落，刀身沿握点凝成",
+        "收至持刀位，再把行走交还给双脚"
+      ],
+      "check": "分别看转身、主动插地和自然崩解，刀柄始终跟手。",
+      "revision": 0,
+      "features": [
+        "由身体发力",
+        "金属有稳定的硬质轮廓",
+        "成形后保持握点",
+        "按状态分段消散"
+      ]
+    },
+    "note": "Plant both feet as the right arm rises. Gold falls at t24, the blade forms at t40 and the hand settles into guard at t60. The ten-second state survives ordinary cuts. A deliberate dismissal plants the tip, breaks the steel at t28 and frees the player at t38. Natural expiry leaves the fragments at the last blade position.",
+    "sources": [
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"raise, drawSaber, dismiss and drawBreak"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · Action and state rules","type":"local","evidence":"inspected","at":"Equipped saber, 1200 world ticks"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · Equipment and effect handoffs","type":"local","evidence":"inspected","at":"Walking grip, manual shatter and expiry"}
+    ]
+  },
+  {
+    "ids": ["metal"],
+    "topic": "Weight in the overhead cut",
+    "recipe": {
+      "id": "metal",
+      "fit": "目标在前方落点时，用跃起和下坠换一次重劈。和持刀斜劈对照，重点看整个人怎样把重量送进刀锋。",
+      "focus": "跃起时把刀尖留在身后，借下落的分量劈向正前方",
+      "steps": [
+        "凝刃后屈膝起跳，挺胸反弓，刀尖拖在身后",
+        "空中接攻击，肩胯先往下压，握刀的手还举在头顶",
+        "手臂带刀快速劈下，落地时金光才铺满斩面，双膝继续下沉"
+      ],
+      "check": "持刀起跳试两次。只跳就正常落地，接攻击才沿正前方下劈。劈空仍有刀光，触靶才迸光，两次都保留剩余的持刀时间。",
+      "revision": 0,
+      "features": [
+        [
+          "由身体发力",
+          "keep",
+          "肩胯先下沉，刀尖晚一步翻过头顶，把下坠的力送到刃口。"
+        ],
+        "金属有稳定的硬质轮廓",
+        "成形后保持握点",
+        [
+          "刃与光分开计时",
+          "keep",
+          "第 132 步刃口开始生效，第 135 步刀光最盛，落地还有余势。"
+        ],
+        [
+          "落地屈膝卸力",
+          "add",
+          "跃劈借了下落的分量，双脚着地后继续压低身形，接住这一刀。"
+        ]
+      ]
+    },
+    "note": "The shoulder starts down while the tip still trails. A short, fast crossing leads a wider arc and a low recovery. The creator’s 30 fps reference informed the weight. Its archived root and early draw predate the planted revision. The live cut joins at t109, strikes at t132–136 and settles through the knees.",
+    "sources": [
+      {"url":"Arena/content/motion-curves.json","title":"Arena · Archived 30 fps observations","type":"local","evidence":"frames","at":"heavyOverhead · load 0.57–0.73 s, lift 0.73–1.03, lag 0.77–1.10, shoulder 1.03–1.10, crossing 1.10–1.13, arc 1.13–1.23, low exit 1.23–1.50"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"leap · shoulder t121, steel t132, light t135"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Weapon delivery","type":"local","evidence":"inspected","at":"move and advance · ordinary jump on a dropped attack, deliver · lane t132–136, release t146"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber light and hit response","type":"local","evidence":"inspected","at":"sweep, contacts and burst · separate sweep and confirmed impact"}
+    ]
+  },
+  {
+    "ids": ["metalcut"],
+    "topic": "The body carries the sweep",
+    "note": "The shoulder turns ahead of the steel. Keep the arc low as the rear foot catches up. The current cut can hit from t94, six ticks before the main blade beat. Clear travel is 156 px with the attack and 78 px without it. A blocker 90 px ahead reduced one test to 113.02 px. The archived two-input timing is historical.",
+    "sources": [
+      {"url":"Arena/content/motion-curves.json","title":"Arena · Archived 30 fps observations","type":"local","evidence":"frames","at":"groundSweep · load 1.77–1.90 s, lag 1.87–2.27, shoulder 2.10–2.23, crossing 2.27–2.30, arc 2.33–2.43, low exit 2.43–2.97"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"cleave · join t94, blade t100, peak t104"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Weapon delivery","type":"local","evidence":"inspected","at":"cutScale · moving arc t94–113, release t119"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · Action and state rules","type":"local","evidence":"inspected","at":"Equipped saber, travel"}
+    ]
+  },
+  {
+    "ids": ["metalstrike"],
+    "topic": "Three attacks from one guard",
+    "recipe": {
+      "id": "metalstrike",
+      "fit": "已经贴身就接一刀，下一刀借上次的收势变刀路。留在原来的交锋距离，区别于跨过一段路的横冲长斩。",
+      "focus": "持刀时按一次攻击出一刀，用同一套步法轮换三种刀路",
+      "steps": [
+        "从当前持刀姿势接起，重心移到后脚，提起前脚",
+        "前脚踏稳再转胯送肩，随出手次数依次斜劈、反手横斩、正劈",
+        "后脚追上换重，收刀途中接下一次攻击时，从此刻的握点和刀尖方向起势"
+      ],
+      "check": "凝刃一次，持刀期间分四次按攻击。第四刀回到斜劈。中间试着走动或转身，下一刀应接住手里的刀，不重复凝刃。",
+      "revision": 0,
+      "features": [
+        [
+          "由身体发力",
+          "keep",
+          "近身出刀靠移重和踏步转胯，省去跃劈的腾空蓄势。"
+        ],
+        "金属有稳定的硬质轮廓",
+        [
+          "成形后保持握点",
+          "keep",
+          "收刀未完就再出手，握点和刀尖接着上一次的姿势走，转身也能连上。"
+        ],
+        "刃与光分开计时",
+        [
+          "共用步法，轮换刀路",
+          "add",
+          "三刀的落脚和进身距离相同，靠转肩和送臂改变刃口的走向。"
+        ]
+      ]
+    },
+    "note": "Shift back, plant the advancing foot and turn the hips into a diagonal, backhand or vertical cut. The torso and arm vary over shared footwork. Contact spans t90–97. At t104 the next input can interrupt the return. Carry the current hand and tip into the new choice even when the player turned or walked between cuts.",
+    "sources": [
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"stroke, variantPoses, resting and wanted"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Weapon delivery","type":"local","evidence":"inspected","at":"select · three variants, guardBridge, deliver · 64-unit arc t90–97, release t104"},
+      {"url":"Arena/trial-delivery-test.cjs","title":"Arena · Held attack sequence","type":"local","evidence":"inspected","at":"metalform · four attack inputs cycle through variants 0, 1, 2, 0"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · Equipment and effect handoffs","type":"local","evidence":"inspected","at":"Standing, walking and interrupted re-entry in both directions"}
+    ]
+  },
+  {
+    "ids": ["metal","metalcut","metalstrike"],
+    "topic": "Rigid steel and independently timed light",
+    "recipe": {
+      "id": "metalcut",
+      "fit": "先把人送进刀程，再横扫一路。比单次斜劈多出的价值在推进距离和扫过的宽度，出刀后还得接住前冲。",
+      "steps": [
+        "先定肩、腕和刀尖的主弧线",
+        "扫过中段铺宽金色切面，两端收尖",
+        "主刃过去再留断开的薄光"
+      ],
+      "check": "空挥保留刀光，命中才爆亮。手腕小抖时刀光仍有完整的一扫。",
+      "revision": 0,
+      "features": [
+        "由身体发力",
+        "金属有稳定的硬质轮廓",
+        "成形后保持握点",
+        "刃与光分开计时"
+      ]
+    },
+    "note": "Move a narrow reflection along the blade, then spread the gold late in the stroke. Fit the light to three swing positions, or six for the rush. A broad middle, sharp ends and gaps sell momentum. Tracing every wrist tremor made the sweep look like separate lines. A miss keeps the sweep while the contact burst stays off.",
+    "sources": [
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"arc, front and rear passes, confirmed contact"},
+      {"url":"https://gamedevacademy.org/metallic-pixel-art-tutorial/","title":"GameDev Academy / Pixel metal reflections","type":"guide","evidence":"lead","at":"Material study listed for comparison"},
+      {"url":"https://80.lv/articles/working-on-animated-vfx-concepts","title":"Tobias Ahlgren / Animated VFX Concepts","type":"art","evidence":"description","at":"Upgrading the Effect"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/","title":"Riot / Clarity in League","type":"guide","evidence":"inspected","at":"Hierarchy and projectile direction"}
+    ]
+  },
+  {
+    "ids": ["metalform","metalstrike"],
+    "topic": "Armed idle and movement takes",
+    "note": "Compare the settled sword guard with ordinary locomotion. The earlier carry study combined a jogging body with the tool-side arm of the formal walk. Match support to actual travel, then check the grip during stops. The two Standard packs use different rigs. Their CC0 notices cover the source data. The saber and its attachment are local.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius / Universal Animation Library 1 Standard","type":"data","evidence":"frames","at":"Sword_Idle f0–50, Sword_Attack f0–46 at 30 Hz"},
+      {"url":"https://opengameart.org/content/universal-animation-library","title":"Quaternius / UAL 1 release","type":"data","evidence":"frames","at":"2025-03-25 · Walk_Formal_Loop f0–39, Jog_Fwd_Loop f0–27, Sprint_Loop f0–19"},
+      {"url":"https://quaternius.com/animviewer.html","title":"Quaternius / Animation viewer","type":"data","evidence":"lead","at":"Preview and compare takes"},
+      {"url":"https://creativecommons.org/publicdomain/zero/1.0/","title":"Creative Commons / CC0 1.0","type":"guide","evidence":"description","at":"Dedication in both Standard pack notices"},
+      {"url":"Arena/content/library/README.md","title":"Arena · Motion selection","type":"local","evidence":"inspected","at":"Choose a motion reference"}
+    ]
+  },
+  {
+    "ids": ["metalstrike"],
+    "topic": "Three cuts and two early exits",
+    "note": "The original 91-key take goes high, turns low and steps through. Share each boundary once. For an interrupted string, take the matching exit at frame 13 or 30. Those exits still advance 7.26 and 8.69 units, so fit their recoveries to the live step and first free input. These are 30 Hz source keys, separate from the game clock.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius / Universal Animation Library 2 Standard","type":"data","evidence":"frames","at":"Sword_Regular_Combo · entry / hit / exit f0–8–13, 13–22–30, 30–47–53, then f53–90"},
+      {"url":"https://opengameart.org/content/universal-animation-library-2","title":"Quaternius / UAL 2 release","type":"data","evidence":"frames","at":"2026-01-23 · Sword_Regular_A_Rec f0–29, Sword_Regular_B_Rec f0–31"},
+      {"url":"https://rigmatik.com/animations/sword-combo","title":"RigMatic / Sword combo preview","type":"footage","evidence":"lead","at":"Same source family, no measured timing"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · Equipment and effect handoffs","type":"local","evidence":"inspected","at":"Re-entering guard across all three variants"}
+    ]
+  },
+  {
+    "ids": ["metalstrike"],
+    "topic": "Second cut and the planted foot",
+    "note": "In three locally reviewed PR 7 films a target 54 units east took all three hits. Camera-corrected shoe travel was 26.53 units on the game root, 26.74 with a small body shift and 1.08 with source travel. At 80 units the last option lost hit two in a separate geometry test. Keep the low turn and use a passing step.",
+    "sources": [
+      {"url":"https://github.com/amanter-Zthen/ZombieWorld_2.5D/pull/7","title":"PR 7 / Three recorded sword comparisons","type":"footage","evidence":"frames","at":"60 fps · f114 at 1.900 s, f122–143 at 2.033–2.383 s, f136/137 at 2.267/2.283 s, f159 at 2.650 s"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"Three cuts on one advancing root"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Resolved saber movement","type":"local","evidence":"inspected","at":"Live hit window compared against recorded clocks 311, 356 and 401"}
+    ]
+  },
+  {
+    "ids": ["metalstrike"],
+    "topic": "How far a planted leg can reach",
+    "note": "In the second turn a locked toe would need a 35.04-unit leg from a 23.57-unit chain. Let the foot leave and catch the pelvis before the cut ends. The same take lifts a passing toe about 9.5 units later on. The alternative advancing attack moves 20.77 units with only about 1.1 units of toe lift, so it also needs adjustment.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius / Universal Animation Library 2 Standard","type":"data","evidence":"frames","at":"Sword_Regular_Combo f13–22 and f33–47 at 30 Hz"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius / Universal Animation Library 1 Standard","type":"data","evidence":"frames","at":"Sword_Attack_RM f9–13 at 30 Hz"},
+      {"url":"Arena/core/body-motion.js","title":"Arena · Movement and handoff","type":"local","evidence":"inspected","at":"Resolved travel and contact deadlines"}
+    ]
+  },
+  {
+    "ids": ["metalstrike"],
+    "topic": "Repeated input and retiming",
+    "note": "The earlier comparison used a repeatable three-press string as a control test. Keep the hand and hip accents while fitting each hit to the existing contact window. The reel description supports adapting captured movement for game speed. No timing was extracted from the commercial examples.",
+    "sources": [
+      {"url":"https://rising.granbluefantasy.jp/en/gamemodes/playguide_03","title":"Granblue Fantasy Versus Rising / Play guide","type":"guide","evidence":"description","at":"Three attacks on the same button"},
+      {"url":"https://vimeo.com/1110075517","title":"Sara Talmadge / MK1 gameplay reel","type":"footage","evidence":"description","at":"Capture adaptation described by the animator"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"Three ordinary variants · common contact t90"}
+    ]
+  },
+  {
+    "ids": ["metalform","metalcut"],
+    "topic": "Carry, brake and change direction",
+    "note": "The 119-frame dash showed weight transfer into a distinct stop. Compare the low carry in TUNIC and Death’s Door, whose clip URLs were unrecorded. Hades describes weapon-specific runs, but its combat clip did not isolate gait. The earlier KWAD animation request returned 429 and the Ghost reel returned 403.",
+    "sources": [
+      {"url":"https://www.richarddaskas.com/blog/2018/11/28/resonant-blade-devlog-art-style-animations-and-scene-transitions","title":"Richard Daskas / Resonant Blade","type":"footage","evidence":"frames","at":"119-frame dash study"},
+      {"url":"https://www.supergiantgames.com/blog/hades-superstar-update-patch-notes/","title":"Supergiant / Hades Superstar Update","type":"guide","evidence":"description","at":"Weapon-specific run poses and stops"},
+      {"url":"https://www.slynyrd.com/blog/2019/10/21/pixelblog-22-top-down-character-sprites","title":"Raymond Schlitter / Top-down sprites","type":"art","evidence":"inspected","at":"48-frame example · four walk poses, eight run poses"},
+      {"url":"https://torchinsky.me/kwad-devlog-4/","title":"KWAD / Devlog 4","type":"guide","evidence":"lead","at":"Start and stop inertia · animation unavailable in the prior check"},
+      {"url":"https://vimeo.com/585186634","title":"Ghost of Tsushima / Animation reel","type":"footage","evidence":"lead","at":"Playback blocked in the prior check"}
+    ]
+  },
+  {
+    "ids": ["metalcut"],
+    "topic": "A shoulder-led rush",
+    "note": "The in-place sprint supplies the changing supports. The sword dash supplies compression and rotation into the return. Leave out its long held thrust. Its source root covers 86.77 units. The street fixes the opening rush at 78 px before the longer sweep can extend it.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius / Universal Animation Library 1 Standard","type":"data","evidence":"frames","at":"Sprint_Loop f0–20 · 0–0.67 s"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius / Universal Animation Library 2 Standard","type":"data","evidence":"frames","at":"Sword_Dash_RM f0–47 · 0–1.57 s, especially f3–8 and f33–44"},
+      {"url":"Arena/samples/metal.js","title":"Arena · Saber formation and cuts","type":"local","evidence":"inspected","at":"cleave · trailing tip and braking step"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · Action and state rules","type":"local","evidence":"inspected","at":"Equipped saber, clear-lane comparison"}
+    ]
+  },
+  {
+    "ids": ["metalform","metalstrike"],
+    "topic": "Keep the weapon on one body pose",
+    "note": "Use one sampled pose for the shoulders, palm, blade and depth order. Match transitions by support and resolved distance before adjusting the hand. The earlier comparison found that moving the feet alone could leave a visibly stretched leg. The engine guides are design references. Arena keeps its own display and collision systems.",
+    "sources": [
+      {"url":"https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-sync-groups-in-unreal-engine","title":"Epic / Animation Sync Groups","type":"guide","evidence":"description","at":"Phase alignment"},
+      {"url":"https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine","title":"Epic / Pose Warping","type":"guide","evidence":"description","at":"Stride and pelvis adjustment"},
+      {"url":"https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-in-lyra-sample-game-in-unreal-engine","title":"Epic / Animation in Lyra","type":"guide","evidence":"description","at":"Matching movement and transitions"},
+      {"url":"https://en.esotericsoftware.com/spine-ik-constraints","title":"Spine / IK constraints","type":"guide","evidence":"description"},
+      {"url":"https://en.esotericsoftware.com/spine-constraints","title":"Spine / Constraint order","type":"guide","evidence":"description"},
+      {"url":"Arena/core/body-motion.js","title":"Arena · Display motion","type":"local","evidence":"inspected","at":"between, room and approachStep"}
+    ]
+  },
+  {
+    "ids": ["metalform","metalstrike"],
+    "topic": "Silhouette through the turn",
+    "note": "The whole-body comparison joined the panels of each limb and the neck to the torso. Wide steps read more clearly, but a continuous white suit lost armor detail. Keep the large head and a distinct wrist silhouette. The rendering comparisons explain how projection and individual poses can preserve those features.",
+    "sources": [
+      {"url":"https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i-","title":"Thomas Vasseur / Dead Cells animation","type":"art","evidence":"description","at":"3D poses to small sprites and normals"},
+      {"url":"https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf#page=29","title":"Junya Motomura / Guilty Gear Xrd","type":"guide","evidence":"description","at":"Page 29 · shape and projection per key"},
+      {"url":"https://steamcommunity.com/app/1145360/discussions/0/1864993755183591660/","title":"Supergiant / Hades animation discussion","type":"guide","evidence":"description","at":"Pre-rendered directions"},
+      {"url":"https://www.digipen.edu/showcase/news/hades-2-graphic-programmer","title":"DigiPen / Hades II graphics interview","type":"guide","evidence":"description","at":"Continuous turns and lean"}
+    ]
+  },
+  {
+    "ids": ["metalform"],
+    "topic": "One grip across rendering methods",
+    "note": "The sword study compared full-body drawing, directional sprites and skeleton rendering. In every route the hand, blade and front or rear pass need the same anchor when a turn is interrupted. These links describe alternatives. The recorded comparison did not establish Spine or Cocos compatibility with the Arena canvas.",
+    "sources": [
+      {"url":"https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html","title":"Godot / 2D sprite animation","type":"guide","evidence":"description","at":"Frame sequences"},
+      {"url":"https://esotericsoftware.com/forum/d/17607-spine-character-works-with-webgl-and-not-canvas","title":"Spine / Canvas and WebGL","type":"guide","evidence":"description","at":"Mesh and triangle support"},
+      {"url":"https://docs.cocos.com/creator/3.8/api/en/","title":"Cocos Creator 3.8 / API","type":"guide","evidence":"lead","at":"Spine component"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · Equipment and effect handoffs","type":"local","evidence":"inspected","at":"Walking palm, front and rear weapon passes"}
+    ]
+  },
+  {
+    "ids": ["metalstrike","metalcut"],
+    "topic": "Read a cut on a miss",
+    "note": "Compare a short load, the sweep alone, the target reaction and the combined result. On a miss the blade should still show the direction of travel. Only confirmed contact earns the outward burst on the target. The guide identifies these clips, with no frame measurements recorded.",
+    "sources": [
+      {"url":"https://www.gdquest.com/library/juicy_attack/","title":"GDQuest / Juicy Attack","type":"guide","evidence":"inspected","at":"Original Godot 3 tutorial"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/sword-anticipation-animation.mp4","title":"GDQuest / Sword anticipation","type":"footage","evidence":"lead"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/sword-smear-effect.mp4","title":"GDQuest / Sword smear","type":"footage","evidence":"lead"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/enemy-reaction-animation.mp4","title":"GDQuest / Enemy reaction","type":"footage","evidence":"lead"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/final-result.mp4","title":"GDQuest / Combined attack","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["metalstrike","metalcut"],
+    "topic": "Separate trail visibility from impact",
+    "note": "The sword scene keys the trail separately from collision. The target scene starts particles and its script directs them away from the attacker. Arena uses the same separation in its own layers. The current project lists MIT for code and scenes and CC BY-NC-SA 4.0 for art. The 1.0.0 tree lacked that root notice. Treat artwork as viewing material.",
+    "sources": [
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack","title":"GDQuest / Godot 4 Juicy Attack","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/releases/tag/1.0.0","title":"GDQuest / Release 1.0.0","type":"code","evidence":"inspected","at":"Godot 4.5"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/sword/sword_2d.tscn","title":"GDQuest / Sword scene","type":"code","evidence":"inspected","at":"TrailSprite2D visibility"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/enemies/scarecrow_2d.tscn","title":"GDQuest / Scarecrow scene","type":"code","evidence":"inspected","at":"HitGPUParticles2D emission"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/enemies/scarecrow_2d.gd","title":"GDQuest / Scarecrow script","type":"code","evidence":"inspected","at":"Particle direction"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/LICENSE","title":"GDQuest / Current license","type":"guide","evidence":"inspected","at":"Code, scenes and art"}
+    ]
+  },
+  {
+    "ids": ["lance"],
+    "topic": "One drop becomes a piercing point",
+    "recipe": {
+      "id": "lance",
+      "fit": "前后排站在一条窄道里时，用一枚长锋直接贯穿。金属离手后独立飞行，和把金属留在手中反复挥斩分开考虑。",
+      "steps": [
+        "从一滴金属拉出细丝",
+        "绞紧成一个亮尖，用暗面衬出锋口",
+        "沿出手方向脱离，末段压平尾迹"
+      ],
+      "check": "对照近身和远处的尖端到达时刻，不能提前出现命中。",
+      "revision": 0,
+      "features": [
+        "金属有稳定的硬质轮廓",
+        "亮边衬暗面",
+        "离手后有明确去向"
+      ]
+    },
+    "note": "Draw the drop long and twist three threads together. Keep the hot point against a dark backing as the threads slacken. The guide’s main beat is about 0.15 seconds. Arena uses a t36–40 lane and releases at t41. The earlier review saw the visible tip reach a close target up to two ticks before contact.",
+    "sources": [
+      {"url":"https://github.com/ricocc/lol-vfx-style-guide","title":"Riot / 2017 VFX guide, ricocc mirror","type":"guide","evidence":"frames","at":"Stills and clips on value and timing"},
+      {"url":"https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends","title":"Kevin Leroy / Projectile VFX","type":"art","evidence":"inspected","at":"Hot point, dark backing and trail"},
+      {"url":"Arena/samples/lance.js","title":"Arena · Piercing point","type":"local","evidence":"inspected","at":"Drop t4, stretch t11, twist t21, strike t36"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Arena · Live effect checks","type":"local","evidence":"inspected","at":"Metal on a borrowed bolt shape"}
+    ]
+  },
+  {
+    "ids": ["lance","edgecall","giltfall","rivet","glint"],
+    "topic": "Reflection on a narrow bevel",
+    "note": "A thin light band, a dark horizon with a bright sliver and a wider ramp make polished metal legible at small scale. Keep the horizon hard on one side, soften the other and add a low bounce. The shared palette shifts from pearl and champagne through copper to plum. The shader informed the contrast pattern only.",
+    "sources": [
+      {"url":"https://github.com/paper-design/shaders","title":"Paper Design / Shaders","type":"code","evidence":"inspected","at":"liquid-metal.ts"},
+      {"url":"https://tips.clip-studio.com/en-us/articles/2018","title":"falynevarger / Chrome study","type":"art","evidence":"inspected","at":"Horizon and bounce light"},
+      {"url":"Arena/samples/lance.js","title":"Arena · Shared metal palette","type":"local","evidence":"inspected","at":"forge, ramp, axes and thread"}
+    ]
+  },
+  {
+    "ids": ["edgecall"],
+    "topic": "Nine blades down one lane",
+    "recipe": {
+      "id": "edgecall",
+      "fit": "对手会陆续穿过同一条路时，让第一枚先飞、后几枚接续成形。比单锥多出持续压线的时间，两侧仍可躲开。",
+      "focus": "身后错时生成、同向平射",
+      "steps": [
+        "站稳，身后高低错落成形",
+        "先成形的先出发，尾排继续凝结",
+        "起射略卷，飞远拉直"
+      ],
+      "check": "先发时尾刃仍在成形，远处不再点头。",
+      "revision": 0,
+      "features": [
+        "金属有稳定的硬质轮廓",
+        "离手后有明确去向",
+        "多枚错开发射"
+      ]
+    },
+    "note": "Stagger drops behind a planted caster. The first blades fly as the last ones form. Curls at launch straighten in flight. The wiki gives no launch interval. Arena sets nine uneven releases in one forward swath. Each blade follows its own line, so one can pass beside a narrow obstacle.",
+    "sources": [
+      {"url":"https://wiki.leagueoflegends.com/en-us/Template:Data_Kai'Sa/Icathian_Rain","title":"League of Legends Wiki / Icathian Rain","type":"guide","evidence":"inspected","at":"Missile travel and overlap"},
+      {"url":"https://github.com/ricocc/lol-vfx-style-guide","title":"Riot / 2017 VFX guide, ricocc mirror","type":"guide","evidence":"frames","at":"Stills and clips on value and timing"},
+      {"url":"https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends","title":"Kevin Leroy / Projectile VFX","type":"art","evidence":"inspected","at":"Hot point, dark backing and trail"},
+      {"url":"Arena/samples/edgecall.js","title":"Arena · Staggered stream","type":"local","evidence":"inspected","at":"darts · t26, 31, 38, 48, 52, 60, 69, 74 and 84"}
+    ]
+  },
+  {
+    "ids": ["giltfall"],
+    "topic": "Four separate landing marks",
+    "note": "Use the moving shoulder to give four drops different starts under one chosen heading. Reveal each point along its axis, reverse the gathering motion at release and contract the hard shape as sharp fragments leave the foot. Each drop earns its own ground contact. Passing a target in flight adds no hit.",
+    "sources": [
+      {"url":"https://www.warframe.com/en/game/warframes/styanax","title":"Digital Extremes / Styanax","type":"guide","evidence":"inspected","at":"Final Stand"},
+      {"url":"https://80.lv/articles/creating-stylized-vfx-in-unity","title":"Etienne POV / Stylized VFX in Unity","type":"art","evidence":"description","at":"Shooting elements and transformation"},
+      {"url":"https://80.lv/articles/creating-league-of-legends-inspired-explosion-vfx-with-ue5","title":"Laura Legras / Explosion VFX in UE5","type":"art","evidence":"description","at":"Launch through Impact"},
+      {"url":"Arena/samples/giltfall.js","title":"Arena · Aerial metal throws","type":"local","evidence":"inspected","at":"Release t64, 70, 78, 91 · touch t77, 83, 89, 104"}
+    ]
+  },
+  {
+    "ids": ["rivet"],
+    "topic": "The jab lines up the shot",
+    "note": "After the rush and jab, pivot the rear shoe, send the hips ahead of the arm and keep the other hand guarding. The fist recoils on the same line. The slug and javelin examples make placement matter. Here solid cover stops the shot and a sidestep clears the spent wake.",
+    "sources": [
+      {"url":"https://www.bungie.net/en/Explore/Detail/DestinyInventoryItemDefinition/2130065553","title":"Bungie / Arbalest","type":"guide","evidence":"description","at":"Deliberate slug"},
+      {"url":"https://www.warframe.com/en/game/warframes/styanax","title":"Digital Extremes / Styanax","type":"guide","evidence":"inspected","at":"Axios Javelin"},
+      {"url":"https://www.boxingcanada.org/wp-content/uploads/2025/06/Instruction-Beginners-Reference-Manual-EN-2025.pdf#page=55","title":"Boxing Canada / Beginners manual","type":"guide","evidence":"description","at":"2025 · page 55, §5.3"},
+      {"url":"Arena/samples/rivet.js","title":"Arena · Punch into rivet","type":"local","evidence":"inspected","at":"Jab t25, load t34, rear foot t43, fire t47"}
+    ]
+  },
+  {
+    "ids": ["rivet"],
+    "topic": "Weight in a short moving hitbox",
+    "note": "Contrast a rounded cap with chamfered flats. Keep the hottest edge on the nose of the 33-unit rivet as it reaches 246 units from launch. Its twelve positions share one hit per target. Cut the impact flash early and leave the shavings to fall after control returns.",
+    "sources": [
+      {"url":"https://80.lv/articles/visual-weapon-design-tutorial","title":"Alex Senechal / Visual Weapon Design","type":"art","evidence":"description","at":"Shape contrast"},
+      {"url":"https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends","title":"Kevin Leroy / Projectile VFX","type":"art","evidence":"inspected","at":"Hot point, dark backing and trail"},
+      {"url":"Arena/samples/rivet.js","title":"Arena · Moving rivet","type":"local","evidence":"inspected","at":"stations and zones · active t47–58, free t59"}
+    ]
+  },
+  {
+    "ids": ["glint"],
+    "topic": "Five blades across the landing",
+    "note": "The kick folds back before the caster lands. Transfer the turn from the planted foot to the opposite shoulder, then sweep five points across the near row. Pickup and surrounding-knife examples frame the position choice. This version covers the front only and all five points share one hit per target.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/katarina/","title":"Riot / Katarina","type":"guide","evidence":"description","at":"Pickup slash"},
+      {"url":"https://www.warframe.com/en/game/warframes/kullervo","title":"Digital Extremes / Kullervo","type":"guide","evidence":"description","at":"Surrounding knives"},
+      {"url":"https://doi.org/10.1371/journal.pone.0255670","title":"PLOS ONE / Planted rotation","type":"paper","evidence":"description","at":"Figures 3–5"},
+      {"url":"Arena/samples/glint.js","title":"Arena · Landing sweep","type":"local","evidence":"inspected","at":"Land t63 · launches t64, 67, 69, 72 and 76"}
+    ]
+  },
+  {
+    "ids": ["glint"],
+    "topic": "Keep the light moving after the edge",
+    "note": "Put a bright bevel beside a dark step even on the small tail. The point, road reflection and first offcut share a finite line. Light has its own timing. The t92 reflection follows the t82 release and carries no further hit.",
+    "sources": [
+      {"url":"https://tips.clip-studio.com/en-us/articles/5211","title":"Clip Studio Tips / Highlights and shadows","type":"art","evidence":"description","at":"Highlights/Shadows"},
+      {"url":"https://80.lv/articles/working-on-animated-vfx-concepts","title":"Tobias Ahlgren / Animated VFX Concepts","type":"art","evidence":"description","at":"Upgrading the Effect"},
+      {"url":"Arena/samples/glint.js","title":"Arena · Leaf points and glints","type":"local","evidence":"inspected","at":"leaves, head and zones · peak t74, reflection t92"}
+    ]
+  },
+  {
+    "ids": ["lance"],
+    "topic": "Earlier study of a single aimed shot",
+    "note": "The earlier design closed two rigid bevels onto a gold key. The useful idea is one medium-range aim decision and a clear destination for each part. The current single forms from one liquid drop. The old assembly, a magnetic field, charge meter and assisted setup are outside this move.",
+    "sources": [
+      {"url":"https://overwatch.blizzard.com/en-gb/news/23789252/heroes-aren-t-born-they-re-made-an-in-depth-introduction-to-sojourn/","title":"Josh Noh / Introducing Sojourn","type":"guide","evidence":"inspected","at":"Railgun"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/champion-insights-rell/","title":"David Helsby / Champion Insights, Rell","type":"guide","evidence":"inspected","at":"A Knight and Her Steed"},
+      {"url":"Arena/samples/lance.js","title":"Arena · Current single","type":"local","evidence":"inspected","at":"Free drop and manual aim"}
+    ]
+  },
+  {
+    "ids": ["rivet","glint"],
+    "topic": "Earlier line and width comparisons",
+    "note": "Two retired studies tested a planted cross driving a longer nose and an aerial sweep opening a seven-tooth comb. Compare how the step supplies the next stance and how a short smear separates the hard head from its trail. The current rivet and five-leaf sweep have their own timing and silhouettes.",
+    "sources": [
+      {"url":"https://2xko.riotgames.com/en-us/champions/vi/","title":"Riot / Vi","type":"guide","evidence":"inspected","at":"Vault Breaker and Footwork"},
+      {"url":"https://www.slynyrd.com/blog/2018/9/8/pixelblog-9-melee-attacks","title":"Raymond Schlitter / Melee Attacks","type":"art","evidence":"inspected","at":"Cross and Overshoot"},
+      {"url":"https://www.warframe.com/en/news/devstream-163-overview","title":"Digital Extremes / Devstream 163","type":"guide","evidence":"inspected","at":"Styanax, Final Stand"},
+      {"url":"https://80.lv/articles/working-on-animated-vfx-concepts","title":"Tobias Ahlgren / Animated VFX Concepts","type":"art","evidence":"description","at":"Upgrading the Effect"},
+      {"url":"https://80.lv/articles/creating-stylized-vfx-in-unity","title":"Etienne POV / Stylized VFX in Unity","type":"art","evidence":"description","at":"Shooting elements and transformation"}
+    ]
+  },
+  {
+    "ids": ["edgecall","giltfall"],
+    "topic": "Scale and spacing in falling ranks",
+    "note": "An archived arsenal study tested open ranks, a mark for each landing and one larger final blow. Preserve separation between the performer, the arriving tips and the ground impacts. It omitted the summoning circle, rays and smoke. This is a comparison for the existing stream and drops. The advanced arsenal remains deferred.",
+    "sources": [
+      {"url":"https://80.lv/articles/a-detailed-tutorial-on-how-to-create-enhanced-holy-vfx-effect-in-ue5","title":"Rayane Saada / Enhanced Holy VFX","type":"art","evidence":"description","at":"Falling swords and second gathering"},
+      {"url":"https://www.vfxapprentice.com/blog/10-league-of-legends-vfx-design-tips","title":"VFX Apprentice / League VFX design tips","type":"guide","evidence":"description","at":"Scale, focal hierarchy and ground space"},
+      {"url":"https://80.lv/articles/constructing-vfx-worthy-of-league-of-legends","title":"Kevin Leroy / Projectile VFX","type":"art","evidence":"inspected","at":"Hot point, dark backing and trail"},
+      {"url":"Arena/content/intent.js","title":"Arena · Element direction","type":"local","evidence":"inspected","at":"Metal · detached foundations and the deferred arsenal"}
+    ]
+  }
+]

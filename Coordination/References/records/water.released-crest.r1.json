@@ -1,0 +1,38 @@
+{
+  "area": "water",
+  "key": "released-crest",
+  "revision": 1,
+  "workflow": "68dc2efe58962822",
+  "basis": "tested",
+  "steps": ["标出手掌离水和浪头接管路径的时刻", "让已释放的浪独立行进，人物可以提前换动作", "分别验证单放、漏按第三键、完整连招"],
+  "ids": [
+    "tidecall",
+    "tide"
+  ],
+  "topic": "引潮后只接位移，浪还能继续往前冲吗？",
+  "target": "Arena/samples/tide.js",
+  "at": "released · split · waterAt",
+  "note": "手已经离开水面，浪头有了自己的去向。人物可以接滑步或改方向。漏掉第三键时保留已送出去的主浪，完整接上时才过渡到踏浪。把人回到自由操作的时刻和水走完的时刻分别检查。",
+  "result": "运行 node Arena/tide-test.cjs。正前方 125 处只按引潮，或者引潮后只接位移，两次都在第 78 步打到目标。旧版漏按时没有命中。",
+  "limits": "这是引潮和踏浪的释放约定。第 78 步只针对这组站位，其他持续施法各自确定何时脱手。",
+  "sources": [
+    {
+      "title": "引潮与踏浪 · 释放点和浪头",
+      "url": "Arena/samples/tide.js",
+      "at": "released, split, waterAt",
+      "type": "local",
+      "evidence": "inspected"
+    },
+    {
+      "title": "输入、命中与旧版回放对照",
+      "url": "Arena/tide-test.cjs",
+      "at": "K2 solo, K3 drop and full path · 125,0",
+      "type": "local",
+      "evidence": "inspected"
+    }
+  ],
+  "files": {
+    "Arena/samples/tide.js": "af092011fd3fc7a5",
+    "Arena/tide-test.cjs": "980d6038e11dd410"
+  }
+}

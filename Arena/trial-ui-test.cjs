@@ -107,13 +107,35 @@ const order=['orb','rising','briarbind','stratalift','metalform','metalcut','cin
 const wave=['seedwake','stormline','heelrift','forgepalm','backwash','giltfall','rime','spark'];
 const pair=['emberwheel'];
 const fireDrafts=['sunfall'];
+const priorTen=[...pair,...fireDrafts,...wave];
+const wave04=['budtrap','bramble','vinehook','heartwood','undertow','floe','sluice','fountain','scree','keystone',
+  'outcrop','drumrock','relay','fulgur','flashpoint','firebrand','firedance','emberwake','rivet','glint'];
 const groupButton=id=>'data-review-group="'+id+'"';
+function checkPages(b,group,ids) {
+  equal(b.ui.trialPage,0);
+  const pages=Math.ceil(ids.length/10);
+  for(let i=0;i<pages;i++) {
+    page(b,i);
+    const batch=b.ui.trialBatch(), visible=ids.slice(i*10,i*10+10);
+    deepEqual([batch.group,batch.page,batch.offset,batch.total,batch.pages],[group,i,i*10,ids.length,pages]);
+    deepEqual(Array.from(batch.items,row=>row.branchId),visible);
+    deepEqual(decisionsIn(b),visible);
+    for(const [j,id] of visible.entries())
+      ok(panelButton(b,'data-branch="'+id+'"').includes('aria-label="第 '+(i*10+j+1)+' 项 · '),id);
+    if(pages===1) doesNotMatch(b.get('panelBody').innerHTML,/data-review-page=/);
+    else for(const next of [i-1,i+1]) {
+      const tag=panelButton(b,'data-review-page="'+next+'"');
+      ok(tag);
+      equal(/\bdisabled\b/.test(tag),next<0 || next>=pages);
+    }
+  }
+}
 // Isolate the shortcuts from the draft scripts currently on disk. Use real
 // revision preparation, hotkeys and street sessions with known target paths.
 {
-  const named=[...wave,...pair,...fireDrafts];
+  const named=[...priorTen,...wave04];
   const {arts,revisions,reviewOrder}=A, checked=new Set();
-  const submit=(id,i)=>({id,ready:i+1,revises:id==='seedwake'?'metalcut':'metalform',
+  const submit=(id,i)=>({id,ready:i+1,revises:['seedwake','keystone'].includes(id)?'metalcut':'metalform',
     change(){checked.add(id);return {drawLive(){}};}});
   const older=Array.from({length:300},(_,i)=>submit('earlier-'+i,i));
   const staged=named.toReversed().map((id,i)=>submit(id,older.length+i));
@@ -135,7 +157,7 @@ const groupButton=id=>'data-review-group="'+id+'"';
     deepEqual(decisionsIn(b),older.slice(0,10).map(r=>r.id));
     ok(checked.size<=10+named.length,'bounded checks on a large queue');
     match(body(),/role="group" aria-label="待审核分组"/);
-    match(body(),/>全部<.*>第三轮<.*>投稿改作<.*>火系合招</s);
+    match(body(),/>全部<.*>第四轮 · 20招<.*>第三轮<.*>投稿改作<.*>火系合招</s);
     match(panelButton(b,groupButton('all')),/aria-pressed="true"/);
     page(b,1);
     pick('fire');
@@ -202,11 +224,106 @@ const groupButton=id=>'data-review-group="'+id+'"';
     equal(ui.game,host);equal(host.config,config);deepEqual(host.tape(),tape);
     equal(b.storage.size,0);
 
+    // Install in reverse script order. The ten existing review numbers stay
+    // fixed, while the fourth wave has its own two pages numbered from one.
+    A.revisions=named.map(submit).reverse();
+    const {key}=b, badge=get('trialSwitch');
+    badge.setAttribute=(name,value)=>{badge[name]=value;};
+    ui.refresh();
+    pick('all');
+    checkPages(b,'all',named);
+    key('BracketLeft');key('BracketRight');
+    equal(ui.trial,null);equal(ui.game,host);equal(ui.trialPage,2);
+    for(const boundary of [10,20]) {
+      page(b,boundary/10-1);
+      click(b,'data-trial="'+named[boundary-1]+'"');
+      ok(arrow(b,-1).title.includes('[') && arrow(b,1).title.includes(']'));
+      key('BracketRight');
+      equal(ui.trial.branchId,named[boundary]);equal(ui.trialPage,boundary/10);
+      equal(badge.textContent,(boundary+1)+'/30 · 待审核 · '+ui.trial.title);
+      key('BracketLeft');
+      equal(ui.trial.branchId,named[boundary-1]);equal(ui.trialPage,boundary/10-1);
+      equal(badge.textContent,boundary+'/30 · 待审核 · '+ui.trial.title);
+    }
+    pick('wave04');
+    checkPages(b,'wave04',wave04);
+    click(b,'data-trial="glint"');
+    const last=ui.game;
+    ok(arrow(b,1).disabled);key('BracketRight');equal(ui.game,last);
+    page(b,0);
+    click(b,'data-trial="budtrap"');
+    const start=ui.game;
+    ok(arrow(b,-1).disabled);key('BracketLeft');equal(ui.game,start);
+
+    // Editing, a modal, pause and held keys must not change the attempt.
+    click(b,'data-trial="keystone"');
+    const cut=ui.game;
+    for(const event of [{repeat:true},{isComposing:true},{defaultPrevented:true},{target:{isContentEditable:true}},
+      {ctrlKey:true},{altKey:true},{metaKey:true},{shiftKey:true},
+      ...['input','select','textarea','[contenteditable=true]'].map(name=>({target:{matches:s=>s.split(',').includes(name)}}))]) {
+      b.window.onkeydown({code:'BracketRight',target:get('stage'),preventDefault(){},...event});
+      equal(ui.game,cut);
+    }
+    click(b,'data-intent="board"');
+    key('BracketRight');equal(ui.game,cut);
+    get('dismissTune').onclick();
+    key('Space');ok(ui.paused);
+    ok(arrow(b,-1).disabled && arrow(b,1).disabled);
+    key('BracketLeft');equal(ui.game,cut);
+    key('Space');
+    swap(b,0,'attack');
+    key('Digit3');equal(cut.state.inputSeq,1);
+    key('BracketRight');
+    equal(ui.trial.branchId,'outcrop');equal(ui.trialPage,1);
+    match(badge.textContent,/^11\/20 · 待审核 · /);
+    equal(ui.game.state.inputSeq,0);equal(ui.game.state.history.length,0);
+    ok(cut.state.paused && get('drawer').hidden);
+    badge.onclick();
+    deepEqual(decisionsIn(b),wave04.slice(10));
+    match(panelButton(b,'data-branch="outcrop"'),/aria-pressed="true"/);
+    pick('wave03');
+    ui.close();
+    key('BracketLeft');
+    equal(ui.trialGroup,'wave04');equal(ui.trialPage,0);
+    equal(ui.trial.branchId,'keystone');
+    match(badge.textContent,/^10\/20 · 待审核 · /);
+    deepEqual(ui.game.config.slots,['attack','dash','metalform']);
+    equal(badge.dataset.keys,'3 → 2 → 1');
+    for(const hint of [get('pathHint').textContent,badge.title,badge['aria-label']]) match(hint,/3 → 2 → 1/);
+    get('endTrial').onclick();
+    equal(ui.trial,null);equal(ui.game,host);equal(host.config,config);
+    deepEqual(host.tape(),tape);equal(b.storage.size,0);
+
+    // Compact holes before paginating. Keep a real blocker at position ten
+    // and skip it in both directions across the page break.
+    const sparse=[...wave04.slice(1,10),'emberwake','glint'];
+    A.revisions=sparse.toReversed().map(submit);
+    A.revisions.find(r=>r.id==='emberwake').revises='missing';
+    ui.open('skills');
+    pick('wave04');
+    match(body(),/>第四轮 · 11招</);
+    checkPages(b,'wave04',sparse);
+    page(b,0);
+    match(panelButton(b,'data-branch="emberwake"'),/disabled/);
+    click(b,'data-trial="keystone"');
+    equal(badge.dataset.keys,'1 → 2 → 3');
+    key('BracketRight');equal(ui.trial.branchId,'glint');
+    match(badge.textContent,/^11\/11/);match(get('notice').textContent,/跳过 1 项/);
+    key('BracketLeft');equal(ui.trial.branchId,'keystone');
+    match(badge.textContent,/^9\/11/);
+    ui.endTrial();
+    A.revisions=[submit('glint',1),{...submit('budtrap',2),ready:0}];
+    ui.refresh();
+    pick('all');pick('wave04');
+    checkPages(b,'wave04',['glint']);
+    match(body(),/>第四轮 · 1招</);
+
     // An incomplete load offers only submitted IDs. An actual failed
     // submission still reports its problem and can be skipped.
     A.revisions=[older[0],submit('heelrift',1),{...submit('stormline',2),revises:'missing'},
       {...submit('emberstock',3),ready:0},submit('seedwake',4)];
     ui.open('skills');
+    ok(!panelButton(b,groupButton('wave04')));
     ok(!panelButton(b,groupButton('contributions')));
     match(panelButton(b,groupButton('all')),/aria-pressed="true"/);
     pick('wave03');
@@ -222,7 +339,7 @@ const groupButton=id=>'data-review-group="'+id+'"';
     deepEqual(decisionsIn(b),A.trials.batch().items.map(r=>r.branchId));
     A.revisions=[older[0]];
     ui.refresh();
-    doesNotMatch(body(),/data-review-group=|第三轮|投稿改作|火系合招/);
+    doesNotMatch(body(),/data-review-group=|第四轮|第三轮|投稿改作|火系合招/);
   } finally {
     A.arts=arts;
     if(revisions===undefined)delete A.revisions;else A.revisions=revisions;
@@ -804,18 +921,30 @@ for(const [api,groups,open] of [[draft,families,browser],[A,A.trials.list(),cont
     shown.push(...current);
   }
   equal(shown.length,queue.total);equal(new Set(shown).size,queue.total);
+  // A partially delivered wave keeps the previous ten numbers and the
+  // relative order of every new study included in the page.
+  const installed=wave04.filter(id=>html.includes('src="samples/'+id+'.js"') && A.arts[id]?.ready!==0);
   if (!queue.total) match(b.get('panelBody').innerHTML,/data-trial-empty[^>]*>待审核 · 暂无新招/);
+  else deepEqual(shown.slice(0,priorTen.length+installed.length),[...priorTen,...installed]);
   for (const row of decisions) if(!row.pendingRevision) {
     ok(!shown.includes(row.id));
     ok(!A.trials.prepare(row.id).ok);
   }
-  for(const [group,ids] of [['wave03',wave],['contributions',pair],['fire',fireDrafts]]) {
+  for(const [group,ids] of [['wave04',wave04],['wave03',wave],['contributions',pair],['fire',fireDrafts]]) {
     const members=ids.filter(id=>shown.includes(id));
     equal(Boolean(panelButton(b,groupButton(group))),members.length>0);
     if(!members.length)continue;
     click(b,groupButton(group));
-    deepEqual(decisionsIn(b),members);
-    doesNotMatch(b.get('panelBody').innerHTML,/data-review-page=|找不到待审核/);
+    checkPages(b,group,members);
+    doesNotMatch(b.get('panelBody').innerHTML,/找不到待审核/);
+    if(group==='wave04' && members.length>10) {
+      const original=b.ui.game;
+      page(b,0);
+      click(b,'data-trial="'+members[9]+'"');
+      b.key('BracketRight');equal(b.ui.trial.branchId,members[10]);equal(b.ui.trialPage,1);
+      b.key('BracketLeft');equal(b.ui.trial.branchId,members[9]);equal(b.ui.trialPage,0);
+      b.ui.endTrial();equal(b.ui.game,original);
+    }
   }
 }
 console.log('Arena trial UI passed grouped navigation,',families.length,'fixture families,',casts,'manual casts, isolated restoration and',A.trials.batch().total,'live pending decisions.');

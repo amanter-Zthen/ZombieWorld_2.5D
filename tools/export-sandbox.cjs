@@ -41,7 +41,7 @@ function offlineSandbox() {
       assert(item && !item.trial && item.delivery!=='trial', 'Missing ordinary skill: '+def.id);
       assert.equal(item.ownerId,row.id,def.id+' owner');
       assert.equal(item.delivery,row.delivery,def.id+' delivery');
-      assert.equal(item.acceptedRevision,row.acceptedRevision,def.id+' revision');
+      assert.equal(item.acceptedRevision,def.acceptedRevision??row.acceptedRevision,def.id+' revision');
       assert.equal(item.tier,parseInt(def.tier,10),def.id+' tier');
       if(def.path){
         assert.deepEqual(item.path,def.path,def.id+' recipe');

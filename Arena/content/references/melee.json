@@ -1,0 +1,335 @@
+[
+  {
+    "ids": ["vault"],
+    "topic": "The punch remains playable on its own",
+    "note": "Dash → attack retains the native opening and straight punch. Jump commits the seven follow-up blows at t38. Leaving out jump lets the shoulder and glove recover. The three older fixed body triples have separate input orders, and the historical aerial ram remains retired. These distinctions describe practice access only.",
+    "sources": [
+      {"url":"Arena/content/library/approved.js","title":"Arena · K3 physical admission","type":"local","evidence":"inspected","at":"vault · dash → attack → jump"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Opening step and punch","type":"local","evidence":"inspected","at":"plan, opening and openingCut · t20–38"},
+      {"url":"Arena/samples/catalog.js","title":"Arena · Native route comparison","type":"local","evidence":"inspected","at":"rising, falling and flying"},
+      {"url":"Coordination/Dispatch.md","title":"Creator decisions · Physical tiers and withdrawn work","type":"local","evidence":"inspected","at":"Ordinary admissions and provisional body classification"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Guard between alternating punches",
+    "note": "In the pad-work sample the head stays behind the returning glove as the other hand changes level. Follow the supporting heel and the recovering hand through the next extension. The sample provides a guard transition only. The short airborne passage and enemy movement come from the local study.",
+    "sources": [
+      {"url":"https://tenor.com/view/sparring-practice-fitness-boxing-punching-gif-13534318","title":"PFL · Boxing pad work on Tenor","type":"footage","evidence":"frames","at":"MP4 f23–45"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Guard and level change","type":"local","evidence":"inspected","at":"Opening, body blow and second extension"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Unequal gaps before the final step",
+    "note": "The Vander Triple has distinct contacts near frames 39, 57 and 69, with a longer driving final step. The local sequence compresses the fifth-to-sixth interval to 13 ticks, then gives the last drive 25. The sources run at different rates. The comparison concerns rhythm and stride length.",
+    "sources": [
+      {"url":"https://2xko.riotgames.com/en-us/champions/vi/","title":"Riot · 2XKO Vi","type":"guide","evidence":"inspected","at":"The Vander Triple"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/157dc67b09d7f62a3f62e66db8156f02a3d5761b.webm","title":"Riot · The Vander Triple","type":"footage","evidence":"frames","at":"60 fps · contacts around f39, f57 and f69"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Final weight transfers","type":"local","evidence":"inspected","at":"120 Hz · t126, 139 and 164"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "How a kick becomes the next step",
+    "note": "The footfall and the advancing hand arrive together. As the leg refolds it can take weight for a change of level. Vault catches the short jump at t95 before the next drive at t105. The coaching texts informed sequencing. The four game tracks have independently authored reach and timing.",
+    "sources": [
+      {"url":"https://www.boxingcanada.org/wp-content/uploads/2025/06/Instruction-Beginners-Reference-Manual-EN-2025.pdf","title":"Boxing Canada · Instruction Beginners","type":"guide","evidence":"inspected","at":"p. 53 · step and punch"},
+      {"url":"https://blog.joinfightcamp.com/training/3-advanced-kickboxing-combos-to-add-to-your-training/","title":"Aaron Swenson · Advanced kickboxing combinations","type":"guide","evidence":"inspected","at":"Combinations 2 and 3"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Supporting ankle and replant","type":"local","evidence":"inspected","at":"travel, build and steps"}
+    ]
+  },
+  {
+    "ids": ["vault","firedance"],
+    "topic": "Knee lift, extension and refold",
+    "note": "The kick study links hip and knee motion through extension. Vault recovers the foot into the next transfer, while firedance folds the leg before a separate palm discharge reverses travel. The paper supplies joint cues only. Neither airborne displacement was measured from it.",
+    "sources": [
+      {"url":"https://www.jssm.org/volume10/iss1/cap/jssm-10-31.pdf","title":"Kim, Kim and Im · Kick coordination","type":"paper","evidence":"inspected","at":"JSSM 10 · pp. 31–38"},
+      {"url":"https://www.jssm.org/researchjssm-10-31.xml.xml","title":"Kim, Kim and Im · Journal text","type":"paper","evidence":"inspected","at":"Introduction cited by firedance"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Low kick, airborne heel and thrust","type":"local","evidence":"inspected","at":"scores and build"},
+      {"url":"Arena/samples/firedance.js","title":"Arena · Turning away in flight","type":"local","evidence":"inspected","at":"M-0007 before palm release"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Four variants share seven contact groups",
+    "recipe": {
+      "id": "vault",
+      "fit": "想把一排人压着往前打时选它。横冲接拳只是入口，七击里的每一步要追上上一次击退，收尾才把人送远。",
+      "focus": "七击连续推进",
+      "steps": [
+        "让前冲接住上次击退",
+        "长短步之间交替拳脚",
+        "最后延长推进并送开目标"
+      ],
+      "check": "逐拍查前进、击退和追击，左右朝向都要试。",
+      "revision": 0,
+      "features": [
+        "分段递进",
+        "推进中带走敌人",
+        "同一拍允许拳脚变体"
+      ]
+    },
+    "note": "The opening forearm at t39–44 and the extended fist at t45–48 spend one hit per victim. Each follow-up sequence has five hand strikes and two kicks. At t105 the fourth variant uses a right step kick under the common punch caption. Read the active joint and its matching stride before interpreting the drawing.",
+    "sources": [
+      {"url":"Arena/samples/vault.js","title":"Arena · Four stride and pose tracks","type":"local","evidence":"inspected","at":"scores, zones, variantPoses and cuts"},
+      {"url":"Arena/core/vault-motion.js","title":"Arena · Read-only joint inspection","type":"local","evidence":"inspected","at":"inspect and sample · variants 0–3"},
+      {"url":"Arena/content/references/vault-motion.md","title":"Arena · Vault motion guide","type":"local","evidence":"inspected","at":"Seven contacts on four tracks"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Keeping a crowd within the next step",
+    "note": "The strike adjusts each intermediate push against the remaining stride, using a 24-unit gap and a correction capped at 15. A body that leaves the lane can miss the next contact. The final cross or heel keeps its own launch. The paired tests cover both flanks, two ranks and a blocking post.",
+    "sources": [
+      {"url":"Arena/samples/vault.js","title":"Arena · Pursuit and finisher","type":"local","evidence":"inspected","at":"study.pursuit and blow 7"},
+      {"url":"Arena/core/practice.js","title":"Arena · Per-recipient pushes","type":"local","evidence":"inspected","at":"zoneStrike"},
+      {"url":"Arena/zones-test.cjs","title":"Arena · Late entries and mirrored crowds","type":"local","evidence":"inspected","at":"vault · t39, 45, 64, 84, 105, 126, 139, 164"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "White air, confirmed impact and the final skid",
+    "note": "A short near-white exposure follows a passing fist or heel. Dust belongs to the supporting shoe. A confirmed hit earns a separate accent with a dark notch on the heavy strike. After release at t171 the skid follows the actual landing victim. An interrupted reaction cancels it. The tail may last through t223.",
+    "sources": [
+      {"url":"Arena/content/intent.js","title":"Creator direction · Pure physical attacks","type":"local","evidence":"inspected","at":"body"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Punch, heel, impact and landing layers","type":"local","evidence":"inspected","at":"exposure, scrape, impact and draw"}
+    ]
+  },
+  {
+    "ids": ["vault","drive","rising"],
+    "topic": "Approach, strike and hit stop",
+    "note": "Compare the slide and uppercut on one character. The two specials are separate demonstrations. The creator identifies temporary third-party artwork. Chapter times come from the description, without a frame review or any inference about the playable combo.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=3lF99tlYfHA&t=117s","title":"Cobra Code · Beat ’em up prototype","type":"footage","evidence":"description","at":"1:57 · slide"},
+      {"url":"https://www.youtube.com/watch?v=3lF99tlYfHA&t=187s","title":"Cobra Code · Beat ’em up prototype","type":"footage","evidence":"description","at":"3:07 · uppercut"},
+      {"url":"https://www.youtube.com/watch?v=3lF99tlYfHA&t=281s","title":"Cobra Code · Beat ’em up prototype","type":"footage","evidence":"description","at":"4:41 · data assets and hit stop"}
+    ]
+  },
+  {
+    "ids": ["vault","drive","rising"],
+    "topic": "From a held silhouette to a fast strike",
+    "note": "Cartwright separates anticipation, a transitional smear, overshoot and a held striking pose. Compare these jobs in the brief shoulder load and contact exposure. The six-frame punch is a teaching example. The GDC China deck accompanies a different talk, and the linked video was checked by metadata only.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=Mw0h9WmBlsw","title":"Mariel Cartwright · Skullgirls GDC talk","type":"footage","evidence":"lead"},
+      {"url":"https://gdcvault.com/play/1020575/","title":"GDC Vault · Cartwright session","type":"guide","evidence":"description"},
+      {"url":"https://media.gdcvault.com/gdcchina14/presentations/833784_MarielCartwright_PowerfulAndEffective_EN.pdf","title":"Mariel Cartwright · GDC China slides","type":"guide","evidence":"inspected","at":"Anticipation, Smears, Overshoot and Use holds effectively"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "A heavier load without a slower hit",
+    "note": "Nguyen describes holding heavy anticipation longer, turning the shoulder quickly and delaying follow-through. Smoke, sparks and impact frames were retimed separately. That separation keeps the hand readable during a fast exchange. The example used Maya, After Effects and purchased effects. Only the interview supplied observations.",
+    "sources": [
+      {"url":"https://80.lv/articles/animating-guilty-gear-inspired-fighting-game-combo-in-maya","title":"Minh Nguyen / 80 Level · Fighting game combo","type":"guide","evidence":"inspected","at":"Workflow and VFX"},
+      {"url":"https://www.youtube.com/watch?v=fYQnwpXIRyg","title":"Animinhtion · FG Combo Final","type":"footage","evidence":"lead"},
+      {"url":"https://www.youtube.com/watch?v=TLtJXFhle8o","title":"Animinhtion · Beam WIP","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["vault","rising","drive"],
+    "topic": "Move descriptions and production context",
+    "note": "The move list distinguishes charge, movement, follow-up and launcher. Compare the readable end of a dash with the beginning of a punch. The two video listings were checked by title and publisher only. They supply no frame timings, source project or reuse grant.",
+    "sources": [
+      {"url":"https://2xko.riotgames.com/en-us/champions/vi/","title":"Riot · 2XKO Vi move player","type":"guide","evidence":"inspected","at":"Footwork, Hook, Vault Breaker and Upper"},
+      {"url":"https://www.youtube.com/watch?v=hQRPD-d5UgU","title":"Riot · Vi designer walkthrough","type":"footage","evidence":"lead"},
+      {"url":"https://www.youtube.com/watch?v=Pkd7-ouyb-M","title":"2XKO · Unreal Engine 5 production talk","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["vault","falling"],
+    "topic": "Fist contact and a landing impulse",
+    "note": "Sett’s listing describes a diving punch. Compare its airborne contact with Vi’s ground arrival and with vault’s overhand variant. The local overhand strikes before the foot catches the landing. In falling the palms themselves reach the floor. The official clip URLs were checked without playback.",
+    "sources": [
+      {"url":"https://2xko.riotgames.com/en-us/champions/sett/","title":"Riot · 2XKO Sett move list","type":"guide","evidence":"description","at":"Fang Driver"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data_live/6b0d4dc179e08606ab7ecd5986e2839e0daf3963.webm?accountingTag=2XKO","title":"Riot · Sett, Fang Driver","type":"footage","evidence":"lead"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/ab48d5ed1daaed96f5abd94c1ff8e5bbb0edd539.webm?accountingTag=2XKO","title":"Riot · Vi, Crater Maker (Air)","type":"footage","evidence":"lead"},
+      {"url":"Arena/samples/performance.js","title":"Arena · Planted palms and hip compression","type":"local","evidence":"inspected","at":"falling · t82–94"}
+    ]
+  },
+  {
+    "ids": ["vault","falling"],
+    "topic": "Two different places for dust",
+    "note": "Woo describes ground and airborne clouds authored separately in Flash. Compare the brief scrape at a player plant and the dust where a launched body lands. Keeping their origins distinct prevents a late puff from following a new attack. The GIFs were checked for availability only. The source engine was unnamed.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/very-cartoonic-vfx-for-brawl-stars-made-with-flash/11032","title":"Woo / Supercell · Brawl Stars effects","type":"art","evidence":"inspected","at":"Section 2 · Explosion"},
+      {"url":"https://realtimevfx.com/uploads/default/original/2X/4/46bb88bceda1e092c7f1175fd372301e3cf3d470.gif","title":"Woo · Composite explosion","type":"footage","evidence":"lead"},
+      {"url":"https://realtimevfx.com/uploads/default/original/2X/f/f8f374267907103fddb8f19abf9cdef720732bca.gif","title":"Woo · Upper cloud variants","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Body, particles and a movable signal",
+    "note": "Unity documents separate Animator and particle tracks plus an independently placed Ability Happened signal. Compare the contact trigger with the playhead and the effect tail. The sample listing described URP, package 1.7.0, original Unity 2020.2.7 and the Standard Asset Store EULA. The project was never run in this review.",
+    "sources": [
+      {"url":"https://unity.com/blog/games/get-to-know-dragon-crashers-our-latest-2d-sample-project","title":"Unity · Dragon Crashers production notes","type":"guide","evidence":"inspected","at":"Timeline and Signals · P_VFX_HitEffect"},
+      {"url":"https://assetstore.unity.com/packages/templates/packs/dragon-crashers-2d-sample-project-190721","title":"Unity · Dragon Crashers sample listing","type":"code","evidence":"description","at":"Listing only · 1.7.0"},
+      {"url":"https://www.youtube.com/watch?v=yh99e63mKHs","title":"Unity · Editor Timeline video","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["vault","drive","windpunch"],
+    "topic": "What a missed strike still shows",
+    "note": "GDQuest separates anticipation, the passing trail and the opponent’s reaction. Compare the sequence with a missed jab. The arm and its smear still show direction. A victim flash requires contact. The tutorial uses a sword in Godot 3. The four video links were checked for availability only.",
+    "sources": [
+      {"url":"https://www.gdquest.com/library/juicy_attack/","title":"Nathan / GDQuest · Juicy Attack","type":"guide","evidence":"inspected"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/sword-anticipation-animation.mp4","title":"GDQuest · Anticipation","type":"footage","evidence":"lead"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/sword-smear-effect.mp4","title":"GDQuest · Smear","type":"footage","evidence":"lead"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/enemy-reaction-animation.mp4","title":"GDQuest · Target reaction","type":"footage","evidence":"lead"},
+      {"url":"https://www.gdquest.com/library/juicy_attack/videos/final-result.mp4","title":"GDQuest · Combined result","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Attacker and recipient own different effects",
+    "note": "The Godot 4.5 example keys trail visibility separately from collision. The target controls particle emission and aims it away from the source. The current license lists MIT for code and scenes and CC BY-NC-SA 4.0 for art. Release 1.0.0 lacked that root license. The guide reserves asset rights. Treat the artwork as viewing material.",
+    "sources": [
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/releases/tag/1.0.0","title":"GDQuest · Godot 4 Juicy Attack","type":"code","evidence":"inspected","at":"Release 1.0.0"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/sword/sword_2d.tscn","title":"GDQuest · Attacker scene","type":"code","evidence":"inspected","at":"TrailSprite2D:visible"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/enemies/scarecrow_2d.tscn","title":"GDQuest · Target scene","type":"code","evidence":"inspected","at":"HitGPUParticles2D:emitting"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/enemies/scarecrow_2d.gd","title":"GDQuest · Target script","type":"code","evidence":"inspected","at":"Particle direction"},
+      {"url":"https://github.com/gdquest-demos/godot-4-juicy-attack/blob/main/LICENSE","title":"GDQuest · Current repository license","type":"guide","evidence":"inspected","at":"Compare the release tree and guide"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "When the first attack steps in",
+    "note": "The grounded attack button gives punch, kick and sweep a shared 73-unit approach range for the standard bodies. An eligible opponent can draw a short step during the opening. Cover, loss of target or opposing input can end it. Vault’s later hit groups use their own stride and pursuit rules.",
+    "sources": [
+      {"url":"Arena/INTERFACE.md","title":"Arena · Ground melee and movement inheritance","type":"local","evidence":"inspected","at":"48° directed and 52° neutral acquisition"},
+      {"url":"Arena/approach-test.cjs","title":"Arena · Natural reach and step-in","type":"local","evidence":"inspected","at":"Natural reach 48, 49 and 55 · test at 73 and 73.1"},
+      {"url":"https://media.gdcvault.com/gdc2019/presentations/Sheth_Mihir_EvolvingCombat.pdf#page=94","title":"Mihir Sheth / Santa Monica Studio · Evolving Combat","type":"guide","evidence":"description","at":"Slides 94–112 · angle and contact timing"}
+    ]
+  },
+  {
+    "ids": ["vault"],
+    "topic": "Consider the return as part of the next attack",
+    "note": "Colin describes extending the quiet pose, accelerating into contact and allowing the next input to interrupt a visible hold. Compare the quick continuation at t139 with the longer load before t164. Earlier pose research can guide this contrast, while the street still owns the release and actual contacts.",
+    "sources": [
+      {"url":"https://www.animotionx.com/post/interview-jonathan-colin-readability-silhouette-and-gameplay-animation-secrets","title":"Jonathan Colin · Readability and gameplay animation","type":"guide","evidence":"inspected","at":"Follow-through as the next wind-up"},
+      {"url":"https://blog.animschool.edu/2025/01/03/what-makes-an-appealing-pose/","title":"Brendan Kirschbaum · Appealing poses","type":"guide","evidence":"description","at":"Force through the full pose"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Linked steps and guard","type":"local","evidence":"inspected","at":"build and study.recoverAt"}
+    ]
+  },
+  {
+    "ids": ["vault","rivet","scree"],
+    "topic": "The rear foot turns before the arm",
+    "note": "Boxing Canada describes pivot, hip turn, guard and straight return. Lenetsky’s cross sequence adds the withdrawing lead hand and late elbow extension. Compare the passing step in vault, the compact piston push in rivet and the low strike in scree. The lowered launch point and material responses are local choices.",
+    "sources": [
+      {"url":"https://www.boxingcanada.org/wp-content/uploads/2025/06/Instruction-Beginners-Reference-Manual-EN-2025.pdf#page=55","title":"Boxing Canada · Rear straight","type":"guide","evidence":"inspected","at":"Section 5.3 · PDF p. 55"},
+      {"url":"https://openrepository.aut.ac.nz/bitstreams/3a1a0706-0722-443a-aba3-04e3f0334d3b/download#page=124","title":"Seth Lenetsky · Cross sequence","type":"paper","evidence":"inspected","at":"Table 15 · p. 124"},
+      {"url":"https://openrepository.aut.ac.nz/server/api/core/bitstreams/3a1a0706-0722-443a-aba3-04e3f0334d3b/content#page=124","title":"AUT · Lenetsky repository copy","type":"paper","evidence":"inspected","at":"Table 15 · p. 124"},
+      {"url":"Arena/samples/rivet.js","title":"Arena · Pivot into a straight line","type":"local","evidence":"inspected","at":"M-0006 and lance"},
+      {"url":"Arena/samples/scree.js","title":"Arena · Low strike over a planted heel","type":"local","evidence":"inspected","at":"Rush and punch before the rolling stone"}
+    ]
+  },
+  {
+    "ids": ["vault","forgepalm","bramble"],
+    "topic": "Contact can stay brief after a deep load",
+    "note": "The sampled Haymaker footprint opens quickly at 0.70–0.90 s and collapses by 1.30 s. The hammer study lets the wrist give before the hips pull it back. Compare the stopped fist in bramble with the short release in forgepalm and the local contact cut in vault. The sampled timing describes brightness only.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/sett/","title":"Riot · Sett ability page","type":"guide","evidence":"description","at":"Haymaker"},
+      {"url":"https://lol.dyn.riotcdn.net/x/videos/champion-abilities/0875/ability_0875_W1.mp4","title":"Riot · Sett, Haymaker","type":"footage","evidence":"frames","at":"30 fps · 0.70–0.90 s opening and 1.30 s collapse"},
+      {"url":"https://www.slynyrd.com/blog/2025/5/23/pixelblog-56-top-down-character-attack-animation","title":"Raymond Schlitter · Top-down attack animation","type":"guide","evidence":"inspected","at":"Hammer and Rebound"},
+      {"url":"Arena/samples/forgepalm.js","title":"Arena · Planted heel and palm release","type":"local","evidence":"inspected","at":"Reference notes and M-0006 transition"},
+      {"url":"Arena/samples/bramble.js","title":"Arena · Stopped fist and wrist rebound","type":"local","evidence":"inspected","at":"Hammer reference"}
+    ]
+  },
+  {
+    "ids": ["vault","heelrift","glint","sluice"],
+    "topic": "Different jobs for a raised heel",
+    "note": "Heelrift uses a high reversal with an upright trunk. Glint passes a planted turn to the opposite shoulder. Sluice separates the heel check from descent. Compare these with vault’s quick high refold. Greninja’s 17–19 are published active frames, never measured Arena contact ticks.",
+    "sources": [
+      {"url":"https://jssm.org/jssm-15-92.xml-Fulltext","title":"Preuschl, Hassmann and Baca · Axe kick","type":"paper","evidence":"inspected","at":"Motion description and key points"},
+      {"url":"https://doi.org/10.1371/journal.pone.0255670","title":"PLOS ONE · Planted rotation","type":"paper","evidence":"inspected","at":"Figures 3–5"},
+      {"url":"https://ultimateframedata.com/greninja","title":"Ultimate Frame Data · Greninja","type":"data","evidence":"inspected","at":"Down Air · first active frames 17–19"},
+      {"url":"Arena/samples/heelrift.js","title":"Arena · Raised leg reversal","type":"local","evidence":"inspected","at":"M-0007 into a heel plant"},
+      {"url":"Arena/samples/glint.js","title":"Arena · Planted turn","type":"local","evidence":"inspected","at":"Leading shoulder after the kick"},
+      {"url":"Arena/samples/sluice.js","title":"Arena · Landing check","type":"local","evidence":"inspected","at":"Heel and water release"}
+    ]
+  },
+  {
+    "ids": ["vault","budtrap","outcrop"],
+    "topic": "Which support takes the landing",
+    "note": "The parkour descriptions separate hand push, passing feet, forefoot contact, knee compression and arm counterbalance. Budtrap reverses the departure direction. Outcrop plants the left foot and right palm at t75 before compressing at t77. Vault lands on its left foot at t95. The sources provide movement order only.",
+    "sources": [
+      {"url":"https://motricidadehumana.org/wp-content/uploads/2015/08/51-2006_parkourcompendium.pdf","title":"Parkour Basics · A Compendium","type":"guide","evidence":"description","at":"p. 5 · push before the feet pass"},
+      {"url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC3761764/","title":"Parkour precision landing study","type":"paper","evidence":"inspected","at":"Introduction · forefoot, knee and arm action"},
+      {"url":"Arena/samples/budtrap.js","title":"Arena · Hand push and reversed exit","type":"local","evidence":"inspected","at":"Airborne kick into plant"},
+      {"url":"Arena/samples/outcrop.js","title":"Arena · Foot, palm and hip transfer","type":"local","evidence":"inspected","at":"t75–79"}
+    ]
+  },
+  {
+    "ids": ["vault","emberwheel","emberwake","drumrock"],
+    "topic": "A landing is more than a contact frame",
+    "note": "The jump studies separate toe-off, lead-leg contact and absorption. A prop can lag behind the wrist, while an overhead slam opens quickly and comes to rest on fixed supports. Compare the left-foot catch in vault with the two planted palms in drumrock. Their upper-body paths and recovery times differ.",
+    "sources": [
+      {"url":"https://www.animationmentor.com/blog/tutorial-animate-a-jump-and-land/","title":"Jason Martinsen · Animate a Jump and Land","type":"guide","evidence":"inspected","at":"Lead leg, hips and follow-through"},
+      {"url":"https://80.lv/articles/insight-into-character-action-animation","title":"Iona Dolidze · Character action animation","type":"guide","evidence":"inspected","at":"Jump Animations and When an Object Is Involved"},
+      {"url":"https://80.lv/articles/studying-game-animation-principles","title":"Jamie Lozada · Game animation principles","type":"guide","evidence":"inspected","at":"Landing breakdown"},
+      {"url":"Arena/samples/emberwheel.js","title":"Arena · Shared cues in an authored hop","type":"local","evidence":"inspected","at":"Takeoff t12, land t56"},
+      {"url":"Arena/samples/emberwake.js","title":"Arena · Wrist delay during travel","type":"local","evidence":"inspected","at":"Vault and coal drop"},
+      {"url":"Arena/samples/drumrock.js","title":"Arena · Arm support","type":"local","evidence":"inspected","at":"Palm contact and weight transfer to the heel"}
+    ]
+  },
+  {
+    "ids": ["vault","heartwood","undertow"],
+    "topic": "Bracing, pushing and drawing back",
+    "note": "The Tai Chi reference seats the hips and folds the elbows before a palm push. The draw-stroke guide keeps the lower hand engaged before turning it out. Heartwood stays planted, while undertow converts a closing punch into a pull. Both make useful comparisons with vault’s alternating advance. Their elemental contacts remain separate.",
+    "sources": [
+      {"url":"https://gregyuenmd.com/yang-taichi-long-form-part-i/","title":"Greg Yuen · Yang Tai Chi","type":"guide","evidence":"inspected","at":"Push 6 and 18"},
+      {"url":"https://www.rei.com/learn/expert-advice/kayak-strokes.html","title":"REI · Kayak strokes","type":"guide","evidence":"inspected","at":"Draw stroke"},
+      {"url":"Arena/samples/heartwood.js","title":"Arena · Rear leg into a grounded palm","type":"local","evidence":"inspected","at":"M-0006 timing only"},
+      {"url":"Arena/samples/undertow.js","title":"Arena · Closing hand and low draw","type":"local","evidence":"inspected","at":"t35–64"}
+    ]
+  },
+  {
+    "ids": ["stormline","relay","firebrand","flashpoint","fulgur"],
+    "topic": "Rotational, overhead and airborne throws",
+    "note": "A braced lead foot lets the rear hip precede the hand in a rotational throw. An overhead reversal folds the trunk before the hands. The airborne version reaches ahead at the crest. Compare these exits after the physical opener. The coaching texts give distinct support and release cues. They supply no projectile timings.",
+    "sources": [
+      {"url":"https://nhssca.us/utilizing-medicine-ball-throws-for-rotational-power-development/","title":"Andrew Rafferty · Medicine ball throws","type":"guide","evidence":"inspected","at":"Athletic throws and bilateral parallel throw"},
+      {"url":"https://www.acefitness.org/resources/everyone/exercise-library/182/overhead-slams/","title":"ACE · Overhead Slams","type":"guide","evidence":"inspected","at":"Upward extension and hip reversal"},
+      {"url":"https://www.volleyballengland.org/uploads/docs/Volley2s%20Guide%20to%20Teaching%20and%20Coaching.pdf#page=100","title":"Volleyball England · Volley2s","type":"guide","evidence":"inspected","at":"Card 9 · PDF p. 100"},
+      {"url":"Arena/samples/stormline.js","title":"Arena · Punch into scoop","type":"local","evidence":"inspected","at":"Hip reversal and release"},
+      {"url":"Arena/samples/relay.js","title":"Arena · Braced throw","type":"local","evidence":"inspected","at":"Rotational load"},
+      {"url":"Arena/samples/flashpoint.js","title":"Arena · Descending slam","type":"local","evidence":"inspected","at":"Crown to feet"},
+      {"url":"Arena/samples/firebrand.js","title":"Arena · High release after punch","type":"local","evidence":"inspected","at":"Hip hinge"},
+      {"url":"Arena/samples/fulgur.js","title":"Arena · Reach at the crest","type":"local","evidence":"inspected","at":"Pointing arm and low finish"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Withdrawn study · one descending kick",
+    "note": "The former rebound experiment compared an oblique Cannon Strike exit with a knee-led heel extension. Wąsik reports peak foot speed before full extension in a supported kick. The airborne angle and recovery were local choreography. This K2 proposal was withdrawn and has no live skill ID.",
+    "sources": [
+      {"url":"https://primagames.com/eguides/street-fighter-v-eguide/fighters/cammy/special-moves","title":"Prima Games · Street Fighter V, Cammy","type":"guide","evidence":"description","at":"Cannon Strike"},
+      {"url":"https://old.itfeurope.org/download/JWasik%20-%20Kinematics%20and%20Kinetics%20of%20Taekwon-do%20Side%20Kick.PDF","title":"J. Wąsik · Kinematics and Kinetics of Taekwon-do Side Kick","type":"paper","evidence":"inspected","at":"pp. 18–19 · supported kick"},
+      {"url":"https://80.lv/articles/animating-guilty-gear-inspired-fighting-game-combo-in-maya","title":"Minh Nguyen · Combat animation","type":"guide","evidence":"inspected","at":"Compression and delayed shoulder"},
+      {"url":"https://80.lv/articles/trail-impact-vfx-production","title":"Guillermo Rossell · Trail and impact VFX","type":"guide","evidence":"inspected","at":"Veil, leading edge and short fragments"},
+      {"url":"Coordination/Dispatch.md","title":"Creator decisions · Withdrawn physical study","type":"local","evidence":"inspected","at":"Ordinary admissions"}
+    ]
+  },
+  {
+    "ids": ["vault","rising","drive"],
+    "topic": "Composition leads for an unarmed exchange",
+    "note": "The broader Arena viewing list suggests tracking the hand, the receiving body and the direction of release through a busy composition. A readable trailer pose may rely on framing that the fixed street camera cannot supply. No measured timing, gameplay claim or asset permission accompanied these leads.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=LY6KUHJaPT0","title":"Fu Hua · Composition reference","type":"footage","evidence":"lead"},
+      {"url":"https://www.youtube.com/watch?v=NYOkcSlmjDE","title":"Feixiao · Cinematic trailer","type":"footage","evidence":"lead"},
+      {"url":"https://www.youtube.com/watch?v=eBv-3F8GiWk","title":"Qiuyuan · Composition reference","type":"footage","evidence":"lead"},
+      {"url":"https://joseestrada.artstation.com/projects/9EOwYL","title":"José Estrada · 2XKO effects","type":"art","evidence":"lead"},
+      {"url":"Arena/samples/README.md","title":"Arena · Broader composition references","type":"local","evidence":"inspected","at":"Choosing element references"}
+    ]
+  },
+  {
+    "ids": ["vault","rising"],
+    "topic": "Three clocks in an uppercut",
+    "note": "In the sampled Lighter sequence the hand leads, the arc stretches after it and the plume rises from the ground later. Compare the rising hand at t139 in vault and the longer wind lift at t100–105. The comparison concerns timing and attachment. The elemental palette belongs to the source.",
+    "sources": [
+      {"url":"https://act-webstatic.hoyoverse.com/event-static-hoyowiki-admin/2024/11/22/64a6b2df61fd72240b657fd60a9f6752_315154098007773068.gif","title":"HoYoverse · Lighter uppercut","type":"footage","evidence":"frames","at":"About 1.1–1.8 s"},
+      {"url":"Arena/samples/vault.js","title":"Arena · Right uppercut","type":"local","evidence":"inspected","at":"Group 6 · t139–142"},
+      {"url":"Arena/samples/wind.js","title":"Arena · Rising coil","type":"local","evidence":"inspected","at":"updraft and gusts"}
+    ]
+  }
+]

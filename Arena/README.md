@@ -1,5 +1,7 @@
 # Arena · 临江街区 · 素体试炼
 
+Open **招式 → 制作资料** to find the [research archive](content/references/README.md), preferred examples, move dependencies and embedded actions. **动作 → 来源与衔接 → 动作原理与重绘出处** shows source clips, adaptation notes and checks for the chosen slot.
+
 Open [Skills/Open.cmd](../Skills/Open.cmd) on Windows with Node 24, or run `node Arena/desktop.cjs` from the project root. The read-only host uses `127.0.0.1:47632`. If no window opens, use the address it prints. For built-in play without Node, open [index.html](index.html) in a browser. Keep the adjacent project folders in place.
 
 **Making or changing a skill?** Start with [classification and worked examples](content/library/README.md#classify-the-move), [creator skill candidates](samples/README.md#creator-skill-candidates) and [current assignments](../Coordination/Dispatch.md). From the project root, use `node tools/guide.cjs moves` to find the source of a move, then check the [manual trial](#pending-review). Reserved concepts stay outside the playable list.
@@ -81,6 +83,8 @@ With the suggested full kit, press **1**, wait for the setup to finish and repos
 
 ## Pending review
 
+Open **招式 → 待审核 → 第四轮** for the [20 new studies](../Coordination/Dispatch.md#wave-04). The shortcut uses positions 1–20. The same moves occupy 11–30 in **全部**, after the ten previous studies. Hover a title for the move idea. After selecting a study use **[** or **]** or the arrows to step across pages. The trial badge shows the equipped keys. Press **H** to hide the panels. Select **退出试招** to restore the original street.
+
 Use **全部** to see the full queue. Review numbers refer to that order in the delivered build. **第三轮** groups the [eight new studies](../Coordination/Dispatch.md). **投稿改作** opens 赤焰坠轮. **火系合招** opens the K5 combination 坠日燎原. Each filter shows only available submissions. Previous and next follow the group used to start the trial.
 
 - **赤焰坠轮** · K4 single. Aim and press **1** once. A short forward bound gathers curved flames from all directions. Look for the wake only once the wheel moves, then watch falling coals settle at the contact point. The hand leads and the wheel follows, pulling nearby targets toward the landing point before scattering them. Try both directions and a barrier between you and the impact.
@@ -142,7 +146,7 @@ Open **样板** for [智能体实验样板](samples/README.md). Search by name, 
 ## Inspect or change one thing
 
 * **招式** lets you swap bindings and adjust timing. Jump or an element takes one slot. In **创造模式**, leave keys empty, set weights and choose recipes. Developer trials start enabled. Switch on other recipes explicitly. A shorter active prefix takes priority.
-* **动作** previews the [motion catalog](samples/catalog.js). Each stable motion ID has a permanent number, for example `motion.idle` is `M-0001`. Check its visual binding, source pose and joins. Use `BODY-001` to test travel, contact and return to stance. Procedural previews and mirrors add no hand-drawn cels. Record new turn and transition drawings once. A missing estimate stays unknown.
+* **动作** previews the [motion catalog](samples/catalog.js). **全库 24** shows all built-in slots in permanent ID order regardless of tier. **只看动作** hides strike effects and trails. **衔接测试** invokes real movement and keys in an isolated rehearsal, including the openers for a combo and a struck dummy for reaction clips. Watch at 1×, then pause, step, slow down or scrub. The walk loop starts in stride. The turn loop has two reversals. This view leaves unlocks, controls and street recordings intact. Check [BODY-001](INTERFACE.md#body-001-motion-handoff) for travel, contact and return to stance. Procedural previews and mirrors add no hand-drawn cels. Record new turn and transition drawings once. A missing estimate stays unknown.
 * **场景** loads a map. Click a target and open **调配标签**. Choose **放置** or **移除** before clicking the street for those operations. **R** and **F8** keep valid temporary placements and tags. **恢复初始** restores the original targets. The desktop checks [Field](../Field/README.md) about every three seconds. **应用新地图** restarts the attempt with the new files. Direct HTML uses the built-in layouts. Define traits in [tags.js](content/tags.js) with `0` or `1` defaults. The archived reader expects shared Field JSON in its original shape.
 * **试验** stages speed, hit inspection and progression conditions. **调配 → 吸收试算** previews a [proposed model](../Story/GameSystems/Reference/战斗量化模型.md) for same-element AP. The calculator leaves the playtest untouched.
 * **记录** reviews attempts. **F8** restarts from spawn for a new recording and finishes it on the next press. **F9** saves the current attempt and opens a note. Use **导出** to keep a standalone copy before switching builds. Older Arena versions cannot read the compact local history. Import accepts files up to 32 MiB with matching rules and route files. [Kinetics](../Kinetics/index.html) and [Workbench](../Workbench/README.md) are archived. Open their packs, saves and recordings with the corresponding version.

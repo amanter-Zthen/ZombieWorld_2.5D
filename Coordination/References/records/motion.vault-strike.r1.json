@@ -1,0 +1,46 @@
+{
+  "area": "motion",
+  "key": "vault-strike",
+  "revision": 1,
+  "workflow": "5c3e1cc5ba78e085",
+  "basis": "tested",
+  "steps": ["先查原动作到底提供了位移还是姿势", "同一拍切换变体，找出真正触敌的手脚和承重脚", "沿接触点回到原动作，再用反向实战看衔接"],
+  "ids": [
+    "vault",
+    "M-0006"
+  ],
+  "topic": "同一拍出拳还是出腿，重绘时听谁的？",
+  "target": "Arena/samples/vault.js",
+  "at": "variantPoses · scores · 第四击，第 105 步",
+  "note": "起步借用了直拳的位移时序，七击的身体另有编排。同一条排练字幕下，变体 1 送右手，变体 4 用左脚支撑、右腿向前踢。重绘先对照接触时真正发力的手脚，再去找对应的原动作。",
+  "result": "运行 node Arena/vault-motion-test.cjs，或用第 105 步对比变体 1 和 4 的接触点。实测覆盖 4 套变体、144 个生效时刻和双向实战。",
+  "limits": "最前方的关节只在本招与打击位置核对过。左摆拳和左砸拳仍缺精确的原片对照，不能直接套用直拳。",
+  "sources": [
+    {
+      "title": "错步连环击 · 原始动作轨迹",
+      "url": "Arena/samples/vault.js",
+      "at": "variantPoses, setupTrack, cuts, steps",
+      "type": "local",
+      "evidence": "inspected"
+    },
+    {
+      "title": "接触点和支撑脚对照",
+      "url": "Arena/content/references/vault-motion.md",
+      "at": "Inspect a strike · tick 105",
+      "type": "local",
+      "evidence": "inspected"
+    },
+    {
+      "title": "实战与绘制位置复核",
+      "url": "Arena/vault-motion-test.cjs",
+      "at": "144 active sockets and mirrored casts",
+      "type": "local",
+      "evidence": "inspected"
+    }
+  ],
+  "files": {
+    "Arena/content/references/vault-motion.md": "40415c59f577732c",
+    "Arena/samples/vault.js": "a2dcae1561e876b9",
+    "Arena/vault-motion-test.cjs": "9d2592d56e3a4d76"
+  }
+}

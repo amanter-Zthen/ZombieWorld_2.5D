@@ -191,16 +191,25 @@ function angleGap({axis:[x,y]},{axis:[u,v]}){
   return Math.abs(Math.atan2(x*v-y*u,x*u+y*v))*180/Math.PI;
 }
 function saberSample(game){
-  const s=game.state,p=A.projected(s.player),id=s.sequence?.id??'metalform',art=A.arts[id];
-  let state;
+  const s=game.state,id=s.sequence?.id??'metalform',art=A.arts[id];
+  let state,player;
   try{
     A.arts[id]={...art,drawLive(c,p,local,front,on){
-      state=local;
+      // The unmodified simulation player intentionally has no visual gait.
+      // Exercise the same pose and socket that both actual paint passes see.
+      if(!local.sequence.detached){
+        if(player)equal(player,p);
+        player=p;
+        state=local;
+      }
       art.drawLive(c,p,local,front,on);
     }};
     const trace=paint(game);
     equal(bodyCount(trace),1);
-    const q=state.sequence,hand=P.hand(p,q),x=hand.x-p.x,y=hand.y-p.y+p.z;
+    const p=player,q=state.sequence,hand=P.hand(p,q),x=hand.x-p.x,y=hand.y-p.y+p.z;
+    const projected=A.projected(s.player);
+    deepEqual([p.x,p.y,p.z],[projected.x,projected.y,projected.z]);
+    if(p.bodyFrame)deepEqual(hand,P.joints(p,{guardPose:p.bodyFrame.pose}).rh);
     ok(trace.some(([op,alpha,u,v,r])=>op==='ellipse' && alpha===1 && (r===3.4 || r===4.4) &&
       Math.hypot(u-x,v-y)<1e-7),'saber and drawn hand separated');
     const blade=bladeGeometry(art,p,state,hand);

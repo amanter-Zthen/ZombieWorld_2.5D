@@ -1,0 +1,464 @@
+[
+  {
+    "ids": [],
+    "topic": "Historical motion data conversion leads",
+    "note": "The conversion readme for the older CMU comparison credits these utilities. Check the original skeleton units, axis order and sampling rate before consulting a converted file. These are provenance leads, with no installation or availability claim.",
+    "sources": [
+      {"url":"http://vipbase.net/amc2bvh/","title":"AMC to BVH converter","type":"code","evidence":"lead"},
+      {"url":"http://davedub.co.uk/bvhacker","title":"bvhacker","type":"code","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Archived comparison baseline",
+    "note": "Historical Wave 03 revision used by the incoming body and wind experiments. Use this revision to interpret the observations in their original context. Reproduce any proposed transfer on the current street.",
+    "sources": [
+      {"url":"https://github.com/amanter-Zthen/ZombieWorld_2.5D/commit/32d307ca915a373affee61cc64f7e83457b1b26d","title":"ZombieWorld_2.5D · Wave 03 revision","type":"code","evidence":"description"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Source clocks and retargeting",
+    "note": "The two Quaternius Standard packs yielded 42 sampled takes across six groups. Both include CC0 1.0 dedications and use different rigs. Index their keys from zero at 30 Hz. The project reads root travel separately from joint offsets and fits 21 channels to BODY-001. A low toe or hand axis alone cannot define a plant or grip.",
+    "sources": [
+      {"url":"https://quaternius.com/animviewer.html","title":"Quaternius · animation viewer","type":"data","evidence":"description"},
+      {"url":"https://opengameart.org/content/universal-animation-library","title":"Quaternius · Universal Animation Library on OpenGameArt","type":"data","evidence":"description","at":"Standard archive dated 2025-03-25"},
+      {"url":"https://opengameart.org/content/universal-animation-library-2","title":"Quaternius · Universal Animation Library 2 on OpenGameArt","type":"data","evidence":"description","at":"Standard archive dated 2026-01-23"},
+      {"url":"https://creativecommons.org/publicdomain/zero/1.0/","title":"Creative Commons · CC0 1.0 Universal","type":"guide","evidence":"description"},
+      {"url":"Arena/content/library/README.md","title":"Arena · move authoring guide","type":"local","evidence":"inspected","at":"Choose a motion reference"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Capture attribution and manual timing",
+    "note": "The Ohio State University ACCAD Open Motion Project supplied Male 2 Martial Arts under CC BY 3.0. For M-0001 through M-0008 the team interpolated missing markers for study and manually adapted selected poses to the short rig and contact windows. Both C3D samples and completed gameplay ticks run at 120 Hz. Their time origins differ.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data","title":"ACCAD / The Ohio State University · Open Motion Project","type":"data","evidence":"inspected","at":"Stances, Walks and Turns, Punches and Kicks"},
+      {"url":"https://creativecommons.org/licenses/by/3.0/","title":"Creative Commons · Attribution 3.0 Unported","type":"guide","evidence":"description"},
+      {"url":"Arena/ui/motions.js","title":"Arena · motion source credits","type":"local","evidence":"inspected","at":"M-0001 through M-0008"},
+      {"url":"https://vimeo.com/1110075517","title":"Sara Talmadge · gameplay animation reel","type":"footage","evidence":"description","at":"The reel description discusses retiming capture for combat."}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Choosing a complete take",
+    "note": "Look for an entry, weight transfer, contact and a way back to movement. Compare immediate continuation with a dropped input. The CMU and Quaternius indexes offer alternatives when an isolated strike ends mid-stance. The BVH conversions of CMU subject 135 add a setup pose at frame zero.",
+    "sources": [
+      {"url":"https://mocap.cs.cmu.edu/","title":"Carnegie Mellon Graphics Lab · capture index","type":"data","evidence":"description"},
+      {"url":"https://mocap.cs.cmu.edu/search.php?subjectnumber=135","title":"CMU Graphics Lab · subject 135 index","type":"data","evidence":"description","at":"Compare trials 4 and 10. The project inspected the mirrored BVH conversions."},
+      {"url":"Arena/content/library/README.md","title":"Arena · move authoring guide","type":"local","evidence":"inspected","at":"Choose a motion reference"},
+      {"url":"Arena/joins-test.cjs","title":"Arena · continuity between actions","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "MotionBricks for offline motion proposals",
+    "note": "NVIDIA’s steering example and SOMA model describe pose constraints and a rolling motion sequence. The project inspected the example and documentation without running inference. Compare candidates offline using the same directed joins. Check separate terms for code, model weights, sample clips and rigs.",
+    "sources": [
+      {"url":"https://nvlabs.github.io/motionbricks/","title":"NVIDIA Research · MotionBricks","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/NVlabs/motionbricks/blob/main/docs/soma_model.md","title":"NVIDIA · SOMA model","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/NVlabs/motionbricks/blob/main/docs/examples/locomotion_loop.py","title":"NVIDIA · MotionBricks locomotion loop","type":"code","evidence":"inspected","at":"Reviewed blob 824abcc8b087231f46c7faefda1d4d0a01719e15"},
+      {"url":"https://github.com/NVlabs/motionbricks#license","title":"NVIDIA · MotionBricks license terms","type":"guide","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Heel and toe contact evidence",
+    "note": "MotionBricks exposes separate heel and toe contacts. SOMA Retargeter distinguishes a candidate from a stable plant. That distinction informed Arena’s independent geometry checks. The runtime uses measured positions on consecutive ticks. NVIDIA’s contact predictor and robot-specific corrections stay outside the game.",
+    "sources": [
+      {"url":"https://github.com/NVlabs/motionbricks/blob/main/docs/runtime_api.md#foot-contacts","title":"NVIDIA · MotionBricks foot contacts","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/NVlabs/motionbricks/blob/main/motionbricks/renderers/foot_contact_renderer.py","title":"NVIDIA · foot contact renderer","type":"code","evidence":"inspected","at":"Reviewed blob 8d28f67ebcef5bdcfdbd4ff24c456683a253991f"},
+      {"url":"https://github.com/NVIDIA/soma-retargeter","title":"NVIDIA · SOMA Retargeter","type":"code","evidence":"description"},
+      {"url":"https://github.com/NVIDIA/soma-retargeter/blob/main/documentation/foot-contact.md","title":"NVIDIA · detecting stable foot contact","type":"guide","evidence":"inspected"},
+      {"url":"Arena/body-motion-test.cjs","title":"Arena · support and handoff checks","type":"local","evidence":"inspected","at":"Flat support on 64 headings"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "When a planted turn cannot reach",
+    "note": "In the submitted sword study, pairing a fixed toe at f13 with the advancing street hip at f22 required 35.04 units of reach from a 23.57-unit chain. Substituting the captured root instead missed the second hit at 80 units. Keep the game’s travel and fit a passing step to the shoulder turn. This was a comparison on cloned scenes.",
+    "sources": [
+      {"url":"https://github.com/amanter-Zthen/ZombieWorld_2.5D/pull/7","title":"ZombieWorld 2.5D · submitted movement study","type":"data","evidence":"inspected","at":"Read-only review at 4ea9aa16f6db7fbc06d776ad247773f4eef83e34"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Sword_Regular_Combo f13–22 planted turn, f33–47 passing step"},
+      {"url":"Arena/samples/metal.js","title":"Arena · shared advancing saber track","type":"local","evidence":"inspected"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · movement, collision and strike timing","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "World travel and the display sample",
+    "note": "The street resolves collision on the 120 Hz world clock. The display track consumes the surviving movement once per changed tick. A blocked step settles while a committed strike continues on its own clock. Repeated draws, hit stop and focus stalls must preserve the sampled pose and replay state.",
+    "sources": [
+      {"url":"Arena/core/game.js","title":"Arena · world update and replay","type":"local","evidence":"inspected"},
+      {"url":"Arena/core/world.js","title":"Arena · collision and ground travel","type":"local","evidence":"inspected"},
+      {"url":"Arena/core/body-motion.js","title":"Arena · display pose after movement","type":"local","evidence":"inspected","at":"makeBodyMotion"},
+      {"url":"Arena/body-motion-test.cjs","title":"Arena · support and handoff checks","type":"local","evidence":"inspected","at":"Skipped repaints, blocked travel and replay"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Distance matching through turns and stops",
+    "note": "Lyra combines distance matching for transients with stride adjustment during travel. Arena advances free gait by collision-resolved movement and reduces support time along the shortened depth axis. The full-speed cycle lasts 48 ticks. The earlier 28-tick study has been superseded.",
+    "sources": [
+      {"url":"https://dev.epicgames.com/documentation/unreal-engine/animation-in-lyra-sample-game-in-unreal-engine","title":"Epic Games · Lyra locomotion","type":"guide","evidence":"description"},
+      {"url":"https://dev.epicgames.com/documentation/unreal-engine/distance-matching-in-unreal-engine","title":"Epic Games · distance matching","type":"guide","evidence":"description"},
+      {"url":"https://dev.epicgames.com/documentation/en-us/unreal-engine/pose-warping-in-unreal-engine","title":"Epic Games · pose warping","type":"guide","evidence":"description"},
+      {"url":"https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-sync-groups-in-unreal-engine","title":"Epic Games · animation sync groups","type":"guide","evidence":"description"},
+      {"url":"Arena/core/stride.js","title":"BODY-001 · grounded gait","type":"local","evidence":"inspected","at":"CYCLE, step, gait and settle"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Planning support on each leg",
+    "note": "The original study used summaries of these works for distance-driven steps, per-leg phase around mid-support and pelvis adjustment over planted feet. At 1.5 units per tick, depth projection requires about 2.68 body units north. Shortening support preserves cadence and keeps the gameplay root fixed to the street solve.",
+    "sources": [
+      {"url":"https://gamedevsuperpowers.com/case-studies/animation-bootcamp-an-indie-approach-to-procedural-animation/","title":"David Rosen · procedural animation, GDC 2014 summary","type":"guide","evidence":"description"},
+      {"url":"https://runevision.com/thesis/rune_skovbo_johansen_thesis.pdf","title":"Rune Skovbo Johansen · locomotion thesis","type":"paper","evidence":"description"},
+      {"url":"https://research.cs.wisc.edu/graphics/Gallery/kovar.vol/Cleanup/cleanup.pdf","title":"Kovar et al. · footskate cleanup","type":"paper","evidence":"description"},
+      {"url":"https://journals.physiology.org/doi/full/10.1152/jappl.2000.89.5.1991","title":"Weyand et al. · support time at running speed","type":"paper","evidence":"description"},
+      {"url":"Arena/core/stride.js","title":"BODY-001 · grounded gait","type":"local","evidence":"inspected","at":"carry, due and pose"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Blending up to the contact deadline",
+    "note": "Bollo and Epic describe using outgoing motion information while evaluating the next action. The display track blends a sampled pose along the short heading arc. Its cap is six ticks, shortened to two on jump preparation and three on short physical attacks. An active hit uses its authored sample. Full inertialization remains a comparison.",
+    "sources": [
+      {"url":"https://www.gdcvault.com/play/1025331/Inertialization-High-Performance-Animation","title":"David Bollo · Inertialization, GDC 2018","type":"guide","evidence":"description"},
+      {"url":"https://www.gamedeveloper.com/art/video-high-performance-animation-transitions-in-i-gears-of-war-i-","title":"Game Developer · David Bollo on Gears of War transitions","type":"guide","evidence":"description"},
+      {"url":"https://dev.epicgames.com/documentation/unreal-engine/animation-blueprint-blend-nodes-in-unreal-engine","title":"Epic Games · animation blend nodes","type":"guide","evidence":"description"},
+      {"url":"https://theorangeduck.com/page/dead-blending","title":"Daniel Holden · Dead Blending","type":"guide","evidence":"description"},
+      {"url":"Arena/core/body-motion.js","title":"Arena · display pose after movement","type":"local","evidence":"inspected","at":"between and room"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Foot locking and assisted approach",
+    "note": "Holden’s displacement and foot-locking studies compare simulation movement with presentation constraints. Arena uses the extra distance actually traveled after collision to lift and plant only the lead foot. In the 73-unit left and right fixtures the striking limb keeps its authored pose. No external motion database was added.",
+    "sources": [
+      {"url":"https://theorangeduck.com/page/code-vs-data-driven-displacement","title":"Daniel Holden · Code vs Data Driven Displacement","type":"guide","evidence":"description"},
+      {"url":"https://theorangeduck.com/page/inverse-kinematics-foot-locking","title":"Daniel Holden · Inverse Kinematics and Foot Locking","type":"guide","evidence":"description"},
+      {"url":"https://github.com/orangeduck/Motion-Matching/blob/main/controller.cpp","title":"Daniel Holden · Motion Matching controller, MIT","type":"code","evidence":"description"},
+      {"url":"Arena/core/body-motion.js","title":"Arena · display pose after movement","type":"local","evidence":"inspected","at":"approachStep"},
+      {"url":"Arena/body-motion-test.cjs","title":"Arena · support and handoff checks","type":"local","evidence":"inspected","at":"Full-reach pursuit with both facings"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Joint reach and attachment order",
+    "note": "Spine’s constraints provide a comparison for ordering dependent solves. BODY-001 resolves both elbows and knees from the same 21-channel pose used for painting. The hand and forearm supply equipment anchors. Check a suspected reversal against the wrist or ankle path and inspect the following frames before changing a pole.",
+    "sources": [
+      {"url":"https://en.esotericsoftware.com/spine-ik-constraints","title":"Esoteric Software · Spine IK constraints","type":"guide","evidence":"description"},
+      {"url":"https://en.esotericsoftware.com/spine-constraints","title":"Esoteric Software · Spine constraint order","type":"guide","evidence":"description"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"limb and solveBody"},
+      {"url":"Arena/samples/performance.js","title":"Arena · projected joints and grip basis","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "A low toe can still be swinging",
+    "note": "In the early gait study a toe 0.009 units above contact still moved about 0.48 units. The current steady-state test requires heel and toe below 1.001 on consecutive ticks. It checks each projected endpoint for less than 0.01 units of slip on 64 headings. Stops, sharp turns, outline pixels and action blends need separate review.",
+    "sources": [
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"solveBody foot roll, heel and toe"},
+      {"url":"Arena/body-motion-test.cjs","title":"Arena · support and handoff checks","type":"local","evidence":"inspected","at":"Flat-sole test"},
+      {"url":"Arena/core/stride.js","title":"BODY-001 · grounded gait","type":"local","evidence":"inspected","at":"fly and land"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Airborne variants and landing clearance",
+    "note": "The jump studies supplied staggered legs and compression for air variants of the dash and strikes. Their attack paths were individually keyed. Check every interrupt near descent for knee, elbow and shoe clearance. A previous sweep covered 274 timings and 4,188 near-ground poses. Joint-center clearance alone leaves stroke thickness untested.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Jump_Start f0–40, Jump_Loop f0–75, Jump_Land f0–38"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · NinjaJump_Start f0–29, NinjaJump_Land f0–38"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"Air branches and landing mix"},
+      {"url":"Arena/body-motion-test.cjs","title":"Arena · support and handoff checks","type":"local","evidence":"inspected","at":"First steering step after landing"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Cancelled strikes and return to movement",
+    "note": "When a short grounded action cancels into another, the game samples part of the outgoing motion across the overlap. A previous audit compared all 25 ordered attack and dash pairs, early and late in both directions, with and without contact. The 200 cases preserved tapes and state. Check subsequent elbow motion as well as the first join.",
+    "sources": [
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"sampleBody and linked transitions"},
+      {"url":"Arena/joins-test.cjs","title":"Arena · action joins","type":"local","evidence":"inspected"},
+      {"url":"Arena/recovery-test.cjs","title":"Arena · recovery and next input","type":"local","evidence":"inspected"},
+      {"url":"Arena/tail-view-test.cjs","title":"Arena · detached effects and armed returns","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Braking and directional input",
+    "note": "These MIT Godot examples informed the original movement trial. Normalize diagonal movement, evaluate stopping separately from acceleration and distinguish a committed dash from free movement. The side-view braking sample contributes only its stopping force. Arena retains its own movement and facing rules.",
+    "sources": [
+      {"url":"https://docs.godotengine.org/en/stable/tutorials/2d/2d_movement.html","title":"Godot Engine · 2D movement","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/godotengine/godot-demo-projects/blob/master/2d/dodge_the_creeps/player.gd","title":"Godot demo projects · normalized movement","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/godotengine/godot-demo-projects/blob/master/2d/kinematic_character/player/player.gd","title":"Godot demo projects · independent braking","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/CodingQuests/godot-top-down-controller/blob/main/scripts/Player.gd","title":"CodingQuests · committed dash","type":"code","evidence":"inspected"},
+      {"url":"Lab/README.md","title":"City movement trial · source revisions and licenses","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Direction changes under cover",
+    "note": "Hypersomnia separates movement force and braking by axis. Suroi normalizes ground velocity and caps repeated collision resolution. Compare a diagonal key release with a reversal, then repeat beside a corner and staggered posts. The project reviewed these AGPL v3 and GPL v3 sources without running either game.",
+    "sources": [
+      {"url":"https://store.steampowered.com/app/2660970/Hypersomnia/","title":"TeamHypersomnia · Hypersomnia","type":"art","evidence":"description"},
+      {"url":"https://github.com/TeamHypersomnia/Hypersomnia/blob/fd812be1053eaead68a06f30fd3717cfaa9a6caf/src/game/stateless_systems/movement_system.cpp#L459-L478","title":"Patryk Czachurski / TeamHypersomnia · movement force","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/TeamHypersomnia/Hypersomnia/blob/fd812be1053eaead68a06f30fd3717cfaa9a6caf/src/game/detail/physics/infer_damping.hpp#L49-L65","title":"TeamHypersomnia · axis braking","type":"code","evidence":"inspected"},
+      {"url":"https://suroi.io/","title":"HasangerGames · Suroi","type":"art","evidence":"description"},
+      {"url":"https://github.com/HasangerGames/suroi/blob/7395a6aeed01c587d99daaee1c28b66eda7a387a/server/src/objects/player.ts#L1235-L1327","title":"HasangerGames · Suroi 0.30.5 player update","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/HasangerGames/suroi/blob/7395a6aeed01c587d99daaee1c28b66eda7a387a/server/src/data/maps.ts#L1484-L1581","title":"HasangerGames · Suroi obstacle fixtures","type":"code","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Ground collision and painted depth",
+    "note": "Mercadante’s MIT Godot playground separates terrain, upper tiles and Y-sorted actors. Use the same obstacle from both sides to check the feet against the ground footprint while the upper body passes behind the drawn silhouette. The review inspected source only.",
+    "sources": [
+      {"url":"https://stesproject.itch.io/godot-2d-top-down-template-demo","title":"Stefano Mercadante · Godot 2D Top-Down Template","type":"art","evidence":"description"},
+      {"url":"https://github.com/stesproject/godot-2d-topdown-template/blob/ea95789514fe28532d4ed444bdd06a9d4cddad31/entities/character_entity.gd#L167-L182","title":"Stefano Mercadante · velocity approach","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/stesproject/godot-2d-topdown-template/blob/ea95789514fe28532d4ed444bdd06a9d4cddad31/scenes/levels/Level.tscn","title":"Stefano Mercadante · terrain and Y sorting","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/stesproject/godot-2d-topdown-template/blob/ea95789514fe28532d4ed444bdd06a9d4cddad31/scenes/levels/playground_01.tscn#L31-L80","title":"Stefano Mercadante · playground fixtures","type":"code","evidence":"inspected"},
+      {"url":"Arena/terrain-test.cjs","title":"Arena · terrain checks","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Fixed updates and confirmed impacts",
+    "note": "The original city trial took bounded fixed updates from Fiedler and compared the separation of contact and feedback in CodingQuests’ MIT examples. Keep input time, world time and visual decay distinct so a flash cannot generate a second hit. Recheck a miss and a hit-stop replay with the same inputs.",
+    "sources": [
+      {"url":"https://gafferongames.com/post/fix_your_timestep/","title":"Glenn Fiedler · Fix Your Timestep!","type":"guide","evidence":"description"},
+      {"url":"https://github.com/CodingQuests/godot-game-feel-lab/blob/main/scripts/game_feel.gd","title":"CodingQuests · impact feedback controller","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/CodingQuests/godot-game-feel-lab/blob/main/scripts/player.gd","title":"CodingQuests · attack logic","type":"code","evidence":"inspected"},
+      {"url":"Arena/core/game.js","title":"Arena · input and world clocks","type":"local","evidence":"inspected"},
+      {"url":"Arena/recording-test.cjs","title":"Arena · recorded inputs and replay","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Frontal approach without steering a dash",
+    "note": "Sheth’s combat presentation discusses approach by angle and the contact beat. Arena declares pursuit on the physical attack. Its current open-lane check spans the three strikes, natural reach and a 73-unit outer limit for that fixture. Retest sideways distractions, escape inputs, reversal and obstruction before tuning assist.",
+    "sources": [
+      {"url":"https://media.gdcvault.com/gdc2019/presentations/Sheth_Mihir_EvolvingCombat.pdf#page=94","title":"Mihir Sheth / Santa Monica Studio · Evolving Combat","type":"guide","evidence":"description","at":"GDC 2019 slides 94–112"},
+      {"url":"https://blog.playstation.com/2024/09/25/monster-hunter-wilds-hands-on-with-the-opening-missions/","title":"PlayStation · Monster Hunter Wilds hands-on","type":"guide","evidence":"description","at":"Adjusting an attack in motion"},
+      {"url":"Arena/approach-test.cjs","title":"Arena · reach and pursuit tests","type":"local","evidence":"inspected"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · simulation and authoring contract","type":"local","evidence":"inspected","at":"Aim decisions before art"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Direction at input, release and impact",
+    "note": "Irelia’s tap and directed flick offer different target choices. Diablo II weighs context and limits highlights. League’s optional range clamp makes the reachable endpoint explicit. For a new skill record the chosen heading, when the origin is sampled and whether later steering can change the line. Include a deliberate miss.",
+    "sources": [
+      {"url":"https://wildrift.leagueoflegends.com/en-us/news/dev/dev-irelia-dances-her-way-to-wild-rift/","title":"Riot Games · Irelia in Wild Rift","type":"guide","evidence":"description"},
+      {"url":"https://news.blizzard.com/en-gb/article/23722094/bringing-the-original-diablo-ii-experience-to-console","title":"Blizzard · Diablo II on console","type":"guide","evidence":"description"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/game-updates/patch-13-24-notes/","title":"Riot Games · League patch 13.24","type":"guide","evidence":"description","at":"Cast-range clamping"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · simulation and authoring contract","type":"local","evidence":"inspected","at":"Aim belongs to the move"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Selecting and losing a target",
+    "note": "Juno separates acquisition from guided fire. Mickael Daniel’s MIT example distinguishes eligibility, range, sight-break delay and manual switching. Define the loss policy before drawing the cue. In Arena, a nearest-in-lane choice may favor a nearer off-axis body. Test a moving cross, a cover break and a vanished victim.",
+    "sources": [
+      {"url":"https://overwatch.blizzard.com/en-gb/heroes/juno/","title":"Blizzard · Juno ability descriptions","type":"guide","evidence":"description"},
+      {"url":"https://github.com/mklabs/ue4-targetsystemplugin/blob/main/TargetSystem/Source/TargetSystem/Private/TargetSystemComponent.cpp","title":"Mickael Daniel · Target System component","type":"code","evidence":"inspected","at":"Plugin descriptor 1.3.3. Source review only."},
+      {"url":"https://github.com/mklabs/ue4-targetsystemplugin/blob/main/LICENSE","title":"Mickael Daniel · MIT license","type":"guide","evidence":"inspected"},
+      {"url":"Arena/intercept-test.cjs","title":"Arena · interception cases","type":"local","evidence":"inspected"},
+      {"url":"Arena/cover-policy-test.cjs","title":"Arena · cover policies","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "When small aim corrections lose a second hit",
+    "note": "In an earlier flight experiment a correction capped at 0°, 3° or 6° hit 13, 19 or 19 of 45 stationary samples at 185 units. Against a split pair the same choices hit two, one or one targets. Those counts measure geometry. They establish neither player accuracy nor a recommended cone. Moving targets and intentional misses remain important.",
+    "sources": [
+      {"url":"https://rodrigov.ca/wp-content/uploads/2016/03/aim-assist-cameraReadychi2014-v8-final.pdf","title":"CHI 2014 · aim-assist techniques","type":"paper","evidence":"description","at":"Cross-genre comparison beyond static targets"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · simulation and authoring contract","type":"local","evidence":"inspected","at":"Aim decisions before art"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "A useful move after every input",
+    "note": "The Absolver and Remember Me interviews frame choices about combat paths and authored sequences. Arena’s plan check resolves delivery for short routes, dropped prefixes and the first free command. A strike borrowing a pose still has its own hit geometry and travel.",
+    "sources": [
+      {"url":"https://blog.playstation.com/?p=191009","title":"Pierre Tarno · combat paths in Absolver","type":"guide","evidence":"description"},
+      {"url":"https://mollielpatterson.com/jean-maxime-moris-remember-me/","title":"Jean-Maxime Moris · Remember Me combo authoring","type":"guide","evidence":"description"},
+      {"url":"Arena/core/authoring.js","title":"Arena · branch planning and validation","type":"local","evidence":"inspected"},
+      {"url":"Arena/content/library/README.md","title":"Arena · move authoring guide","type":"local","evidence":"inspected","at":"Before authoring"},
+      {"url":"Arena/prefix-test.cjs","title":"Arena · dropped input prefixes","type":"local","evidence":"inspected"},
+      {"url":"Workbench/library/catalog.json","title":"City movement trial · combat reference index","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Variants that change the player’s decision",
+    "note": "The Hypostases share a form but invite different answers to revival. Hwei groups spells by intent. The Demeter and Absolum accounts describe cutting weak ideas during prototyping. Compare two variants in the same encounter with effects hidden and identify what the extra input buys.",
+    "sources": [
+      {"url":"https://www.taptap.cn/moment/15222564758490181","title":"TapTap · Genshin Impact Hypostases comparison","type":"guide","evidence":"description"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/champion-insights-hwei/","title":"Riot Games · Champion Insights, Hwei","type":"guide","evidence":"description"},
+      {"url":"https://www.gamedeveloper.com/design/how-supergiant-added-new-goddess-demeter-to-i-hades-i-pantheon","title":"Supergiant / Alice Lai · designing Demeter for Hades","type":"guide","evidence":"description"},
+      {"url":"https://www.pcgamer.com/games/action/absolum-interview-how-the-beat-em-ups-developers-created-four-fabulous-characters/","title":"PC Gamer · Absolum character design interview","type":"guide","evidence":"description"},
+      {"url":"Arena/samples/README.md","title":"Arena · how studios found variants","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Reading actors and effects at street scale",
+    "note": "The Zenless Zone Zero account uses facing to separate spectators from active companions. Diablo IV’s team varied density, intensity and speed independently of function. Compare the same action with and without effects. The apparent direction, attacker, target and point of impact should agree at ordinary camera scale.",
+    "sources": [
+      {"url":"https://www.ucg.cn/newsinfo/11003333.html","title":"UCG · Zenless Zone Zero artist interview","type":"guide","evidence":"description"},
+      {"url":"https://news.blizzard.com/en-us/article/23746639/diablo-iv-quarterly-updatedecember-2021","title":"Daniel Briggs / Blizzard · Diablo IV effects","type":"guide","evidence":"description"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/","title":"Riot Games · Clarity in League","type":"guide","evidence":"description"},
+      {"url":"Arena/live-vfx-test.cjs","title":"Arena · active effect checks","type":"local","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Moving and aiming across drawn views",
+    "note": "Velocity 2X combines locomotion with aimed actions. In an Arena study over 360 headings and seven moves, interpolating neighboring hand anchors reduced the 95th-percentile error from 7.13 to 1.67 pixels. This test used the procedural rig. A redraw still needs independent checks of each seam, foot, grip and cloth overlap.",
+    "sources": [
+      {"url":"https://80.lv/articles/the-animation-system-of-velocity-2x","title":"FuturLab / 80 Level · The Animation System of Velocity 2X","type":"guide","evidence":"description"},
+      {"url":"https://docs.godotengine.org/en/stable/tutorials/2d/2d_sprite_animation.html","title":"Godot Engine · 2D sprite animation","type":"guide","evidence":"description"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · simulation and authoring contract","type":"local","evidence":"inspected","at":"Earlier measurements"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Sprite trims, pivots and live pages",
+    "note": "The earlier body proxy shrank from 4,696 cells to 3,128 unique crops after trimming and deduplication. Preserve pivots and source sizes, reconstruct every crop and retain a live effect’s page through its final draw. The 18.34 MiB aligned proxy excludes packing gaps, mipmaps, GPU uploads and final art.",
+    "sources": [
+      {"url":"https://github.com/pixijs/pixijs/blob/dev/src/spritesheet/Spritesheet.ts","title":"PixiJS · spritesheet parsing and anchors","type":"code","evidence":"description"},
+      {"url":"https://www.aseprite.org/docs/cli/","title":"Aseprite · CLI duplicate merging","type":"guide","evidence":"description"},
+      {"url":"https://www.factorio.com/blog/post/fff-264","title":"Wube Software · Factorio streaming and allocation churn","type":"guide","evidence":"description"},
+      {"url":"Arena/INTERFACE.md","title":"Arena · simulation and authoring contract","type":"local","evidence":"inspected","at":"Authoring boundaries and body proxy measurements"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Initial download and decoded memory",
+    "note": "The creator’s tibo.dog example motivates checking palette reuse and initial transfer separately. The unofficial transcript’s historical gzip figure refers to the first download. Measure resident pages and peak decoded memory on the target device. The original post was inaccessible and reuse rights remain unverified.",
+    "sources": [
+      {"url":"https://tibo.dog/","title":"poteto · tibo.dog","type":"art","evidence":"description"},
+      {"url":"https://tibo.dog/about/","title":"poteto · about tibo.dog","type":"guide","evidence":"description"},
+      {"url":"https://poteto.fyi/en/prompts/tibo-dog-encoding-constraints-into-file-paths-and-lint/","title":"poteto.fyi · unofficial constraints transcript","type":"guide","evidence":"description"},
+      {"url":"https://x.com/poteto/status/2117043478140276847","title":"poteto · original post","type":"guide","evidence":"lead","at":"Unavailable during the earlier review."}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Running with an occupied hand",
+    "note": "Schlitter’s directional cycles use different silhouettes for walking and running. Hades documents weapon-specific runs and stop effects. Daskas’s short dash provides a comparison for the center of mass and exit. Separate the carrying arm from the ordinary swing and test its silhouette through the stop. These are armed-movement comparisons.",
+    "sources": [
+      {"url":"https://www.slynyrd.com/blog/2019/10/21/pixelblog-22-top-down-character-sprites","title":"Raymond Schlitter / SLYNYRD · Top-Down Character Sprites","type":"guide","evidence":"inspected"},
+      {"url":"https://www.supergiantgames.com/blog/hades-superstar-update-patch-notes/","title":"Supergiant Games · Hades Superstar Update","type":"guide","evidence":"description","at":"Weapon-specific run and stop descriptions"},
+      {"url":"https://www.richarddaskas.com/blog/2018/11/28/resonant-blade-devlog-art-style-animations-and-scene-transitions","title":"Richard Daskas · Resonant Blade animation devlog","type":"footage","evidence":"frames","at":"119-frame dash reviewed in the submitted study."},
+      {"url":"https://torchinsky.me/kwad-devlog-4/","title":"KWAD · development log 4","type":"guide","evidence":"lead","at":"Animation unavailable during review."},
+      {"url":"https://vimeo.com/585186634","title":"Ghost of Tsushima · animator showreel","type":"footage","evidence":"lead","at":"Access failed during review."}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Exposure before in-between drawings",
+    "note": "Dead Revolver’s public dash breaks the silhouette on cel 3 and holds a lean through cels 4–9 while dust evolves. Its jump holds cel 5 for 100 ms against the other cels’ 80 ms. JefeGom varies landing exposure. These public previews demonstrate timing. Paid source sheets were outside the review.",
+    "sources": [
+      {"url":"https://deadrevolver.itch.io/pixel-prototype-player-sprites","title":"Dead Revolver · Pixel Prototype Player Sprites","type":"footage","evidence":"frames","at":"Dash 15 frames in 1.14 s. Jump 11 frames in 0.90 s."},
+      {"url":"https://deadrevolver.itch.io/pixel-prototype-player-sprites/comments?after=199","title":"Dead Revolver · author comments on timing","type":"guide","evidence":"description"},
+      {"url":"https://jefegom.itch.io/pixel-art-character-animation-base-pack","title":"JefeGom · Pixel Art Character Animation Base Pack","type":"footage","evidence":"frames","at":"Unequal exposures and landing levels"},
+      {"url":"https://retraissance.itch.io/pixel-character-base-animations-64x64","title":"Retraissance · 64×64 CC0 animation template","type":"art","evidence":"description"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "A landing can have several exits",
+    "note": "Spine’s Hero data ends the landing into idle, run and crouch at 0.5667, 0.7667 and 1.0667 seconds respectively. Aztez separates buffered input from activation and cancellation. Establish the sparse keys and interruption points before adding drawings. Keep the Spine example subject to its own reuse terms.",
+    "sources": [
+      {"url":"https://github.com/EsotericSoftware/spine-runtimes/blob/0cc0803ea7003a51a1939b87262c8bedb4986494/examples/hero/export/hero-pro.json","title":"Esoteric Software · Hero timing data","type":"data","evidence":"inspected","at":"Three landing continuations"},
+      {"url":"https://en.esotericsoftware.com/forum/d/12364-building-portfolio","title":"Esoteric Software · terms for example artwork","type":"guide","evidence":"description"},
+      {"url":"https://aztez.com/blog/2014/09/08/frame-by-frame-the-swords-basics/","title":"Aztez · Frame by Frame, The Sword’s Basics","type":"guide","evidence":"description"},
+      {"url":"https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i-","title":"Motion Twin · 3D pipeline for Dead Cells animation","type":"guide","evidence":"description"},
+      {"url":"https://opentoonz.readthedocs.io/en/latest/working_in_xsheet.html","title":"OpenToonz · Xsheet timing","type":"guide","evidence":"description"},
+      {"url":"https://github.com/JRiggles/EaseSprite","title":"JRiggles · EaseSprite","type":"code","evidence":"description"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Independent study of jump exposure",
+    "note": "In both measured JefeGom previews the sole leaves at f3 and reaches its highest sample at f8. The longer version lands six frames later at a different level. An earlier character study paired this timing with the chest lag from Kay Lousberg’s CC0 short jump. The M-0009 runtime motion has its own Quaternius source.",
+    "sources": [
+      {"url":"https://img.itch.zone/aW1nLzMxODIzODY5LmdpZg==/original/Ti%2F1Y8.gif","title":"JefeGom · 21-frame jump preview","type":"footage","evidence":"frames","at":"f3–15 · 720 ms airborne"},
+      {"url":"https://img.itch.zone/aW1nLzMxODIzOTc4LmdpZg==/original/v9%2FfTL.gif","title":"JefeGom · 27-frame jump preview","type":"footage","evidence":"frames","at":"f3–21 · 1,080 ms airborne"},
+      {"url":"https://kaylousberg.itch.io/kaykit-character-animations","title":"Kay Lousberg · KayKit Character Animations 1.1","type":"data","evidence":"description"},
+      {"url":"https://github.com/PaperPrototype/KayKitDemos/blob/4a59e976d7734f388b386d969fd94f7f826fd3c2/Assets/KayKits/Animations/glTF/Rig_Medium/Rig_Medium_MovementBasic.glb","title":"Kay Lousberg · Rig_Medium_MovementBasic.glb, CC0","type":"data","evidence":"frames","at":"30 Hz · Jump_Full_Short f0–35. Inspected through the PaperPrototype mirror."}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Strong keys and deliberate distortion",
+    "note": "Cartwright’s anticipation examples and Motomura’s changing silhouettes are useful when a game leaves only a few frames to sell a strike. The SMEAR authors separate trajectory stretch, repeated contours and motion lines. Test one change at a time against the true contact frame. The Blender add-on’s manifest and source licenses disagree, so reuse stays conceptual.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=Mw0h9WmBlsw","title":"Mariel Cartwright · Skullgirls animation, GDC","type":"footage","evidence":"description"},
+      {"url":"https://media.gdcvault.com/gdc2015/presentations/Motomura_Junya_GuiltyGearXrd.pdf","title":"Junya Motomura · Guilty Gear Xrd, GDC 2015","type":"guide","evidence":"description"},
+      {"url":"https://blog.siggraph.org/2025/01/smear-meets-sphere.html/","title":"ACM SIGGRAPH · SMEAR interview","type":"guide","evidence":"description"},
+      {"url":"https://mostyle.github.io/blog/sig2024/","title":"Jean Basset, Pierre Bénard and Pascal Barla · SMEAR","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/MoStyle/SMEAR/tree/0dba837441c8a3e716c4062a29a8b7cc15ba6e88","title":"MoStyle · SMEAR","type":"code","evidence":"inspected","at":"Manifest GPL-3.0-or-later. Sources and license file CeCILL 2.1."}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Whole-pose redraw and source identity",
+    "note": "The 2dimg2motion plan separates a character reference, action keys and transition drawings. Its MIT scripts were reviewed for production planning. A probe found that its equality helper could treat two opaque blocks of different colors as equal. Compare every RGBA channel and check footing per phase. A uniform loop length can erase the takeoff or interrupt.",
+    "sources": [
+      {"url":"https://github.com/WU-HAOTIAN34/2dimg2motion/tree/d4d73e243b6ff64b7cbb3879e45e951f972a7e62","title":"WU-HAOTIAN34 · 2dimg2motion","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/WU-HAOTIAN34/2dimg2motion/blob/d4d73e243b6ff64b7cbb3879e45e951f972a7e62/references/keypose-redraw.md","title":"WU-HAOTIAN34 · whole-pose redraw workflow","type":"guide","evidence":"inspected"},
+      {"url":"https://github.com/python-pillow/Pillow/blob/13.0.0/docs/releasenotes/10.0.0.rst","title":"Pillow · image bounding box alpha behavior","type":"guide","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Occlusion across an arm or hem",
+    "note": "Frite supplies nonlinear stroke trajectories, spacing controls and masks. LayerInbetween matches rough strokes, with one helper interpolating matched control points linearly. Both suggest separating the near and far portions of a sleeve before filling a crossing. Source review only. The first has multiple license files and the second uses GPL-3.0 code with external model dependencies.",
+    "sources": [
+      {"url":"https://github.com/MoStyle/frite","title":"MoStyle · Frite","type":"code","evidence":"inspected"},
+      {"url":"https://mostyle.github.io/blog/rr9559/","title":"MoStyle · Frite research examples","type":"guide","evidence":"description"},
+      {"url":"https://mo-haoran.com/LayerInbetween/","title":"Haoran Mo · LayerInbetween","type":"guide","evidence":"description"},
+      {"url":"https://github.com/MarkMoHR/LayerInbetween","title":"MarkMoHR · LayerInbetween source","type":"code","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Limits of automatic in-between frames",
+    "note": "Five earlier CPU probes with RIFE v4.6 left hand remnants in large pose changes. Greco’s process preserves the keys and restores the palette and transparency before selection. Keep contact, reversals and smears hand-authored. The MIT ncnn port takes RGB input and the weights require separate review. The OpenToonz blur study isolated a velocity pass from the opaque body.",
+    "sources": [
+      {"url":"https://arxiv.org/abs/2011.06294","title":"RIFE · real-time video frame interpolation","type":"paper","evidence":"description"},
+      {"url":"https://github.com/nihui/rife-ncnn-vulkan/tree/a7532fc3f9f8f008cd6eecd6f2ffe2a9698e0cf7","title":"nihui · RIFE ncnn Vulkan","type":"code","evidence":"inspected"},
+      {"url":"https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029","title":"nihui · 20221029 binary release","type":"code","evidence":"inspected","at":"Five midpoint tests on CPU in the separate jump study"},
+      {"url":"https://zorse.io/blog/smoother-pixel-art-with-rife","title":"Austin Greco · Bunny Hop production notes","type":"guide","evidence":"description"},
+      {"url":"https://github.com/opentoonz/opentoonz/blob/c09fc4483c18d1ae985f31ac593c92a156e47e5d/toonz/sources/stdfx/igs_motion_blur.cpp","title":"OpenToonz · Ino motion blur","type":"code","evidence":"inspected"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "Sketch-conditioned motion studies",
+    "note": "ToonComposer accepts timed sketches and masks. The published 61-frame 480p setup was reported at about 57 GB of VRAM. ToonCrafter targets lower-resolution interpolation and the reviewed sketch controls were incomplete. Neither route demonstrated a production-ready 8 GB workflow in the project. The review imported no model into Arena.",
+    "sources": [
+      {"url":"https://arxiv.org/abs/2508.10881","title":"Tencent ARC · ToonComposer paper","type":"paper","evidence":"description"},
+      {"url":"https://lg-li.github.io/project/tooncomposer/","title":"ToonComposer · project examples","type":"guide","evidence":"description"},
+      {"url":"https://github.com/TencentARC/ToonComposer/tree/53dc3df95eca4f6a2e3e4c9dea0160a339b12f1c","title":"Tencent ARC · ToonComposer, MIT contribution with separate third-party terms","type":"code","evidence":"inspected"},
+      {"url":"https://huggingface.co/TencentARC/ToonComposer","title":"Tencent ARC · ToonComposer weight listing","type":"data","evidence":"description"},
+      {"url":"https://github.com/Doubiiu/ToonCrafter","title":"Doubiiu · ToonCrafter, Apache-2.0 repository","type":"code","evidence":"inspected"},
+      {"url":"https://huggingface.co/Doubiiu/ToonCrafter","title":"Doubiiu · ToonCrafter weight listing","type":"data","evidence":"description"}
+    ]
+  },
+  {
+    "ids": [],
+    "topic": "What a generated example can establish",
+    "note": "The public duel shows a leap over a sweep. The rooftop shot shows coat follow-through after a jump. Gravity Duel documents editing across generated shots. Use the clips for timing. The motion-control report distinguishes body, hand and face representations. It leaves the precise production method for later examples open.",
+    "sources": [
+      {"url":"https://pika.art/learn/anime-scene-kling-4-5-preview","title":"Pika · Kling 4.5 public previews","type":"footage","evidence":"frames","at":"24 fps · bamboo duel 3.9–4.8 s, rooftop jump 8.5–9.2 s"},
+      {"url":"https://theworkflowlab.ai/tutorials/make-gravity-duel-with-kling-4-5","title":"The Workflow Lab · Gravity Duel edit breakdown","type":"guide","evidence":"description"},
+      {"url":"https://arxiv.org/abs/2603.03160","title":"Kling team · motion-control report","type":"paper","evidence":"description"}
+    ]
+  }
+]

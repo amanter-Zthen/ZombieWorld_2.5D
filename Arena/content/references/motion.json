@@ -1,0 +1,244 @@
+[
+  {
+    "ids": ["M-0001"],
+    "topic": "Idle before the guard",
+    "note": "Before the guard rises, the actor stands with uneven arm heights. BODY-001 breathes over two planted feet with relaxed wrists. The earlier loop supplied timing. A bouncing fighting stance would change that resting silhouette.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsStances_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Stances · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · D1 stand to ready f24–45 · The wrists stay offset and the pelvis barely changes height before preparation."},
+      {"url":"https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data","title":"ACCAD / The Ohio State University · Open Motion Project","type":"data","evidence":"inspected","at":"Male 2 Martial Arts C3D takes used for M-0001 through M-0008"},
+      {"url":"https://creativecommons.org/licenses/by/3.0/","title":"Creative Commons · Attribution 3.0 Unported","type":"guide","evidence":"description","at":"ACCAD capture terms"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Idle_Loop f0–75"},
+      {"url":"https://www.slynyrd.com/blog/2024/9/26/pixelblog-52-idle-fighting-stance","title":"Raymond Schlitter / SLYNYRD · Pixelblog 52, Idle Fighting Stance","type":"guide","evidence":"description"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"rest"}
+    ]
+  },
+  {
+    "ids": ["M-0002"],
+    "topic": "Walk and full-speed jog",
+    "note": "D3 and E4 show the wrist following the shoulder as the next foot takes weight. The earlier walk and jog comparison favored a brisk 48-tick cycle at 180 units per second. Resolved ground travel drives the cycle.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsStances_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Stances · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · D3 run to ready f20–144. Compare the lead change from f45 to f90 and the following catch at f115."},
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/MartialArtsWalksTurns_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Walks and Turns · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · E4 quick advance f77–159 · The right toe rises near f94 and the left near f126."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Walk_Loop f0–40, Jog_Fwd_Loop f0–28 · Compare inferred left support at walk f3–24 and jog f1–5. Omit the duplicate end keys when looping."},
+      {"url":"Arena/core/stride.js","title":"BODY-001 · grounded gait","type":"local","evidence":"inspected","at":"PACE, CYCLE and carry"}
+    ]
+  },
+  {
+    "ids": ["M-0003"],
+    "topic": "Turn over the supporting foot",
+    "note": "D3 and E4 informed the weight transfer shared with walking. The reversal is procedural. For redraw, E1 provides a separate turn study. Its right toe lifts near f320 as the pelvis rotates, then the left follows near f400. No direct E1 transfer into the current game is recorded.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsStances_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Stances · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · D3 run to ready f20–144"},
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/MartialArtsWalksTurns_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Walks and Turns · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · E4 quick advance f77–159 for support. E1 Turn around right f280–440 for comparison only."},
+      {"url":"Arena/core/stride.js","title":"BODY-001 · grounded gait","type":"local","evidence":"inspected","at":"carry and step"},
+      {"url":"Arena/body-motion-test.cjs","title":"Arena · support and handoff checks","type":"local","evidence":"inspected","at":"Diagonal travel alignment and reversals"}
+    ]
+  },
+  {
+    "ids": ["M-0004"],
+    "topic": "Rush behind the shoulder",
+    "note": "Pair the duck with the accelerating step. Tuck the fist, lead with the right shoulder and brake over the left foot. Earlier sprint and sword studies supplied the support changes and compression. The street retains its 78-unit charge.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/MartialArtsWalksTurns_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Walks and Turns · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · E21 duck left f106–146, E7 super fast advance f78–206 · Pelvis lowest near E21 f139. Compare the opposing arm and leg at E7 f141 and f206."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Sprint_Loop f0–20 · Inferred left support f1–4 and right support f12–14."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Sword_Dash_RM f3–8 and f33–44 · Observe compression and return. Exclude the sword and the 86.77-unit root displacement."},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.rush"}
+    ]
+  },
+  {
+    "ids": ["M-0005"],
+    "topic": "Heel slide and braced rise",
+    "note": "E21 supplies the drop and D3 the catch. The heel sweep and posted hand are game choreography. Compare the earlier in-place slide’s low heel, folded left knee and push into the exit against the 88-unit street slide.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/MartialArtsWalksTurns_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Walks and Turns · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · E21 duck left f106–146"},
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsStances_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Stances · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · D3 run to ready f180–250"},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Slide_Start f0–25 brings the right foot forward at f4–12. Slide_Loop f0–60 holds the low shape. Slide_Exit f0–15 folds the torso over the recovering leg at f4–12."},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.slide"}
+    ]
+  },
+  {
+    "ids": ["M-0006"],
+    "topic": "Right cross with a moving lead foot",
+    "note": "Hip rotation leads the cross. The recorded wrist peaks near f82 and the game retimes that extension to the first two active ticks. The earlier punch study shows the elbow folding before the hips settle. The left foot catches the 8-unit lunge.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsPunches_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Punches · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · E4 cross right f43–151 · Compare the tucked wrist at f56, maximum forward reach at f82 and low return near f112."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Punch_Enter f0–26, Punch_Cross f0–30 with extension at f5–14"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.punch"}
+    ]
+  },
+  {
+    "ids": ["M-0007"],
+    "topic": "Front kick and high refold",
+    "note": "G18 and G3 inform the knee lift, counterbalance and fold over left support. CMU’s earlier comparison shows the shin snap at f366–376 and refold at f382–394. The game returns to a repeatable single stance. CMU credits NSF EIA-0196217 and permits research and commercial use. Hahne added no conversion restrictions.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsKicks_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Kicks · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · G18 push kick right f26–154, knee highest at f68 and toe furthest forward at f110. G3 front kick f60–140, toe forward at f87 with knee still high at f100."},
+      {"url":"https://github.com/una-dinosauria/cmu-mocap/blob/master/data/135/135_04.bvh","title":"CMU Graphics Lab · 135_04 Front Kick · Bruce Hahne BVH conversion","type":"data","evidence":"frames","at":"120 Hz · First right kick f326–422, plant f410–414"},
+      {"url":"https://mocap.cs.cmu.edu/search.php?subjectnumber=135","title":"CMU Graphics Lab · subject 135 index","type":"data","evidence":"description","at":"Trial 4. The inspected file came from the BVH mirror."},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.kick"}
+    ]
+  },
+  {
+    "ids": ["M-0008"],
+    "topic": "Outward backfist sweep",
+    "note": "Widen the backfist’s wrist reversal into the sweep fan. In the earlier comparison the second sword cut turned outward across the lead leg at f4–8. The hook turned inward and CMU’s knife-hand blocks stayed too close to the guard.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsPunches_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Punches · CC BY 3.0","type":"data","evidence":"frames","at":"120 Hz · E12 backfist right f82–145 · Low wrist at f97, right toe raised at f106, forward wrist peak at f116, withdrawal through f145."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Sword_Regular_B f0–16, Sword_Regular_B_Rec f0–31. Compare Sword_Regular_A f0–13, Melee_Hook f0–14 and Melee_Hook_Rec f0–18."},
+      {"url":"https://github.com/una-dinosauria/cmu-mocap/blob/master/data/135/135_10.bvh","title":"CMU Graphics Lab · 135_10 Syutouuke · Bruce Hahne BVH conversion","type":"data","evidence":"frames","at":"120 Hz · f335–455 and f740–860"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.sweep"}
+    ]
+  },
+  {
+    "ids": ["M-0009"],
+    "topic": "Jump from dip to first step",
+    "note": "The source starts low. BODY-001 compresses its dip into five ticks, raises one knee and trails the other foot. NinjaJump provided a tighter tuck for comparison. On landing the torso still absorbs the drop as the legs begin the first commanded step. The street supplies the arc.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Jump_Start f0–40, left toe up by f6 while the right stays low. Jump_Loop f0–75 keeps the legs offset. Jump_Land f0–38, hip lowest at f6."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · NinjaJump_Start f0–29, NinjaJump_Land f0–38"},
+      {"url":"https://www.animationmentor.com/blog/tutorial-animate-a-jump-and-land/","title":"Jason Martinsen / Animation Mentor · Animate a Jump and Land","type":"guide","evidence":"description"},
+      {"url":"Arena/core/body-motion.js","title":"Arena · display pose after movement","type":"local","evidence":"inspected","at":"Ground steering on landing"}
+    ]
+  },
+  {
+    "ids": ["M-0010"],
+    "topic": "Sustained spray from the right palm",
+    "note": "Mirror the original left-hand cast. Keep both feet down, compress the active elbow, hold the rear hand back and lower the wrists on release. Follow the solved right palm through active ticks 9–34.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Spell_Simple_Enter f0–16, Spell_Simple_Idle_Loop f0–63, Spell_Simple_Shoot f0–15, Spell_Simple_Exit f0–13. At Shoot f5 the left wrist draws back and returns by f15."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.spray"}
+    ]
+  },
+  {
+    "ids": ["M-0011"],
+    "topic": "Rising uppercut before the apex",
+    "note": "Combine the hook’s trailing wrist and the cross’s planted lead with a staggered knee lift. Vi’s upward accent precedes the body crest. BODY-001 lifts the fist during active ticks 8–23 and retracts before the apex. Riot footage supplied timing only.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Melee_Hook f0–14, Melee_Hook_Rec f6–18, NinjaJump_Start f0–6, NinjaJump_Land f0–6. The wrist drops before the shoulder turns at f7–9. The upward path is authored."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Punch_Cross f3–9 and f15–27 · Rear heel lifts against the planted lead, then the wrist and heel return."},
+      {"url":"https://d28xe8vt774jo5.cloudfront.net/champion-abilities/0254/ability_0254_R1.mp4","title":"Riot Games · Vi, Cease and Desist","type":"footage","evidence":"frames","at":"30 fps · f49–57 upward accent, f60–68 turn into descent"},
+      {"url":"https://www.leagueoflegends.com/en-us/champions/vi/","title":"Riot Games · Vi ability page","type":"guide","evidence":"description"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.uppercut"}
+    ]
+  },
+  {
+    "ids": ["M-0012"],
+    "topic": "Slam with a delayed hip drop",
+    "note": "The throwing elbow leads a downward wrist turn. The Alistar clip supplies the order of reach, fold, low hold and rise. The two-handed ground strike is authored here. Feet plant at tick 15, fists arrive at 16 and the hips bottom at 19. Riot footage was studied for timing only.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · OverhandThrow f6–15, right wrist passes overhead at f9–10 and folds down through f13. Arm trails the torso at f24–36. NinjaJump_Land f0–6 for the plant."},
+      {"url":"https://d28xe8vt774jo5.cloudfront.net/champion-abilities/0012/ability_0012_Q1.mp4","title":"Riot Games · Alistar, Pulverize","type":"footage","evidence":"frames","at":"30 fps · f49–54 reach, f55–57 fold, f58–63 hold, f64–75 rise"},
+      {"url":"https://www.leagueoflegends.com/en-us/champions/alistar/","title":"Riot Games · Alistar ability page","type":"guide","evidence":"description"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · native keys and joint solver","type":"local","evidence":"inspected","at":"moves.slam"}
+    ]
+  },
+  {
+    "ids": ["M-0013"],
+    "topic": "Airborne shoulder ram",
+    "note": "Carry jump height into a tucked right shoulder. Only the upper-body lean comes from the sword dash. Open the left knee before landing and gather the trailing foot. The game resolves up to 108 units of travel against obstacles.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · NinjaJump_Start f3–9 closes the knee gap. Sword_Dash_RM f8–33 supplies a mirrored torso lean only. NinjaJump_Land f0–15 separates the feet by f3."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.ram"}
+    ]
+  },
+  {
+    "ids": ["M-0014"],
+    "topic": "Wall cast over left support",
+    "note": "Turn one overhand throw into a two-palm opening away from center. The left foot bears weight, the right heel lifts and the hands gather diagonally. Compare the gesture with the expanding wall during active ticks 12–39.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · OverhandThrow f3–11 and f25–40. The original right wrist loads behind the torso at f6, rises by f9 and reaches forward at f11."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.wall"}
+    ]
+  },
+  {
+    "ids": ["M-0015"],
+    "topic": "Wing cast with opposing arm depth",
+    "note": "Pair the throw with its mirror. Cross the arms at the chest, open them at different depths and drive both palms forward. The wrists drop after release. Check that the two silhouettes stay distinct during active ticks 10–34.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · OverhandThrow f3–9 and its mirror, then f30–40. At f8 the left wrist leads while the right still trails. The paired cast is a new arrangement."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.wing"}
+    ]
+  },
+  {
+    "ids": ["M-0016"],
+    "topic": "Sliding thrust with a free fist",
+    "note": "Join the short slide entry to a hook-driven right thrust. A fully seated slide hides the fist. Keep the left heel skimming through the 69-unit advance and collect the rear foot first. The fitted track preserves active ticks 7–23.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Slide_Start f3–7 stops before the deep seat at f9. Melee_Hook f6–14 reaches near f8. Slide_Exit f7–12 draws the rear foot back under the hips."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.drive"}
+    ]
+  },
+  {
+    "ids": ["M-0017"],
+    "topic": "Vault into a two-palm landing",
+    "note": "Extend the dash into a two-foot tuck, lift both arms and open just before touchdown. The jump supplies the leg sequence and the throw supplies the upper arc. The 65-unit advance finishes before the ground strike at ticks 31–38.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · NinjaJump_Start f0–9, OverhandThrow f5–13 with the wrist high by f10, NinjaJump_Land f0–20 with feet down at f3 and hip lowest at f6."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.breakthrough"}
+    ]
+  },
+  {
+    "ids": ["M-0018"],
+    "topic": "Reversed hook for the fire sweep",
+    "note": "Reverse the hook to follow the existing fire arc. Transfer weight from the rear support into a passing left step, collect the right foot and lower the counter-arm to avoid an elbow reversal. Active ticks span 11–29.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Melee_Hook f0–14. The right wrist moves from far outside at f7 to across center by f9. Melee_Hook_Rec f0–18 pulls it back as the hips rise."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.ember"}
+    ]
+  },
+  {
+    "ids": ["M-0019"],
+    "topic": "Target recoil from plate to head",
+    "note": "Both source toes stay low while chest motion begins immediately and the head peaks near f2–3. The 16-tick dummy preview keeps its pedestal flat and delays the upper tilt. The plate peaks at tick 3 and the head at 6.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Hit_Chest f0–10 has immediate recoil. Hit_Head f0–13 peaks around f2–3. Both are human takes adapted to a hinged post."},
+      {"url":"Arena/core/view.js","title":"Arena · target painter and preview","type":"local","evidence":"inspected","at":"dummy and recoil preview"}
+    ]
+  },
+  {
+    "ids": ["M-0020"],
+    "topic": "Target fall through the crest",
+    "note": "Use f0–2 for loss of support and f2–6 for the upper mass turning over. Discard the prone finish and 70.5-unit backward displacement of the moving take. Height and signed vertical speed determine the live tilt. The isolated preview lasts 32 ticks.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Hit_Knockback f0–25, Hit_Knockback_RM f0–25. Both share the local pose. The head swings from forward at f2 to behind the pelvis by f4."},
+      {"url":"Arena/core/view.js","title":"Arena · target painter and preview","type":"local","evidence":"inspected","at":"dummy and fall preview"}
+    ]
+  },
+  {
+    "ids": ["M-0021"],
+    "topic": "Target recovery from the base up",
+    "note": "The tucked landing brings the toes down by f3. In the ordinary landing the hip bottoms at f6, the head at f7 and forward motion continues through f12–14. Level the pedestal first, load the post and ease the upper assembly into sway over 14 ticks.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · NinjaJump_Land f0–38. Use the toe arrival only, before the low crouch."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Jump_Land f0–38. Compare f6–7 compression with f12–14 head follow-through."},
+      {"url":"Arena/core/view.js","title":"Arena · target painter and preview","type":"local","evidence":"inspected","at":"dummy and recover preview"}
+    ]
+  },
+  {
+    "ids": ["M-0022"],
+    "topic": "Gust from a short wrist throw",
+    "note": "Reduce the throw to a compact wrist release. Keep the left foot planted and turn the rear heel as the hand crosses center and circles back. The wind effect retains its own world path through active ticks 8–25.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · OverhandThrow f3–13 and f25–40. Watch the right wrist cross center between f11 and f12. The game shortens the full overhead motion."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.gust"}
+    ]
+  },
+  {
+    "ids": ["M-0023"],
+    "topic": "Bolt with immediate withdrawal",
+    "note": "Mirror the jab onto the right hand. Hold both feet still, keep the other hand high and retract directly. Check the discharge against the solved palm throughout the brief active window at ticks 7–14.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Punch_Jab f4–20 with the left wrist extending by f6 and folding through f13–20. Punch_Enter f3–11 raises the counter-guard."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.bolt"}
+    ]
+  },
+  {
+    "ids": ["M-0024"],
+    "topic": "Storm from the gust release",
+    "note": "Lower the center and turn the rear heel as the preceding gust yields to the right cross. Gather both hands and settle the heel after active ticks 8–16. The linked strike uses the victim identified by the gust.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary.html","title":"Quaternius · Universal Animation Library Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · Punch_Cross f5–26. The right wrist drives forward by f8, stays out through f15 and draws back through f26."},
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"30 Hz · OverhandThrow f25–40 supplied the previous gust’s return. The join into the cross is game choreography."},
+      {"url":"Arena/samples/catalog.js","title":"Arena · motion slots and fitted pose tracks","type":"local","evidence":"inspected","at":"visual.storm and visual.gust"}
+    ]
+  }
+]

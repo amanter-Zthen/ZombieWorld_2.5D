@@ -1,6 +1,6 @@
-# Project handoff · Updated 2026-12-27 · Arena
+# Project handoff · Updated 2026-12-28 · Arena
 
-**Contributor entry.** Pick a [role](../AGENTS.md#route-by-the-contributors-goal) and read the [active decisions](Dispatch.md#active--arena--27-december). Use the [skill checklist](../Arena/content/library/README.md#classify-the-move) for playable contributions and the [story procedure](../CONTRIBUTING.md#story-pr) for narrative changes.
+**Contributor entry.** Pick a [role](../AGENTS.md#route-by-the-contributors-goal) and read the [active decisions](Dispatch.md). Use the [skill checklist](../Arena/content/library/README.md#classify-the-move) for playable contributions and the [story procedure](../CONTRIBUTING.md#story-pr) for narrative changes.
 
 **Gameplay entry.** Start with [Arena](../Arena/README.md) and its [interface](../Arena/INTERFACE.md). Test skills with `BODY-001` and stable motion IDs before adding balance. Keep the street, skill controls, motion review, staging and replay in one administrator playtest window. Follow [the latest direction](Dispatch.md). Story ownership remains separate.
 
@@ -33,6 +33,8 @@ The original [combat tuning assignment](Combat.md) covers the retained fire tria
 ## Combat direction to retain
 
 For every new skill handoff, start with [the input and timing checklist](../Arena/content/library/README.md#before-authoring). Establish each branch and its independent physical actions before assigning effects. Only two accepted actions of a valid three-input path can open bullet time for the last input.
+
+When an engine change adds or changes a move capability, update the matching [study checks](../Arena/core/authoring.js), [contributor examples](../tools/guide.cjs), [runtime interface](../Arena/INTERFACE.md) and [authoring guide](../Arena/content/library/README.md) together. Keep the role file lists in [workspaces.json](../workspaces.json) aligned. Verify both an accepted case and a rejected case, then run the studio check and both live batches. A script registration or a clean replay alone cannot establish visual approval.
 
 The prototype binds up to three replaceable actions. RULE-02 and RULE-15 in the [creative rules](../Story/03_创作与游戏铁律.md) govern the cap and physical pillars. Preserve meaningful individual moves and player-authored sequences. Each accepted press starts a movement, attack or effect of its own, including incomplete sequences. Let one beginning lead to several different finishes. Keep base actions available during a finish's internal cooldown. Make readiness visible during ordinary play.
 

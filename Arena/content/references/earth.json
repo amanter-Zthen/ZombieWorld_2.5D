@@ -1,0 +1,453 @@
+[
+  {
+    "ids": ["falling","quake"],
+    "topic": "One arc, then both palms",
+    "recipe": {
+      "id": "falling",
+      "fit": "要主动进入人群再震开四周时用它。重心越过起点，双掌落在哪里，震波就从哪里起。",
+      "focus": "俯冲接双掌砸地",
+      "steps": [
+        "起跳和俯冲接成一条弧",
+        "收膝再摆臂",
+        "双掌压地后髋继续下沉"
+      ],
+      "check": "手先落地，身体继续压低。",
+      "revision": 0,
+      "features": [
+        "身体压下再抬地层",
+        "双掌贴地发力",
+        "空中收膝再落"
+      ]
+    },
+    "note": "The full jump and forward dive share one arc. The knees gather before the arm swing, both hands reach the ground at study tick 82 and the hips keep sinking through 94. The solo strike enters at 60 and skips the airborne approach.",
+    "sources": [
+      {"url":"Arena/core/sequence.js","title":"Arena · Falling timeline","type":"local","evidence":"inspected","at":"Takeoff 16, apex 46, contact 82"},
+      {"url":"Arena/samples/performance.js","title":"Arena · Falling poses","type":"local","evidence":"inspected","at":"Shoulders before hips"},
+      {"url":"Arena/content/library/README.md","title":"Arena · Recovery and control","type":"local","evidence":"inspected","at":"Independent quake finish"}
+    ]
+  },
+  {
+    "ids": ["quake"],
+    "topic": "Plant both palms without the dive",
+    "recipe": {
+      "id": "quake",
+      "fit": "已经被围住时直接往脚下砸。省去坠地震击的空中接近，留住触地的重量和近身推力。",
+      "revision": 0,
+      "focus": "被人贴身包夹时，原地砸开一圈空隙",
+      "steps": [
+        "从举臂起手，脚留在地面，双肩带掌向下压",
+        "两掌触地才把震波送向四周，让贴身目标向外散开",
+        "髋部再沉一下卸力，能迈步时让碎石留在原落点弹落"
+      ],
+      "check": "和坠地震击分开试。只放震地时双脚不腾空，前后近敌都能被震开。移步后坑痕留在原地，晚落的碎石不再补一次命中。",
+      "features": [
+        "身体压下再抬地层",
+        "双掌贴地发力",
+        ["空中收膝再落", "omit", "从举臂接入，省去起跳和前扑。把这次落点交给玩家已有的站位。"],
+        ["地面传递冲击", "keep", "双掌触地后向周围震开，留给下一步移动的空隙比远处的飞石更重要。"]
+      ]
+    },
+    "note": "The standalone quake enters the falling study at 60 with zero flight. Ground contact occurs at 82 on that study clock. On a clear street the single gives control back at input tick 38, compared with tick 98 for the full falling route. Hold and collision can change real elapsed time.",
+    "sources": [
+      {"url":"Arena/core/practice.js","title":"Arena · Grounded solo entry and impact anchor","type":"local","evidence":"inspected","at":"basic entry, initial, c.basic and c.ground"},
+      {"url":"Arena/core/sequence.js","title":"Arena · Falling study","type":"local","evidence":"inspected","at":"falling inputs at 60, join 66, contact 82, hip settle 94"},
+      {"url":"Arena/samples/dive.js","title":"Arena · Split paving and dust","type":"local","evidence":"inspected","at":"slabs, wave, heave and dust at impactX and impactY"},
+      {"url":"Arena/recovery-test.cjs","title":"Arena · Input release clocks","type":"local","evidence":"inspected","at":"recovery, quake 38 and falling 98 on a cleared lane"}
+    ]
+  },
+  {
+    "ids": ["falling"],
+    "topic": "Where the dive becomes a ground strike",
+    "note": "The pilot guide pairs Gaming with an airborne dive. Compare Sett’s diving punch and Vi’s ground strike to decide which cue follows the hands and which starts at the floor. These links were viewing leads. No clip timing was recorded.",
+    "sources": [
+      {"url":"https://www.youtube.com/watch?v=QQpPDeqUxrg","title":"Genshin Impact · Gaming","type":"footage","evidence":"lead","at":"Pilot B comparison"},
+      {"url":"https://2xko.riotgames.com/en-us/champions/sett/","title":"Riot · 2XKO Sett","type":"guide","evidence":"description","at":"Fang Driver"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data_live/6b0d4dc179e08606ab7ecd5986e2839e0daf3963.webm?accountingTag=2XKO","title":"Riot · Sett, Fang Driver","type":"footage","evidence":"lead"},
+      {"url":"https://2xko.riotgames.com/en-us/champions/vi/","title":"Riot · 2XKO Vi","type":"guide","evidence":"description","at":"Crater Maker (Air)"},
+      {"url":"https://cmsassets.rgpub.io/sanity/files/dsfx7636/news_live/ab48d5ed1daaed96f5abd94c1ff8e5bbb0edd539.webm?accountingTag=2XKO","title":"Riot · Vi, Crater Maker (Air)","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["falling","quake"],
+    "topic": "The hands stop before the body rises",
+    "note": "Alistar reaches up, folds sharply and stays low while the impact spreads. Compare the pause with the two planted hands in the ground strike. The clip informed the shared physical slam study. The elemental performance has its own poses and timing.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/alistar/","title":"Riot · Alistar","type":"guide","evidence":"inspected","at":"Pulverize"},
+      {"url":"https://d28xe8vt774jo5.cloudfront.net/champion-abilities/0012/ability_0012_Q1.mp4","title":"Riot · Pulverize","type":"footage","evidence":"frames","at":"30 fps, reach 49–54, fold 55–57, hold 58–63, rise 64–75"},
+      {"url":"Kinetics/poses.js","title":"BODY-001 · Physical slam","type":"local","evidence":"inspected","at":"M-0012, ground and air"}
+    ]
+  },
+  {
+    "ids": ["falling","quake"],
+    "topic": "From tuck to overhead swing",
+    "note": "The jump take opens the legs before the hips settle. The throw brings a high elbow over the shoulder and turns the wrist down. The shared slam study combines those cues. Its two-hand floor brace and the solo strike’s shorter entry are local choreography.",
+    "sources": [
+      {"url":"https://quaternius.com/packs/universalanimationlibrary2.html","title":"Quaternius · Universal Animation Library 2 Standard · CC0 1.0","type":"data","evidence":"frames","at":"NinjaJump_Start 0–6, NinjaJump_Land 0–6, OverhandThrow 6–15 at 30 Hz"},
+      {"url":"Arena/samples/joins.js","title":"Arena · Jump and dash joins","type":"local","evidence":"inspected","at":"Physical slam branch"}
+    ]
+  },
+  {
+    "ids": ["falling","quake"],
+    "topic": "Slabs separate at a shared fracture",
+    "note": "The near lip hinges up first. Two solid pieces share a cut until the outer piece breaks loose and tumbles around its centre. The crater remains at the original ground contact. The accent called sparks draws rock chips and the late bounces add no hit.",
+    "sources": [
+      {"url":"Arena/samples/dive.js","title":"Arena · Paving and heave","type":"local","evidence":"inspected","at":"Fracture, free flight and landing"},
+      {"url":"Arena/samples/accents.js","title":"Arena · Broken rock accents","type":"local","evidence":"inspected","at":"shatter, mass and sparks"},
+      {"url":"Arena/samples/designs.js","title":"Arena · Earth pilot","type":"local","evidence":"inspected","at":"Muted mineral faces"}
+    ]
+  },
+  {
+    "ids": ["falling","quake"],
+    "topic": "Dust in two layers",
+    "note": "Woo separates the airborne cloud from the ground roll. Here the first low roll outruns the slabs, then short puffs start as individual stones land. Keep the palm area open. The linked GIFs were checked as media only.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/very-cartoonic-vfx-for-brawl-stars-made-with-flash/11032","title":"Woo · Brawl Stars effects","type":"art","evidence":"inspected","at":"Section 2, Explosion"},
+      {"url":"https://realtimevfx.com/uploads/default/original/2X/4/46bb88bceda1e092c7f1175fd372301e3cf3d470.gif","title":"Woo · Composite explosion GIF","type":"footage","evidence":"lead"},
+      {"url":"https://realtimevfx.com/uploads/default/original/2X/f/f8f374267907103fddb8f19abf9cdef720732bca.gif","title":"Woo · Upper cloud variants GIF","type":"footage","evidence":"lead"}
+    ]
+  },
+  {
+    "ids": ["stratalift"],
+    "topic": "Nine stones settle around one target",
+    "recipe": {
+      "id": "stratalift",
+      "fit": "想暂时留住前方一个人时，用前推的石群把人压住。同样是举岩，接跳跃后则把这些石块带到更远的落点。",
+      "revision": 0,
+      "focus": "托起岩群送向前方，把一路上的首个目标短暂压住",
+      "steps": [
+        "双脚站稳，掌下的碎石先起，大块岩石稍后跟上，在身前聚拢",
+        "送掌时定下前方落点。先石打中才让目标下陷，后石交错垒在肩侧",
+        "手腕先收回，岩堆仍留在原处。石缝裂开时解除压制，目标升回路面"
+      ],
+      "check": "试同一条路上的前后两人、空路和实墙。盯住首块石头的落点，比较命中时的半埋与打空时的散落。接跳跃后再辨认哪些石块被带入崩岳裂地。",
+      "features": [
+        "岩块分先后起落",
+        ["双掌贴地发力", "omit", "以托举和前推代替近身震地，站位决定投射方向。"],
+        ["前方首次命中定点", "keep", "送掌时沿前方选近处的有效目标，岩群飞出后保留落点。"],
+        ["堆石短暂困敌", "add", "首石命中才压住目标，后续石块补足重量感。"]
+      ]
+    },
+    "note": "Small fragments rise first and heavier pieces lag the palms. The first confirmed hit sinks one body into the road. The remaining stones pile around the tilted head. A miss ends on the pavement without a mound. The archive records local direction for this staging.",
+    "sources": [
+      {"url":"Arena/samples/strata.js","title":"Arena · Floating stone","type":"local","evidence":"inspected","at":"Pickup, flight and mound"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Stone delivery","type":"local","evidence":"inspected","at":"Launch at 74, contact at 86"},
+      {"url":"Arena/content/intent.js","title":"Creator board · Earth","type":"local","evidence":"inspected","at":"Weight and partial burial"}
+    ]
+  },
+  {
+    "ids": ["stratabreak"],
+    "topic": "Ground gives way under the palms",
+    "recipe": {
+      "id": "stratabreak",
+      "fit": "脚边的敌人需要立刻掀起时，靠近身地层外翻。和震地对比，重点看岩层逐块抬升以及人被向上托起的过程。",
+      "steps": [
+        "屈膝压髋，两肩随掌下沉",
+        "后侧地层先抬，两翼稍后掀起",
+        "手腕先松，肘再回，岩块继续走完余势"
+      ],
+      "check": "近身判定结束后，飞散的余石不能继续伤人。",
+      "revision": 0,
+      "features": [
+        "身体压下再抬地层",
+        "岩块分先后起落",
+        "双掌贴地发力"
+      ]
+    },
+    "note": "Bend the knees, load the hips, then fold the shoulders over both hands. The rear shelf rises before the flanks. The wrists release before the elbows. The visible heave lasts longer than the expanding close strike. No outside motion take is named for this cut.",
+    "sources": [
+      {"url":"Arena/samples/strata.js","title":"Arena · Ground heave","type":"local","evidence":"inspected","at":"Palms at 57, rear bank at 61, wrist release at 64"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Expanding ground strike","type":"local","evidence":"inspected","at":"Scan at study ticks 58–72"},
+      {"url":"Coordination/Dispatch.md","title":"Creator review · K3 earth","type":"local","evidence":"inspected","at":"Weight transfer through the strike"}
+    ]
+  },
+  {
+    "ids": ["strata","stratalift","stratabreak"],
+    "topic": "Carry the same stones through the jump",
+    "recipe": {
+      "id": "strata",
+      "fit": "把浮岩聚来的石块带过跳跃，再用撼地把力量送向远处。看第一排开始回落时，下一排是否仍在向前抬起。",
+      "steps": [
+        "把单招聚起的石块带进跳跃",
+        "沿一条弧线越过头顶",
+        "落点前连续掀起地层，近处回落时远处刚起"
+      ],
+      "check": "跟踪同一块石头，石块与掀地必须接得上，远处的推进要看得清。",
+      "revision": 0,
+      "features": [
+        "身体压下再抬地层",
+        "岩块分先后起落",
+        "石块跟随跳跃"
+      ]
+    },
+    "note": "The two singles supply the hovering stones and the two-palm heave. The combo carries the reserve overhead in one arc, then opens successive banks ahead of the landing. Near slabs fall as the far bank rises. The moving front replaces the solo enclosure.",
+    "sources": [
+      {"url":"Arena/samples/strata.js","title":"Arena · Lift, jump and rift","type":"local","evidence":"inspected","at":"Grounded decision 64–73, palms down at 121"},
+      {"url":"Arena/core/trial-delivery.js","title":"Arena · Ground propagation","type":"local","evidence":"inspected","at":"Nine bank positions after the slam"},
+      {"url":"Arena/README.md","title":"Arena · Earth comparison","type":"local","evidence":"inspected","at":"Two K3 singles and the K4 combination"}
+    ]
+  },
+  {
+    "ids": ["strata","stratalift"],
+    "topic": "Follow the stone into the road",
+    "note": "Bullock targets separate fragments and Cisler separates a recessed floor from the raised edge. Compare the pale vein on a moving rock with the dark socket left below. These are later art-direction comparisons. The original stone study names no external model.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/joey-bullock-sketch-60-earth-bender/24945","title":"Joey Bullock · Earth Bender","type":"art","evidence":"inspected","at":"Fragment placement and chipped edges"},
+      {"url":"https://shanecisler.artstation.com/projects/lDbQlY","title":"Shane Cisler · Ground Smash","type":"art","evidence":"inspected","at":"Crater depth and separate debris"}
+    ]
+  },
+  {
+    "ids": ["fault"],
+    "topic": "One seam, two levels of force",
+    "recipe": {
+      "id": "fault",
+      "fit": "跺脚先给近处一震，裂缝遇人再竖起一柱。重点在第一个拦路者脚下集中发力，和原地环震分开。",
+      "focus": "脚下震动传到石柱",
+      "steps": [
+        "踏地先推近身目标",
+        "地缝前进，首个有效目标处定点",
+        "岩柱破出，窄处半击飞"
+      ],
+      "check": "比较脚旁、路径中和柱心的力度，落石不再补伤。",
+      "revision": 0,
+      "features": [
+        "地面传递冲击",
+        "岩块分先后起落",
+        "前方首次命中定点"
+      ]
+    },
+    "note": "Seismic Shove separates the eruption delay from its area. Glacial Fissure varies the launch. Here the heel and travelling split give one light jolt before the narrower vent delivers the stronger lift. Falling stone is inert.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/news/game-updates/patch-12-9-notes/","title":"Riot · Taliyah, Seismic Shove","type":"guide","evidence":"inspected","at":"Patch 12.9"},
+      {"url":"https://www.leagueoflegends.com/en-au/news/game-updates/patch-9-24-notes/","title":"Riot · Braum, Glacial Fissure","type":"guide","evidence":"inspected","at":"Patch 9.24"},
+      {"url":"Arena/samples/fault.js","title":"Arena · Two contact groups","type":"local","evidence":"inspected","at":"Study ticks 18–24 and 28–34"}
+    ]
+  },
+  {
+    "ids": ["fault"],
+    "topic": "A pillar at the first interception",
+    "note": "Inner Flame turns a directed shot into an area impact. The advancing ground seam similarly stops at the first eligible opponent. The vent stays on that patch if the opponent moves. An empty line ends at its limit and solid cover cuts it short.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/champions/karma/","title":"Riot · Karma","type":"guide","evidence":"description","at":"Inner Flame"},
+      {"url":"Arena/content/library/README.md","title":"Arena · One stamp and one pillar","type":"local","evidence":"inspected","at":"First interception"}
+    ]
+  },
+  {
+    "ids": ["fault"],
+    "topic": "Separate the crack from the breakthrough",
+    "note": "The pillar critique distinguishes the travelling crack from the faster surge that brakes at its crest. Send grit sideways first, light the exposed face as the column rises and let powder drift after the fragments fall. The last dust has no contact.",
+    "sources": [
+      {"url":"https://80.lv/articles/004adk-crocowarrior-vfx-breakdown","title":"Cyprien Douterlungne · CrocoWarrior","type":"art","evidence":"inspected","at":"Impact on the Ground"},
+      {"url":"https://realtimevfx.com/t/avatar-inspired-vfx-looking-for-feedback/29775","title":"cEssex on OzDani · Pillar critique","type":"guide","evidence":"inspected","at":"Crack speed and braking at the crest"},
+      {"url":"https://80.lv/articles/trail-impact-vfx-production","title":"Guillermo Rossell · Trail and impact","type":"art","evidence":"inspected","at":"VFX Adaptation and Impact VFX"}
+    ]
+  },
+  {
+    "ids": ["fault"],
+    "topic": "Earlier study of the stone kick",
+    "note": "The first draft used a brief kick extension and three layers of shale aligned to the heel. Its sculpted edges and contact mark remain useful comparisons. The active move now opens a ground seam. Stone coating remains a separate passive proposal.",
+    "sources": [
+      {"url":"https://blog.playstation.com/2022/12/08/street-fighter-6-launches-june-2-2023/","title":"Capcom · Marisa in Street Fighter 6","type":"guide","evidence":"description","at":"Front kick"},
+      {"url":"https://shoryu.site/character/marisa","title":"Shoryu · Marisa","type":"data","evidence":"inspected","at":"Light Quadriga, startup and active frames"},
+      {"url":"https://realtimevfx.com/t/clement-bartuzzo-sketch-60-earth-bender/25151","title":"Clément Bartuzzo · Earth Bender","type":"art","evidence":"inspected","at":"Curved shards and impact decal"},
+      {"url":"https://realtimevfx.com/t/joey-bullock-sketch-60-earth-bender/24945","title":"Joey Bullock · Earth Bender","type":"art","evidence":"inspected","at":"Bone-relative target points"},
+      {"url":"Arena/content/intent.js","title":"Creator board · Stone coating","type":"local","evidence":"inspected","at":"Passive proposal"}
+    ]
+  },
+  {
+    "ids": ["crag"],
+    "topic": "Two advancing blows and a final leap",
+    "recipe": {
+      "id": "crag",
+      "fit": "追着前排压进时，先用两次交替掌击把人逼退，再跳起重砸。第三次要有前两掌没有的高度和覆盖。",
+      "focus": "两次推进接腾空重砸",
+      "steps": [
+        "冲扫拧紧上身",
+        "左右交替推进两次掌击",
+        "起跳砸下，碎石和尘土分开收尾"
+      ],
+      "check": "第三击的腾空、落地和范围要与前两次区分。",
+      "revision": 0,
+      "features": [
+        "地面传递冲击",
+        "身体压下再抬地层",
+        "岩块分先后起落",
+        "分段递进"
+      ]
+    },
+    "note": "Lian Po’s third skill builds from two preparatory blows to a launch. The rushing sweep here winds the torso for alternating palm strikes at study ticks 70 and 100. The final leap lands at 167. The heading stays fixed and the leap leaves time to escape.",
+    "sources": [
+      {"url":"https://pvp.qq.com/web201605/herodetail/105.shtml","title":"Tencent · Lian Po","type":"guide","evidence":"inspected","at":"Third skill"},
+      {"url":"Arena/samples/crag.js","title":"Arena · Three pressure fronts","type":"local","evidence":"inspected","at":"Three separate impact groups"}
+    ]
+  },
+  {
+    "ids": ["crag"],
+    "topic": "Bright cuts belong to the moving impact",
+    "note": "Kuzey Can connects the departing edge, chips and dust to one event. Jenny Liu reserves high contrast for the impact. Use a fixed point for each palm strike, brighten the exposed fracture and let the dust roll independently. The full-screen treatment is omitted.",
+    "sources": [
+      {"url":"https://jettelly.com/blog/earth-s-wrath-building-an-earthbending-vfx-in-niagara","title":"Kuzey Can · Earth’s Wrath","type":"art","evidence":"inspected","at":"Niagara breakdown"},
+      {"url":"https://www.artstation.com/artwork/Y8GGPK","title":"Kuzey Can · Earth’s Wrath","type":"art","evidence":"inspected","at":"Original work"},
+      {"url":"https://80.lv/articles/powerful-impact-vfx-with-destruction-in-unreal-engine-5","title":"Jenny Liu · Light Ground Slam","type":"art","evidence":"inspected","at":"Destruction and impact contrast"}
+    ]
+  },
+  {
+    "ids": ["crag"],
+    "topic": "Before the three-strike revision",
+    "note": "The earlier jumping sweep borrowed the idea of a predictable landing wave from Seismic Slam. A single transverse shelf opened beneath a short pale cut. That K3 study predates the current K4 rush, sweep and three advancing impacts.",
+    "sources": [
+      {"url":"https://overwatch.blizzard.com/en-us/news/23798984/legend-of-talon-and-hero-of-numbani-doomfist-and-orisa-s-tank-overhauls/","title":"Blizzard · Doomfist tank rework","type":"guide","evidence":"inspected","at":"Goodman on Seismic Slam"},
+      {"url":"https://80.lv/articles/004adk-crocowarrior-vfx-breakdown","title":"Cyprien Douterlungne · CrocoWarrior","type":"art","evidence":"inspected","at":"Relief, impulse, gravity and smoke"},
+      {"url":"https://shanecisler.artstation.com/projects/lDbQlY","title":"Shane Cisler · Ground Smash","type":"art","evidence":"inspected","at":"Crater depth"}
+    ]
+  },
+  {
+    "ids": ["heelrift"],
+    "topic": "The same foot kicks and drops",
+    "note": "The current kick takes its high knee fold from ACCAD. The earlier CMU study shows the shin snap. The axe-kick paper adds an upright trunk and a high reversal at the hip. The same boot drives the heel down into an invented ground rupture.",
+    "sources": [
+      {"url":"https://accad.ohio-state.edu/sites/accad.osu.edu/files/Male2MartialArtsKicks_c3d.zip","title":"ACCAD / The Ohio State University · Male 2 Kicks · CC BY 3.0","type":"data","evidence":"frames","at":"G18 frames 26–154, G3 frames 60–140 at 120 Hz"},
+      {"url":"https://jssm.org/jssm-15-92.xml-Fulltext","title":"Preuschl, Hassmann and Baca · Axe kick","type":"paper","evidence":"inspected","at":"Motion description and key points"},
+      {"url":"https://mocap.cs.cmu.edu/search.php?subjectnumber=135","title":"Carnegie Mellon · Front kick index","type":"data","evidence":"description","at":"Subject 135, trial 4"},
+      {"url":"https://github.com/una-dinosauria/cmu-mocap/blob/master/data/135/135_04.bvh","title":"CMU Graphics Lab · Front kick, Bruce Hahne BVH conversion","type":"data","evidence":"frames","at":"135_04, frames 326–422 at 120 Hz"},
+      {"url":"Arena/samples/heelrift.js","title":"Arena · Kick into heel strike","type":"local","evidence":"inspected","at":"Kick ticks 21–28, heel at 64"}
+    ]
+  },
+  {
+    "ids": ["heelrift"],
+    "topic": "Five ledges on one advancing seam",
+    "note": "Sunder separates successive arrivals. The heel opens a low crack before five slanted blocks break through, leaving cold scars as the lit edge advances. The stone keeps its size through the floor. All five ledges share one lift per target and stop at solid cover.",
+    "sources": [
+      {"url":"https://www.pathofexile.com/forum/view-thread/2871858","title":"Grinding Gear Games · Harvest slams","type":"guide","evidence":"inspected","at":"Sunder and Perforate"},
+      {"url":"https://realtimevfx.com/t/ground-spike-attack-aaron-harley-bishop/6782/6","title":"Stefan Jevremović · Ground Spike Attack","type":"guide","evidence":"inspected","at":"Post 6 on Aaron Harley Bishop’s study"},
+      {"url":"https://www.philgosney.com/cyber-fantasyvfx","title":"Philip Gosney · Cyber Fantasy VFX","type":"art","evidence":"inspected","at":"Ground Attack Materials and Niagara"}
+    ]
+  },
+  {
+    "ids": ["heelrift","strata"],
+    "topic": "Earlier paired-ridge study",
+    "note": "The archived ridge study staggered its rows and placed secondary fractures on exposed corners. Compare the passing light and sideways grit with the advancing seam and the larger moving banks. The paired-ridge finisher remains reserved.",
+    "sources": [
+      {"url":"https://www.leagueoflegends.com/en-us/news/game-updates/patch-12-9-notes/","title":"Riot · Taliyah, Unraveled Earth","type":"guide","evidence":"inspected","at":"Patch 12.9"},
+      {"url":"https://www.sidefx.com/docs/houdini/destruction/concrete.html","title":"SideFX · Concrete destruction","type":"guide","evidence":"inspected","at":"Pre-fracturing and Chipping"},
+      {"url":"https://80.lv/articles/trail-impact-vfx-production","title":"Guillermo Rossell · Trail and impact","type":"art","evidence":"inspected","at":"Lateral fragments and drifting grit"},
+      {"url":"Arena/content/intent.js","title":"Creator board · Paired ridges","type":"local","evidence":"inspected","at":"Reserved concept"}
+    ]
+  },
+  {
+    "ids": ["scree"],
+    "topic": "A rolling stone clears the file",
+    "note": "Boulder supplies pressure down a lane. Taliyah and Atlas turn prepared stone into a moving mass. Here a low punch tips one slab onto successive corners. It can reach past the first body, but opponents to the sides evade the roll.",
+    "sources": [
+      {"url":"https://www.icy-veins.com/d4/guides/druid-skills/","title":"Icy Veins · Diablo IV Druid","type":"guide","evidence":"description","at":"Boulder"},
+      {"url":"https://www.leagueoflegends.com/en-us/champions/taliyah/","title":"Riot · Taliyah","type":"guide","evidence":"description","at":"Threaded Volley"},
+      {"url":"https://www.warframe.com/en/game/warframes/atlas","title":"Digital Extremes · Atlas","type":"guide","evidence":"description","at":"Launching a planted mass"},
+      {"url":"Arena/samples/scree.js","title":"Arena · Rolling contact","type":"local","evidence":"inspected","at":"Study ticks 54–77"}
+    ]
+  },
+  {
+    "ids": ["scree"],
+    "topic": "Turn the hip before extending the fist",
+    "note": "The cross study describes the lead hand drawing back as the hips turn. Foot action precedes elbow extension. Plant the heel, expose the rear facet and drive the fist low into it. The lowered punch is a local adaptation. The links open the same study.",
+    "sources": [
+      {"url":"https://openrepository.aut.ac.nz/bitstreams/3a1a0706-0722-443a-aba3-04e3f0334d3b/download#page=124","title":"Seth Lenetsky · Cross mechanics","type":"paper","evidence":"inspected","at":"Table 15, page 124"},
+      {"url":"https://openrepository.aut.ac.nz/server/api/core/bitstreams/3a1a0706-0722-443a-aba3-04e3f0334d3b/content#page=124","title":"AUT repository · Alternate PDF endpoint","type":"paper","evidence":"inspected","at":"Table 15, page 124"}
+    ]
+  },
+  {
+    "ids": ["scree"],
+    "topic": "Each corner leaves a mark",
+    "note": "Give both sides of the cleft thickness. Pivot the block on its lowest corner until the next face lands and stamp one scar at each turn. Only the terminal break sheds the main pieces. A wall limits how much stone can emerge and rebound.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/rolling-rock-shockwave-breakdown-rheia-from-seekers-of-skyveil/28613","title":"Beardilocks · Rhei’a rolling rock","type":"art","evidence":"inspected","at":"Post 8"},
+      {"url":"https://jettelly.com/blog/earth-s-wrath-building-an-earthbending-vfx-in-niagara","title":"Kuzey Can · Earth’s Wrath","type":"art","evidence":"inspected","at":"Location and death events"}
+    ]
+  },
+  {
+    "ids": ["keystone"],
+    "topic": "A delayed strike beyond low cover",
+    "note": "Accretion gathers one mass. Drop the Hammer rewards leading a group. Commit to a patch of road and make the shadow settle before the block falls. The block clears a low rail and stops at a tall crate. There is no close shock or tracking after release.",
+    "sources": [
+      {"url":"https://overwatch.blizzard.com/en-us/heroes/sigma/","title":"Blizzard · Sigma","type":"guide","evidence":"description","at":"Accretion"},
+      {"url":"https://wiki.guildwars2.com/wiki/Drop_the_Hammer","title":"Guild Wars 2 Wiki · Drop the Hammer","type":"guide","evidence":"description"},
+      {"url":"Arena/samples/keystone.js","title":"Arena · Suspended block","type":"local","evidence":"inspected","at":"Shadow settles at 94, first corner lands at 114"}
+    ]
+  },
+  {
+    "ids": ["keystone"],
+    "topic": "A single block until the corner hits",
+    "note": "The wrists lift and recoil while the block hangs briefly overhead. Four fragments share the same cut vertices until the leading corner hits. Only then do the rear shoulders lever free. If a wall interrupts the throw, chips start at the blocked height.",
+    "sources": [
+      {"url":"https://jettelly.com/blog/earth-s-wrath-building-an-earthbending-vfx-in-niagara","title":"Kuzey Can · Earth’s Wrath","type":"art","evidence":"inspected","at":"Pickup, suspension and plunge"},
+      {"url":"https://realtimevfx.com/t/joey-bullock-sketch-60-earth-bender/24945","title":"Joey Bullock · Earth Bender","type":"art","evidence":"inspected","at":"Fracture IDs and edge damage"}
+    ]
+  },
+  {
+    "ids": ["outcrop"],
+    "topic": "One transverse bed lifts the front row",
+    "note": "Piledriver turns an approach into a landing attack. Rhino Stomp holds a crowd around it. Here the heel gives a small local shock and one broad plate lifts the near row. The move trades the single pillar’s distant interception for width.",
+    "sources": [
+      {"url":"https://overwatch.blizzard.com/en-gb/news/21901631/","title":"Blizzard · Wrecking Ball","type":"guide","evidence":"description","at":"Piledriver"},
+      {"url":"https://www.warframe.com/en/game/warframes/rhino","title":"Digital Extremes · Rhino","type":"guide","evidence":"description","at":"Rhino Stomp"},
+      {"url":"https://www.leagueoflegends.com/en-au/news/game-updates/patch-12-9-notes/","title":"Riot · Taliyah, Seismic Shove","type":"guide","evidence":"inspected","at":"Patch 12.9"},
+      {"url":"https://wiki.leagueoflegends.com/en-us/Taliyah","title":"League of Legends Wiki · Taliyah","type":"guide","evidence":"description","at":"Directed ground displacement"}
+    ]
+  },
+  {
+    "ids": ["outcrop"],
+    "topic": "Foot and palm form a hinge",
+    "note": "The precision landing study describes forefoot contact, knee flexion and arm counterbalance. The left foot and right palm catch together at study tick 75. The hips settle at 77 before the hand levers the plate up at 79. The last lift is fictional.",
+    "sources": [
+      {"url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC3761764/","title":"Parkour · Precision landing","type":"paper","evidence":"inspected","at":"Introduction"},
+      {"url":"Arena/samples/outcrop.js","title":"Arena · Landing into the lever","type":"local","evidence":"inspected","at":"Study ticks 75–79"}
+    ]
+  },
+  {
+    "ids": ["outcrop"],
+    "topic": "The slab falls back into its own cut",
+    "note": "Chip corners after beveling and carry the same bedding into the socket. The lip overshoots and sinks back while gravel bounces and powder drifts. The rising plate can continue visually after its last lift at study tick 84.",
+    "sources": [
+      {"url":"https://realtimevfx.com/t/joey-bullock-sketch-60-earth-bender/24945","title":"Joey Bullock · Earth Bender","type":"art","evidence":"inspected","at":"Environment and decals"},
+      {"url":"https://80.lv/articles/004adk-crocowarrior-vfx-breakdown","title":"Cyprien Douterlungne · CrocoWarrior","type":"art","evidence":"inspected","at":"Impact on the Ground"}
+    ]
+  },
+  {
+    "ids": ["outcrop","fault"],
+    "topic": "Earlier fan-shaped heave",
+    "note": "The retired heave study turned a punch into one spreading front. It broke a broad wedge along long faults, then chipped selected corners. Compare that single fan with the live choice between a narrow intercepted pillar and a short transverse lift.",
+    "sources": [
+      {"url":"https://news.blizzard.com/en-us/article/24069290/venture-shakes-up-the-game-this-weekend","title":"Blizzard · Venture","type":"guide","evidence":"inspected","at":"Tectonic Shock"},
+      {"url":"https://80.lv/articles/ice-spikes-vfx-production-tips-and-tricks","title":"David Dessantis · Ice Spikes","type":"art","evidence":"inspected","at":"Maya and floor destruction"},
+      {"url":"https://www.sidefx.com/docs/houdini/nodes/sop/rbdmaterialfracture.html","title":"SideFX · RBD Material Fracture","type":"guide","evidence":"inspected","at":"Concrete and Chipping"}
+    ]
+  },
+  {
+    "ids": ["drumrock"],
+    "topic": "An aftershock behind the heels",
+    "note": "Earthquake delays a stronger eruption from an existing crack. Here the palms give a small hop, the road settles and the rear heel lifts the same patch again. A pursuer can be caught behind the caster. The front rank can escape the second hit.",
+    "sources": [
+      {"url":"https://poedb.tw/us/Earthquake","title":"PoEDB · Earthquake","type":"data","evidence":"description","at":"Delayed aftershock"},
+      {"url":"https://www.warframe.com/en/game/warframes/rhino","title":"Digital Extremes · Rhino","type":"guide","evidence":"description","at":"Rhino Stomp"},
+      {"url":"Arena/samples/drumrock.js","title":"Arena · Two strikes on one patch","type":"local","evidence":"inspected","at":"Study ticks 69–73 and 93–100"}
+    ]
+  },
+  {
+    "ids": ["drumrock"],
+    "topic": "Weight shifts onto the rear heel",
+    "note": "Open the airborne silhouette and fall quickly onto fixed supports. Leave one hand down as the weight rolls back. Keep the chipped bevels on the same slabs through both hits and distinguish the recessed wall from the lit caps. The second lift stays local.",
+    "sources": [
+      {"url":"https://80.lv/articles/studying-game-animation-principles","title":"Jamie Lozada · Game animation principles","type":"art","evidence":"inspected","at":"Landing breakdown"},
+      {"url":"https://realtimevfx.com/t/joey-bullock-sketch-60-earth-bender/24945/3","title":"Joey Bullock · Earth Bender","type":"art","evidence":"inspected","at":"Post 3, fractured bevels"},
+      {"url":"https://shanecisler.artstation.com/projects/lDbQlY","title":"Shane Cisler · Ground Smash","type":"art","evidence":"inspected","at":"Crater depth"}
+    ]
+  },
+  {
+    "ids": ["scree","keystone","outcrop","drumrock"],
+    "topic": "Read the line of force",
+    "note": "The review guides trace force through the whole pose and prioritize the damaging silhouette. Compare the low fist, overhead block, levering palm and rear heel. Check the planted support before compression and let the head settle last. These are review cues only.",
+    "sources": [
+      {"url":"https://www.animationmentor.com/blog/tutorial-animate-a-jump-and-land/","title":"Jason Martinsen · Jump and land","type":"guide","evidence":"inspected","at":"Lead leg, hips and follow-through"},
+      {"url":"https://blog.animschool.edu/2025/01/03/what-makes-an-appealing-pose/","title":"Brendan Kirschbaum · Appealing poses","type":"guide","evidence":"inspected","at":"Force through the body"},
+      {"url":"https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/","title":"Riot · Clarity in League","type":"guide","evidence":"inspected","at":"Damaging silhouette and direction"}
+    ]
+  }
+]

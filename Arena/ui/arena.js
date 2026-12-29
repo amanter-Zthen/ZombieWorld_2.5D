@@ -51,7 +51,7 @@
   const practiceKit = () => watching && game.state.practiceId ? A.practice?.find(game.state.practiceId) : null;
   let picking, browsing=false, undo=null, tierSlot;
   let cue=null, routeRevision='', routeSummary='', routeError='';
-  let trial=null, previousTrial, nextTrial;
+  let trial=null, previousTrial, nextTrial, steppingPage;
   const traces=new WeakMap();
   const bladePreview=plan=>A.trialDelivery?.stateFor?.(plan?.path[0])?.field==='saber';
   const focusStage = () => stage.focus({preventScroll:true});
@@ -335,58 +335,84 @@
       body.querySelector('[data-tiers]')?.focus({preventScroll:true});
     }
   }
-  // Each shortcut fits one review page. Ask the submission index for just
-  // those IDs so discovering a group never inspects the entire catalog.
+  // Keep shortcuts independent of the delivered order and numbers in 全部.
+  const trialPageSize=10;
   const trialGroups=[
+    {id:'wave04',label:'第四轮',order:[
+      'budtrap','bramble','vinehook','heartwood','undertow','floe','sluice','fountain',
+      'scree','keystone','outcrop','drumrock','relay','fulgur','flashpoint',
+      'firebrand','firedance','emberwake','rivet','glint'
+    ]},
     {id:'wave03',label:'第三轮',order:['seedwake','stormline','heelrift','forgepalm','backwash','giltfall','rime','spark']},
     {id:'contributions',label:'投稿改作',order:['emberwheel']},
     {id:'fire',label:'火系合招',order:['sunfall']}
   ];
   function trialPageFor(page,group) {
     const order=trialGroups.find(g=>g.id===group)?.order;
-    const batch=A.trials?.batch?.({page,order});
+    const batch=A.trials?.batch?.({page:order?0:page,order});
     if(!batch) return;
-    if(!order) return {...batch,group:'all',offset:batch.page*10};
-    // An explicit order reserves empty slots for missing IDs. Number only
-    // submitted cuts here, retaining diagnostics for real blocked entries.
-    const items=batch.items.filter(row=>row.element || row.tier || row.revision);
-    return {group,items,total:items.length,page:0,pages:items.length?1:0,offset:0};
+    if(!order) return {...batch,group:'all',offset:batch.page*trialPageSize};
+    // Explicit orders reserve slots for missing IDs. Compact just this
+    // shortcut before paging so later submissions fill gaps on earlier pages.
+    const rows=[...batch.items];
+    for(let i=1;i<batch.pages;i++) rows.push(...A.trials.batch({page:i,order}).items);
+    const submitted=rows.filter(row=>row.element || row.tier || row.revision);
+    const total=submitted.length,pages=Math.ceil(total/trialPageSize);
+    page=Number.isSafeInteger(page) ? Math.max(0,Math.min(page,pages-1)) : 0;
+    const offset=page*trialPageSize;
+    return {group,items:submitted.slice(offset,offset+trialPageSize),total,page,pages,offset};
   }
   function trialBatch(page=ui.trialPage) {
-    let batch=trialPageFor(page,ui.trialGroup);
+    let batch=steppingPage;
+    if(!batch || batch.page!==page || batch.group!==ui.trialGroup) batch=trialPageFor(page,ui.trialGroup);
     if(!batch) return;
     if(!batch.total && batch.group!=='all') {
       ui.trialGroup='all';
       ui.trialPage=0;
       batch=trialPageFor(0,'all');
     }
+    if(page===ui.trialPage) ui.trialPage=batch.page;
     const groups=[];
-    if(batch.total) for(const {id,label} of trialGroups)
-      if(id===batch.group || trialPageFor(0,id).total) groups.push({id,label});
+    if(batch.total) for(const {id,label} of trialGroups) {
+      const total=id===batch.group ? batch.total : trialPageFor(0,id).total;
+      if(total) groups.push({id,label:id==='wave04' ? label+' · '+total+'招' : label});
+    }
     return {...batch,groups};
+  }
+  function canStepTrial(step) {
+    return trial && !ui.paused && !tuning && !modal.open && !tiersCoverStreet() &&
+      trial.index>=0 && trial.index+step>=0 && trial.index+step<trial.total;
   }
   // Browsing a different group leaves the current street's cursor intact.
   function adjacentTrial(step) {
-    if(!trial) return;
-    let batch=trialPageFor(trial.page,trial.group), skipped=0;
-    for(let i=trial.index+step;i>=0 && i<batch.total;i+=step) {
-      if(i<batch.offset || i>=batch.offset+batch.items.length) batch=trialPageFor(batch.page+step,trial.group);
+    if(!canStepTrial(step)) return;
+    let batch, skipped=0;
+    for(let i=trial.index+step;i>=0 && i<trial.total;i+=step) {
+      const page=Math.floor(i/trialPageSize);
+      if(batch?.page!==page) batch=trialPageFor(page,trial.group);
       const row=batch.items[i-batch.offset];
       if(!row) break;
       if(row.errors.length) {skipped++;continue;}
-      if(beginTrial(row.familyId,row.branchId,undefined,batch) && skipped)
-        notify('跳过 '+skipped+' 项待修正招式 · 请按 '+trialKeys());
+      // Reuse the freshly checked page for this synchronous drawer redraw.
+      // The next press or refresh must inspect the current submissions again.
+      steppingPage=batch;
+      try {
+        if(beginTrial(row.familyId,row.branchId,undefined,batch) && skipped)
+          notify('跳过 '+skipped+' 项待修正招式 · 请按 '+trialKeys());
+      } finally {steppingPage=null;}
       return;
     }
     notify('此方向暂无可试招式');
   }
   function trialArrow(step) {
     const button=document.createElement('button');
+    const label=step<0?'上一招':'下一招', shortcut=step<0?'[':']';
     button.type='button';
     button.dataset.trialStep=step;
-    button.title=step<0?'上一招':'下一招';
-    button.setAttribute('aria-label',button.title);
-    button.innerHTML=glyph(step<0?'left':'right');
+    button.title=label+'（'+shortcut+'）';
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-keyshortcuts',shortcut);
+    button.innerHTML=glyph(step<0?'left':'right')+'<kbd aria-hidden="true">'+shortcut+'</kbd>';
     button.onclick=()=>adjacentTrial(step);
     byId('trialStatus').append(button);
     return button;
@@ -542,7 +568,7 @@
       .find(root=>root.contains(document.activeElement)) || owner;
     tuning = {title,render,parent:tuning,focusRoot,focus:rememberFocus(focusRoot),scroll:tuneBody.scrollTop};
     byId('tuneTitle').textContent = title;
-    byId('tuneSample').hidden=['样板详情','删除本机记录','元素印象'].includes(title);
+    byId('tuneSample').hidden=['样板详情','删除本机记录','元素印象','制作资料'].includes(title);
     byId('tuneStatus').hidden = true;
     byId('notice').hidden = true;
     drawBody(tuneBody,render,false);
@@ -560,7 +586,7 @@
     byId('tuneStatus').hidden = true;
     if(tuning) {
       byId('tuneTitle').textContent=tuning.title;
-      byId('tuneSample').hidden=['样板详情','删除本机记录','元素印象'].includes(tuning.title);
+      byId('tuneSample').hidden=['样板详情','删除本机记录','元素印象','制作资料'].includes(tuning.title);
       drawBody(tuneBody,tuning.render,false);
       tuneBody.scrollTop=scroll;
       restoreFocus(tuneBody,key);
@@ -835,15 +861,22 @@
     byId('playModes').hidden=!!trial;
     byId('trialStatus').hidden=!trial;
     if(trial) {
+      const badge=byId('trialSwitch');
       if(!previousTrial) {
+        badge.setAttribute('aria-live','polite');
+        badge.setAttribute('aria-atomic','true');
         previousTrial=trialArrow(-1);
         nextTrial=trialArrow(1);
         byId('trialStatus').append(byId('endTrial'));
       }
       const position=trial.index<0 ? '' : (trial.index+1)+'/'+trial.total+' · ';
-      byId('trialSwitch').textContent=position+(trial.related?'关联 · ':'待审核 · ')+trial.plan.title;
-      previousTrial.disabled=trial.index<=0;
-      nextTrial.disabled=trial.index<0 || trial.index+1>=trial.total;
+      const label=position+(trial.related?'关联 · ':'待审核 · ')+trial.plan.title;
+      if(badge.textContent!==label) badge.textContent=label;
+      badge.dataset.keys=trialKeys();
+      badge.title=badge.textContent+' · '+badge.dataset.keys+' · 切换试招或调整按键';
+      badge.setAttribute('aria-label',badge.title);
+      previousTrial.disabled=!canStepTrial(-1);
+      nextTrial.disabled=!canStepTrial(1);
     }
     if(map!==cachedMap) {
       const shortName = map.name.split('·')[0].trim();
@@ -1058,6 +1091,14 @@
     if(e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.defaultPrevented) return;
     const key=e.code;
     if(key==='Tab') keyboardNavigation=true;
+    if(key==='BracketLeft' || key==='BracketRight') {
+      const step=key==='BracketLeft'?-1:1;
+      if(e.repeat || e.shiftKey || !canStepTrial(step) || e.target.isContentEditable ||
+        e.target.matches?.('input,select,textarea,[contenteditable=true]')) return;
+      e.preventDefault();
+      adjacentTrial(step);
+      return;
+    }
     if(key==='KeyH' && !e.target.matches?.('input,select,textarea,[contenteditable=true]')) {
       e.preventDefault();
       if(!e.repeat) toggleImmersion();

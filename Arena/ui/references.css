@@ -1,0 +1,25 @@
+.rf-panel {font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.rf-panel :is(.rf-nav,.rf-related,.rf-search,.rf-head) {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0}
+.rf-panel .rf-nav {margin-top:0}
+.rf-panel button,.rf-search select,.rf-search input {min-height:34px;line-height:1.4;font:inherit;padding:5px 9px;color:var(--ivory);border:1px solid var(--line);background:#152833;border-radius:7px}
+.rf-panel button:is([aria-pressed=true],:hover),.rf-panel a,.rf-head strong,.rf-note b {color:var(--mint)}
+.rf-panel button:is([aria-pressed=true],:hover) {border-color:var(--mint);background:#15352f}
+.rf-panel :focus-visible {outline:2px solid var(--mint);outline-offset:2px}
+.rf-search input {min-width:120px;flex:1}
+.rf-search select {max-width:100%}
+.rf-panel h4 {margin:17px 0 6px}
+.rf-panel small,.rf-panel code,.rf-panel .rf-meta {color:var(--muted);font-size:13px;white-space:normal}
+.rf-note {padding:12px;background:#10212b;border-left:3px solid var(--mint);border-radius:4px}
+.rf-note code {display:block}
+.rf-note .rf-related span {flex:1;min-width:9em}
+.rf-note p {margin:4px 0 12px}
+.rf-card {border-top:1px solid var(--line);padding:4px 0}
+.rf-card summary {cursor:pointer;padding:8px 0;line-height:1.45}
+.rf-card meter {width:4em;height:.8em;accent-color:var(--mint);vertical-align:baseline}
+.rf-card p {margin:2px 0 10px;color:#cfdee0}
+.rf-card ul {margin:0;padding-left:17px}
+.rf-card li {margin-bottom:9px}
+.rf-card a {text-underline-offset:3px}
+.rf-sequence table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rf-sequence th,.rf-sequence td {padding:5px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+.rf-sequence button {padding:4px 8px}
