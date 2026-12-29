@@ -1,0 +1,30 @@
+{
+  "file": "SWORD_SKILL_AND_MOTION_CONTRACT_FULL_HANDOFF.zip",
+  "size": 28755941,
+  "sha256": "a90020391831cecd32e777479d99bc6f0565d90f8fe760670c5356dddd9391b9",
+  "parts": [
+    {
+      "name": "SWORD_SKILL_AND_MOTION_CONTRACT_FULL_HANDOFF.zip.part01",
+      "bytes": 9600000,
+      "sha256": "6f68ed9b0f2b7dee7c45739621d629952b0de4d51d95717995d113a378455bbf",
+      "git_blob_sha": "88e12fde7768bebe3fd43562b7a903b9ac29cd03"
+    },
+    {
+      "name": "SWORD_SKILL_AND_MOTION_CONTRACT_FULL_HANDOFF.zip.part02",
+      "bytes": 9600000,
+      "sha256": "306d897dc5442cb0bf26ef2c4885e21e6aa5ff218482dd3e186a9e074456beee",
+      "git_blob_sha": "77257b3550861c6ccb0301de9d39e08e737332fe"
+    },
+    {
+      "name": "SWORD_SKILL_AND_MOTION_CONTRACT_FULL_HANDOFF.zip.part03",
+      "bytes": 9555941,
+      "sha256": "1f062a9370c238de945e511dfcddd09d3fb519e84ef6f95e3ca6f021439e6943",
+      "git_blob_sha": "40b15fb76647d1541920221d9c6f20c98441e605"
+    }
+  ],
+  "optional_skin": {
+    "file": "WHOLE_CHARACTER_CANVAS_2D_AB_INCREMENT.zip",
+    "bytes": 1919472,
+    "sha256": "fe6aaa545276b9be950e0b5d4e9c17d5d2b824d97358c14d650a51f69cf027a5"
+  }
+}

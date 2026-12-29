@@ -1,0 +1,204 @@
+{
+  "status": "passed",
+  "actualNativeCanvases": 30,
+  "report": [
+    {
+      "offset": 0,
+      "checks": [
+        {
+          "age": 0,
+          "actualWorldTick": 0,
+          "rgba": "d4803da0589130fb7feea808095261fef1d0c22ce8415d1be17a7845fd39d857",
+          "rows": 0
+        },
+        {
+          "age": 25,
+          "actualWorldTick": 25,
+          "rgba": "5f6a5b1f3fe532dd9ecacae36169f86773277475a0ea5d79fef24346abf45478",
+          "rows": 13
+        },
+        {
+          "age": 50,
+          "actualWorldTick": 50,
+          "rgba": "920b71b2ab4bf0bd5797b84e65a87693f17de5dc3da840b55e9b7eb3121249d4",
+          "rows": 21
+        },
+        {
+          "age": 95,
+          "actualWorldTick": 95,
+          "rgba": "90b066d4b79d315b15ba63d2628c69d78ad215e4c76e004591c01d255889f971",
+          "rows": 21
+        },
+        {
+          "age": 150,
+          "actualWorldTick": 150,
+          "rgba": "b3869c3aadcb13e124d8b42ca3c25aae6433aee54448c3fbe4b165a619d961be",
+          "rows": 19
+        },
+        {
+          "age": 234,
+          "actualWorldTick": 234,
+          "rgba": "26aa0681fcb103da7a410067d34fc5688a985227851b31ea468e2cccbbd8bf1a",
+          "rows": 22
+        },
+        {
+          "age": 260,
+          "actualWorldTick": 260,
+          "rgba": "8ad3b2a95aaefef8158c880d89da30fdaae0fda3bb7a28291d469894d7167602",
+          "rows": 9
+        },
+        {
+          "age": 300,
+          "actualWorldTick": 300,
+          "rgba": "696c28abb61958680c2353906c3807841277b771184aee31c65a3f2085aa2047",
+          "rows": 2
+        },
+        {
+          "age": 330,
+          "actualWorldTick": 330,
+          "rgba": "534068f9aa4b028efca59c26c91d056ebd20e09d7dded6ef52e7a4011979d576",
+          "rows": 0
+        },
+        {
+          "age": 360,
+          "actualWorldTick": 360,
+          "rgba": "c7fd22688ab809375769dfaf394f3def178bdf2ee0fb1d27807e1ca541dd4c56",
+          "rows": 0
+        }
+      ],
+      "transfers": 100
+    },
+    {
+      "offset": 37,
+      "checks": [
+        {
+          "age": 0,
+          "actualWorldTick": 37,
+          "rgba": "0a2455d0652711ad020ab28fba9110b4601a6916ed41b78119eda3fc2a6173d1",
+          "rows": 0
+        },
+        {
+          "age": 25,
+          "actualWorldTick": 62,
+          "rgba": "8c9407e6272d730c7011e2c95d4de1c4010e7bf5c170a80e25ef24386f2720cb",
+          "rows": 13
+        },
+        {
+          "age": 50,
+          "actualWorldTick": 87,
+          "rgba": "df7c5701c6bf544b22172d26be9a74855dffd24698073520c81b34c0ce358050",
+          "rows": 21
+        },
+        {
+          "age": 95,
+          "actualWorldTick": 132,
+          "rgba": "4002ba71773684bef07bf2d62fa5314f40d19ce388612f3b076b10bd8be37a03",
+          "rows": 21
+        },
+        {
+          "age": 150,
+          "actualWorldTick": 187,
+          "rgba": "d48b4f09dbbe31a442b670098ff0f845121c1b2cb66a27c3399800c0576d8bc5",
+          "rows": 19
+        },
+        {
+          "age": 234,
+          "actualWorldTick": 271,
+          "rgba": "60c7d40395c15c57c43a3d17d3b95181f96964af254a4bb13cb062c016b69276",
+          "rows": 22
+        },
+        {
+          "age": 260,
+          "actualWorldTick": 297,
+          "rgba": "5251b0a26eb14566c77a6fefd1bb9f4df50f26cae1242a1231a8323d48c1854e",
+          "rows": 9
+        },
+        {
+          "age": 300,
+          "actualWorldTick": 337,
+          "rgba": "b10c32c3e268f4432854da06c3476aa184163baa990a370f701fc7d84069d2e0",
+          "rows": 2
+        },
+        {
+          "age": 330,
+          "actualWorldTick": 367,
+          "rgba": "6b84e2452c9e03439f1317db105fa3ad634a1145868c9ab93aad243efc62ae1b",
+          "rows": 0
+        },
+        {
+          "age": 360,
+          "actualWorldTick": 397,
+          "rgba": "cef3089cfe6a70d3fa0e2f73e5005d3dbf7b17a9e7c21d6d5995f77ac74f2ad1",
+          "rows": 0
+        }
+      ],
+      "transfers": 100
+    },
+    {
+      "offset": 107,
+      "checks": [
+        {
+          "age": 0,
+          "actualWorldTick": 107,
+          "rgba": "262e1e4546741d0bce669a26fca793421dcc2a1e7b63ad5c0a2cfc88ef270b28",
+          "rows": 0
+        },
+        {
+          "age": 25,
+          "actualWorldTick": 132,
+          "rgba": "f6d39a96ce75f4c05fcf642f903369365af4f2dad95b7001412bf3d9206e2de6",
+          "rows": 13
+        },
+        {
+          "age": 50,
+          "actualWorldTick": 157,
+          "rgba": "a1bcee4d5364f7f109f4e085bac16e844bec0a0a182d98ba7441cb68b122097c",
+          "rows": 21
+        },
+        {
+          "age": 95,
+          "actualWorldTick": 202,
+          "rgba": "f3960ef11621135f854d81337c6f447ad86ab94a3fd0ef6b7ec3e84cf57b7984",
+          "rows": 21
+        },
+        {
+          "age": 150,
+          "actualWorldTick": 257,
+          "rgba": "f0e27cf8a3967eba54fecbc31ef9bbc807c256cb4e433176f1b8e50b31c927d3",
+          "rows": 19
+        },
+        {
+          "age": 234,
+          "actualWorldTick": 341,
+          "rgba": "77428b97b6acca20a12bbad895a37dcc56543d53853febafa3000c1546214ef1",
+          "rows": 22
+        },
+        {
+          "age": 260,
+          "actualWorldTick": 367,
+          "rgba": "8ba270a8702cc3c28c42ed2def1d8af56a467f4631fba0883a9559b342ed8180",
+          "rows": 9
+        },
+        {
+          "age": 300,
+          "actualWorldTick": 407,
+          "rgba": "9c1fa5b3378a3c03f39f0fd38a56695803c24226c1e5b99d2d0f7fd0b66ab1d8",
+          "rows": 2
+        },
+        {
+          "age": 330,
+          "actualWorldTick": 437,
+          "rgba": "da4c6ee7bc54ff618fc54578b4b5765c6debbf7acb3c38ab8ae5cee3f832cf09",
+          "rows": 0
+        },
+        {
+          "age": 360,
+          "actualWorldTick": 467,
+          "rgba": "c3b84b596ce8a3def693d220903f73261bc0e416dd989440046dc1cb99f4b608",
+          "rows": 0
+        }
+      ],
+      "transfers": 100
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+{
+  "format": "skill-asset-handoff-v1",
+  "sourceRepository": {
+    "commit": "32d307ca915a373affee61cc64f7e83457b1b26d",
+    "status": "",
+    "license": "MIT",
+    "indexSHA": "1f9371d1961e99fa72c41cddea309117c85cda64ce0922d0dfd226953a919cf8",
+    "scripts": {
+      "../Lab/stage.js": "543d884aa5a34ba8100065aa2a1d98de10ea2db783d5aafd5f43e52189f9d52a",
+      "../Lab/figure.js": "3b60672f8a334548751cf1ab32fc366f4a340a76b78172f65df7b98e2106347f",
+      "../Kinetics/poses.js": "a3938d50edef420b54479d9ef90d791857391c61b1d11260dad36fba281dc141",
+      "content/tags.js": "fc0345f297610557195d0082d7dca32ec09571aa1ea1f93ff2b831c6a2ceee4a",
+      "samples/catalog.js": "d5f6f2dffc17cd3ba530d1209902fc37253a747f9749121944d21a1b072fb776",
+      "samples/tiers.js": "f9cf679a301e3ab52a0ef32510ce8b1ac0eb374866a7de3fd4dc28119da3c5cd",
+      "samples/builds.js": "804c5d4cf3f523300c7a2e2fc988cfc0af30d08e112eea1bf81c06650d7e2342",
+      "samples/presets.js": "7dace221efdf9885ba6f5cc65ce03db2383e2875682256549b27fb0591fb544b",
+      "samples/absorption.js": "45fd0c62a47732da0efe1f8b7fb4d78f6374f62742b17d17910ed0a092b82b5a",
+      "content/routes.js": "f7af7b2926feb2a9496885c10091a2a6ba1e0c2aa9afae2ae7d79125bb6aa817",
+      "content/field.js": "dd0344ea089fc3fb25fdb46bf4373a011c04aaa16a716e1c4f7c3dcdba2735ef",
+      "content/shelf.js": "bb06bb9b1d62cba35bc8d8d8547419ad561deb8639528e8aa63071f14c45c8c3",
+      "samples/joins.js": "acf87c6f9705e0124eef4aee615cc2050076cc95894c957cf41ea88da6094af3",
+      "samples/designs.js": "24f74fafdcdf12f5ea217e1f5c4ee05641332e8db149335b1a73d7f9d54b793e",
+      "samples/lift.js": "78ab13d1b492e93ebf9c78b5f7af56466563430d91c2bc32ffe6d61bce3936b2",
+      "samples/dive.js": "393620ee571d275d592e7dd2129b6580a622db99380a68af477e8549343070c2",
+      "samples/punch.js": "f0187dd014d41fe4292316c1c400572edacd26228ae66d37e5cfcf41c2a03f10",
+      "samples/accents.js": "8d085be1bccc8376f88e5ae64c5e5f315dbd330b768147480ce77ab27489d427",
+      "core/logic.js": "4c25cc6c9647ec2d5df97e36a2531a7097e0b8599604a2bb2fca30851254153b",
+      "core/world.js": "d591875517ae3ebb3343e41a8787c4beafe3c92a105844e83a23eb1678746886",
+      "core/game.js": "681a2627041c40a554b33fa5b95f46978fc3813fb2e3b82ac4fe29567a9bd451",
+      "core/view.js": "363dc59fcd16ab7051d4f18855cd8863f06d3ac6461dfaa012cef7c1d269af6e",
+      "content/library/approved.js": "ad24d58da7bdaa11beee595159621a53eff327f5e36df02f561a1f722172bfc1",
+      "content/art-library.js": "3551e8413b86a943112a0af425b72ba7cfe947e1a7e05fad15d5744d20193141",
+      "content/intent.js": "d86bd9d310967f127f2da5b4d586c7c22123696223498eac6d5f981bc4bf65e7",
+      "samples/windstep.js": "71f56b8828175b8815ed333bf3261a4673a3f2f9f55a696589a047dafbb0e737",
+      "samples/strata.js": "774ac7e30d7c1edfb46a5331d714fee580c571eb3e9c077ee5e2201e6eaded81",
+      "samples/metal.js": "c300bcc11d3b5cba4fe1f50074ba1f0a6b6a5981764364dfdd29b11453821b61",
+      "samples/briar.js": "a218413056d0591a0037a4cf56cd3d786d652913a57dc5a4d7a004947c670b47",
+      "samples/thunder.js": "07353ed60e5d7fd55530df2838c8cf0cfbfeafeac1d6fef1a543f0c79a9974ad",
+      "samples/tide.js": "5a1f6ef4bac4430ca6975c4970676a7721e7806da84ee32f370884cba0ae5edd",
+      "samples/fire.js": "9f81715612437061b13f3f2bfec4dc42b9990ad5feab1fc768c11f6abf8178b5",
+      "samples/cinder.js": "cff4c9825fc351f282dc3c7ff7a3a612691a2b6be11c9f74d0a98546477dbe80",
+      "samples/reed.js": "1f0776445287b36b8dcc8f2813c15c3aaabcb0c2ca4ab2c196ec533481ed6781",
+      "samples/lance.js": "3fb4dd0cad023651fb8490a8b97a393d625add1783930326be53b0e78496cd72",
+      "samples/edgecall.js": "b3d57bb2c6995d8afa4558ad7c43af81582ef2f46dc5d8ace3d3d76575601384",
+      "samples/wake.js": "2b25bab1d320d42ef288501caee777f445e74ca0395718ab2b0d83a77fbf0093",
+      "samples/stormorb.js": "2eccca3f4b62e3f9eebd9d2e0f7a4cccf04325a2a91f0019695a8ad69db573b5",
+      "samples/pulse.js": "d8f5642a42cc982ee357d704f43a0c28df31109952c24db880cac4bdbe6ac48d",
+      "samples/thorn.js": "7d5194a83f51777259cd8ee779df842c2641d24e75c5d2cda7abf2157783494f",
+      "samples/kiln.js": "41ac644008174c0c92ad24fba894929c980bdd9c938ab6045440fc58d2a15f01",
+      "samples/fault.js": "2755e89c9695e79edab9270a2046adfec06cc5024dcdc33d2f027ef452f1ff78",
+      "samples/crag.js": "1cf4c11a8e0f1d3301e628b4f51536cd27bbc97a945df928c931e3e6d795df0a",
+      "samples/vault.js": "a2dcae1561e876b9846141b715f735fef76ee618b4fa76254bd69da010d072de",
+      "samples/updraft.js": "125ab14d730b4884ff6e1a8aae20d84c9d773abc1fccac11de5d151cf57d6739",
+      "samples/emberstock.js": "e4c6ffb1f9a5dba5630b9c626e3c17cd24e20f143282797ef69fec3f0722a23f",
+      "samples/emberwheel.js": "e7c71a49fb1546151a516b1fb4548393625cac5a99e0e8b61b730ccdc6522c56",
+      "samples/geyser.js": "fff2766d9c45308291601b44c4e7905b3d947cfb8f450cfbbd69025975a343b5",
+      "samples/rootrun.js": "9f313b3d560033a0178b817bef82c323a7cec85627db9e1f7afd92592b0d60f2",
+      "samples/breaker.js": "ab0aa6ef735a668f094e8910c8a0b7c41414cb3cceaa857b529c65ad77fe6d61",
+      "samples/sunfall.js": "24b21311e9bde701dc31496c91629f48b8534cb9de1ed8532eb5d5190c347832",
+      "samples/seedwake.js": "f9ce69e26e94a375ea556bb0bea70d69ef5a9aed4776e04dcb8b9331bd7432fc",
+      "samples/stormline.js": "64d4f5e483795290ecd895b15d6d78adc32c02b4c775daf5eaa2696475d60be2",
+      "samples/heelrift.js": "450f652dbd1a3066edcc243c8ff9de30ac2990e6ea7f71db89f592e011fdbf63",
+      "samples/forgepalm.js": "e2f2d18afa6d51a27b50c7e8afd4d659e7def11e809e1fb7a7abfcd3793b2d62",
+      "samples/backwash.js": "323ea7b8f94a57264a68062c6af102f13425f5bd44b1c82d75bd0b60fbddbb37",
+      "samples/giltfall.js": "a59cc567cbc628ac064a7a389b91947da332bede476985b14e51d4c1bc8baacf",
+      "samples/rime.js": "d6db7e9a1b338424221c8f759f578639a259fa8d9995134cb7aea43ba3c9c938",
+      "samples/spark.js": "193a1fcae48dcc3c080ca17470de5762cfe1bda53eeecd2d2f58bc09f1dc5bd4",
+      "samples/performance.js": "c458f8fd41b0087472231bc8926cba684daa4a5207fe90ef89987a9b447b3527",
+      "samples/wind.js": "eaa79739162c645cd571c8127e8cf56bda621ba58cdaf353b40931d62dfd3ffe",
+      "core/direction.js": "3c16818bd7e55c2365fd661e38d890543383ed37c6969b1ecae3fe20eea12432",
+      "core/sequence.js": "633e1eac9419dd7a66cfc82f6e09fe6c17b83e0f557cf61ff9d3f10122684058",
+      "core/authoring.js": "5d752b9fecaefc0fb803e5481c9d1e95d57568d3bff771e568ab08a175f06e6f",
+      "content/skill-library.js": "50b1bee35dbb9b1ffac77bcf1b45c73c0cfb5af88b476dd66209191784607385",
+      "core/practice.js": "82edddd17c080afc4ee474596afc1c59f5d298687c6835ef1450ff76a004d0aa",
+      "core/trial-delivery.js": "a33805ca8c47eb42f05e9b9d3cf5a6254864ca473c24da6d53ed3f6f4fbdd0b0",
+      "core/trials.js": "94fc57066b566fa2a805c597cfa7a6b6a05899c8ed2ac784c908ea6f3c0b654e",
+      "core/revisions.js": "8904d11d332801c0600f7e42a4466a8e584948a14d3d7564db966d493f7324e4"
+    },
+    "licenseSHA": "163e9964cdd0ec8ca0f6e587d44e847f5605d3443ab4644771d187ad15f8bb3b"
+  },
+  "environment": {
+    "Node": "24.24.0",
+    "@napi-rs/canvas": "0.1.100",
+    "ffmpeg": "7.1.6",
+    "source extraction": "Python numpy scipy"
+  },
+  "entry": {
+    "readFirst": "sweep_reroute/engine/sword_motion_contract_r01/HANDOFF_MOTION_CONTRACT.zh.md",
+    "unmodifiedWorldRoot": "sweep_reroute/engine/sword_coherent_r01/full_sequence.cjs",
+    "sameRootA_B_and_experimentalC": "sweep_reroute/engine/sword_motion_contract_r01/compare_real.cjs",
+    "diagnostic_only_never_auto_install": "sweep_reroute/engine/sword_motion_contract_r01/engine_motion_experiment.cjs"
+  },
+  "files": {
+    "sweep_reroute/engine/sword_ual2_r01/AUTHOR_UAL2_STANDARD.zip": {
+      "SHA256": "ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217",
+      "bytes": 10257419,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_ual_carry_r01/AUTHOR_UAL1_STANDARD.zip": {
+      "SHA256": "18ff1a7215f4852b320203e8aaf02a1578b5c8eef9027fbaedfcedc7b85a3ac2",
+      "bytes": 14541205,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_ual2_r03/SOURCE_ANIMATION.json": {
+      "SHA256": "807499597a94eda1ba672fd448555a80713e762105602a79b5b6a2132f588187",
+      "bytes": 456226,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_ual2_r03/SOURCE_CC0_LICENSE.txt": {
+      "SHA256": "f9b1de4e8feff135555ac1c7d2eec65035a05fd74e4d632a3f826ac985c3f22c",
+      "bytes": 541,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_ual2_r03/extract_ual2.py": {
+      "SHA256": "c823e65a383fd4c13adc993d1bcb212200a1e4ef6424a433b2423379d8ef02e4",
+      "bytes": 4775,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_ual2_r03/README.zh.md": {
+      "SHA256": "928f0eeb49028ac06cd30e7f7899d71dd714612ccf62bc95d4e8bc4fc568c037",
+      "bytes": 3869,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_loco_r01/SOURCE_LOCOMOTION_UAL1.json": {
+      "SHA256": "2438ef065693671c26428fd9a1ce074b3d0cc1f49b1eee58648138b27a3c0f3e",
+      "bytes": 481123,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_loco_r01/SOURCE_CC0_LICENSE.txt": {
+      "SHA256": "11eac7504a28077e9d8dbac8ddfca2566510efba7eef46e11f21cdd2bc96d4d5",
+      "bytes": 446,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_loco_r01/extract_locomotion.py": {
+      "SHA256": "3f036da95aeeab720f70de4e487f36b49fa0c95d82238162935e56536aa5c065",
+      "bytes": 5216,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_loco_r01/SOURCE_GAIT_COMPARE.png": {
+      "SHA256": "b55ed0e246f52f75144d8e0be2e28bcf029088fa2b04d02f39aa3fc73a48a063",
+      "bytes": 171764,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_loco_r01/README.zh.md": {
+      "SHA256": "ab64e7abdb5444bf8bac0a50da92bfe62c4753d5726a5dbd5b28f162c776c062",
+      "bytes": 3019,
+      "role": "source CC0 author original, permission, extraction and exact data"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/presentation.cjs": {
+      "SHA256": "7b3027ba2bab30adf1886138f1a039e276bbad8d0f76c6baf7da4162e66dea60",
+      "bytes": 14654,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/contact_pose.cjs": {
+      "SHA256": "2ee1f17bd23547a2b93d60ca1d869c7947b27479b16f7f0887820e3e6f102a33",
+      "bytes": 6359,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/full_sequence.cjs": {
+      "SHA256": "ae5703e419b74d0ca20939e53bea7ed4a764ce6791c63d79ae2be3b13543ef17",
+      "bytes": 4265,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/compare_cold.cjs": {
+      "SHA256": "520ec9d3e88af3d0811438fc86efe907e516e78efb5b4190dfbf1459befb3f56",
+      "bytes": 2784,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/COHERENT_FULL_MOTION_R01_COLD.json": {
+      "SHA256": "9d2c7fe362d2621cdef5f96542f6731bef8591498fb9d84b2dfcc8e38780600b",
+      "bytes": 1132977,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/COHERENT_COLD_COMPARE.json": {
+      "SHA256": "595dead65d70ffae80363ccd4aea3967fe40653757a000818d0fb8b51494d663",
+      "bytes": 8733,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/COHERENT_FULL_MOTION_R01_FOCUS_ORIGINAL_SPEED_SILENT.mp4": {
+      "SHA256": "3ad1b4637f01882e21204a952c179ce60b8f369043188b303f278e5690a89f9b",
+      "bytes": 617254,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_coherent_r01/README.zh.md": {
+      "SHA256": "2617920714fd520b545cc4268856de79d4c589a207da96e06a25fb7d1ed29b70",
+      "bytes": 2480,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_loco_r01/presentation.cjs": {
+      "SHA256": "8d954bc093887b5e818421dd43e0d4018f6993e0a6e5ea48bda0d970a997b608",
+      "bytes": 13814,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_loco_r01/contact_pose.cjs": {
+      "SHA256": "acc2fbf8bcd65f40c3e35201ba5bc3dc3f0d76d1cfa8c77be54df80f2ba9e1b0",
+      "bytes": 5877,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_loco_r01/SOURCE_JOG_R01_COLD.json": {
+      "SHA256": "1855b9a1f3218f2dff4bb255b417b57670e55356f519b215595e308f8cc4f24f",
+      "bytes": 1064530,
+      "role": "current asset and historical fallback (unchanged original game root)"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/presentation.cjs": {
+      "SHA256": "117d2059abb5f7e55f5c7c10ab0d68030ecb529f9f879e3596f644e51bcc16e7",
+      "bytes": 10906,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/body_motion.cjs": {
+      "SHA256": "9284c3b4f5654332a30318ac5da80e6deef6e5d69ad09a4de52ae616ee6c5158",
+      "bytes": 3790,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/compare_real.cjs": {
+      "SHA256": "729e473fcba6d5ce86d6d6d8937784a2a844828e0fb31dfc3bceea37521a7b68",
+      "bytes": 4762,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/engine_motion_experiment.cjs": {
+      "SHA256": "5b3d8af3aebf671ac0b998382e32577936d4d802ab5bc2ffbd632575b654f055",
+      "bytes": 1567,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/MOTION_CONTRACT_R01_COLD.json": {
+      "SHA256": "e2277d70d83d44e370531b3ed80ef36ec89cb0ef15473492a19ed557ec4ab163",
+      "bytes": 2825074,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/MOTION_CONTRACT_DECISION_METRICS.json": {
+      "SHA256": "e233082964848cd8cb5981021f4ac880d7246653800624675bfb6e5455422ba5",
+      "bytes": 20151,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/HANDOFF_MOTION_CONTRACT.zh.md": {
+      "SHA256": "bae4bcf32fc7909d7bb2b2403e2c03f675fee89846337cbd6fea6249a985bece",
+      "bytes": 7636,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/SOURCE_WHOLE_BODY_RAW_FOCUS_ORIGINAL_SPEED_SILENT.mp4": {
+      "SHA256": "b8d07036df5490327b6cdffdada4ab62e8436a41685934205726ed8f5fb1238e",
+      "bytes": 619327,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/SINGLE_BODY_ROOT_FIXED_GAME_FOCUS_ORIGINAL_SPEED_SILENT.mp4": {
+      "SHA256": "2c6d61a490ce3aed68651751e06c9c423f102609d950f2a64ee490dac4266df6",
+      "bytes": 623856,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "sweep_reroute/engine/sword_motion_contract_r01/SINGLE_BODY_ROOT_AUTHORED_GAME_EXPERIMENT_FOCUS_ORIGINAL_SPEED_SILENT.mp4": {
+      "SHA256": "c15b52a9b1fb790468290a4800d596ddee5358694327b4d77baa91b85e155eb7",
+      "bytes": 602384,
+      "role": "new whole-body source and diagnostic runner"
+    },
+    "engine/tools/native_fixture.cjs": {
+      "SHA256": "0ac80735feaa0e4b108f05cdd5662b9d835b6fb8677fe89887178107d3475e38",
+      "bytes": 1606,
+      "role": "shared real fixture/sword binding/synchronized art/draw-only visor"
+    },
+    "sweep_reroute/engine/recovery_r05/recovery_clock.cjs": {
+      "SHA256": "aed7d2bec7524174ae9c18bd2bad484042d4edc52d7fb500a8616222dc8ef521",
+      "bytes": 5243,
+      "role": "shared real fixture/sword binding/synchronized art/draw-only visor"
+    },
+    "sweep_reroute/visual3d/sword_cel_sync_r05/sync_trail.cjs": {
+      "SHA256": "837ac44ffef460c9877d6532ef96d147b8ee96ff4dc83a0bf6e9ab6609c17565",
+      "bytes": 5910,
+      "role": "shared real fixture/sword binding/synchronized art/draw-only visor"
+    },
+    "sweep_reroute/visual3d/character_skin_jog_final/skin.cjs": {
+      "SHA256": "c3bfac3712c71eb292862241296b1935197dd0c49849feebd7b66a7ff7276470",
+      "bytes": 1193,
+      "role": "shared real fixture/sword binding/synchronized art/draw-only visor"
+    }
+  }
+}
